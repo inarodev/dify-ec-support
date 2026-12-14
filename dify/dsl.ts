@@ -20,13 +20,16 @@ const DATASETS = {
 
 // GeminiはDifyのプラグイン（langgenius/gemini）。Gemini 3.5にはtemperatureがなく、考える深さ（thinking_level）を選ぶ
 const GEMINI = "langgenius/gemini/google";
-const FLASH = { provider: GEMINI, name: "gemini-3.5-flash", mode: "chat", completion_params: { thinking_level: "Low" } };
 const FLASH_LITE = {
   provider: GEMINI,
   name: "gemini-3.5-flash-lite",
   mode: "chat",
   completion_params: { thinking_level: "Minimal" },
 };
+// 回答を書くLLMのモデル。最初はGemini 3.5 Flash（考える深さLow）にしたが、
+// 混雑（high demand）で応答しないことが続いたため、Flash-Liteにした（2026-12-14）。
+// Flashに戻すときは { ...FLASH_LITE, name: "gemini-3.5-flash", completion_params: { thinking_level: "Low" } } にする
+const ANSWER_MODEL = FLASH_LITE;
 
 type Data = Record<string, unknown>;
 type Selector = string[];
@@ -167,19 +170,23 @@ function retrieval(title: string, datasetIds: string[], query: Selector) {
   };
 }
 
-/** 回答を書くLLM。失敗したとき（無料枠の上限など）は、混み合っている旨の定型文を返す */
+/**
+ * 回答を書くLLM。Geminiが混み合って失敗したときは、2秒おいて3回までやり直す。
+ * それでも失敗したとき（無料枠の上限など）は、混み合っている旨の定型文を返す。
+ */
 function llm(title: string, promptFile: string, contextNode?: string) {
   return {
     type: "llm",
     title,
     desc: "",
-    model: FLASH,
+    model: ANSWER_MODEL,
     prompt_template: [{ id: stableId(`${title}:system`), role: "system", text: prompt(promptFile) }],
     context: contextNode
       ? { enabled: true, variable_selector: [contextNode, "result"] }
       : { enabled: false, variable_selector: [] },
     memory: memory(10),
     vision: { enabled: false },
+    retry_config: { retry_enabled: true, max_retries: 3, retry_interval: 2000 },
     error_strategy: "default-value",
     default_value: [{ key: "text", type: "string", value: prompt("answer-busy.md") }],
   };
@@ -273,6 +280,8 @@ export const CONVERSATION_VARIABLES: [string, string][] = [
 ];
 
 const COLLECTED = ["customer_name", "order_number", "details", "contact_method", "contact_value", "preferred_time"];
+// 問い合わせごとの項目。新しい話題になったら消す（名前と連絡先は、次の問い合わせでも使えるよう残す）
+const TOPIC = ["details", "order_number"];
 const PRODUCT = ["product_id", "color", "size", "system_stock"];
 
 // 質問分類器のクラス。名前はroute.jsのCLASSESと同じにする（テストで確かめる）
@@ -306,9 +315,29 @@ function buildGraph() {
   add("clock", 1, 4, codeNode("日時と営業日", "clock.js", {}));
   add("stage", 2, 4, ifElse("会話の段階", conversation("stage"), ["collecting", "offered"]));
   chain("start", "clock", "stage");
-  link("stage", "extract", "collecting");
+  link("stage", "collect_check", "collecting");
   link("stage", "decide", "offered");
   link("stage", "classify", "false");
+
+  // 聞き取り中：聞き取りへの返事か、別の質問か、やめたいのか（判定に失敗したときは最初の「返事」になる）
+  add(
+    "collect_check",
+    3,
+    9,
+    classifier(
+      "聞き取りへの返事か",
+      [
+        { id: "reply", name: "聞き取りへの返事" },
+        { id: "other", name: "別の質問" },
+        { id: "stop", name: "やめたい" },
+      ],
+      prompt("collect-check.md"),
+      4,
+    ),
+  );
+  link("collect_check", "extract", "reply");
+  link("collect_check", "classify", "other");
+  link("collect_check", "reset_stop", "stop");
 
   // 提案中：スタッフ対応を希望するか（判定に失敗したときは最初の「別の質問」になる）
   add(
@@ -379,7 +408,7 @@ function buildGraph() {
   link("group", "llm_other", "false");
   chain("llm_other", "answer_other", "save_route");
 
-  // 上の4つの回答のあと：分類の結果で会話変数を更新する。前に調べた商品は消す
+  // 上の4つの回答のあと：分類の結果で会話変数を更新する。新しい話題なので、前の内容・注文番号と調べた商品は消す
   add(
     "save_route",
     10,
@@ -388,6 +417,7 @@ function buildGraph() {
       overwrite("stage", ["route", "next_stage"]),
       overwrite("handoff_category", ["route", "handoff_category"]),
       overwrite("last_category", ["route", "category"]),
+      ...TOPIC.map(clear),
       ...PRODUCT.map(clear),
     ]),
   );
@@ -442,6 +472,7 @@ function buildGraph() {
       overwrite("stage", ["stock_result", "next_stage"]),
       overwrite("handoff_category", ["stock_result", "handoff_category"]),
       overwrite("last_category", ["route", "category"]),
+      ...TOPIC.map(clear),
       ...PRODUCT.map((name) => overwrite(name, ["stock_result", name])),
     ]),
   );
@@ -457,6 +488,7 @@ function buildGraph() {
       setText("stage", "collecting"),
       overwrite("handoff_category", ["route", "handoff_category"]),
       overwrite("last_category", ["route", "category"]),
+      ...TOPIC.map(clear),
     ]),
   );
   link("group", "start_collect", "collect");
@@ -629,7 +661,7 @@ export function buildDsl() {
           value_type: "string",
         },
         {
-          // 値はリポジトリに入れない。インポートしたあとにDifyの画面で入れる
+          // 値はリポジトリに入れない。読み込むたびに、Difyの画面で入れる（DSLの読み込みで空に戻るため）
           description: "APIの共有シークレット（Bearer）",
           id: stableId("env:API_SECRET"),
           name: "API_SECRET",

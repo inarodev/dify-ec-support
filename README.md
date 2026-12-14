@@ -19,7 +19,7 @@ EC担当だったころ、メールや電話の問い合わせ対応に時間を
 ```mermaid
 flowchart LR
   customer["お客さん<br/>24時間問い合わせ"] --> demo["デモページ<br/>Next.js・noindex<br/>チャットを埋め込み"]
-  demo -- 埋め込み --> dify["Difyチャットフロー<br/>分類・RAG・聞き取り<br/>Gemini Flash／Lite"]
+  demo -- 埋め込み --> dify["Difyチャットフロー<br/>分類・RAG・聞き取り<br/>Gemini Flash-Lite"]
   dify -- HTTPリクエスト --> api["Next.js API<br/>Cloudflare Workers<br/>在庫・問い合わせ・会話ログ"]
   api -- 通知 --> slack["Slack<br/>デモ用ワークスペース"]
   api -- 保存 --> d1[("Cloudflare D1<br/>問い合わせ・会話ログ<br/>商品・在庫")]
@@ -31,7 +31,7 @@ flowchart LR
 | 要素 | 使うもの |
 | --- | --- |
 | ボット | Dify（チャットフロー） |
-| LLM | Gemini 3.5 Flash、Gemini 3.5 Flash-Lite |
+| LLM | Gemini 3.5 Flash-Lite |
 | 画面・API | Next.js（App Router、TypeScript） |
 | デプロイ | Cloudflare Workers |
 | DB | Cloudflare D1 |

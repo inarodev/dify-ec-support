@@ -63,20 +63,36 @@ DSLは`dify/inquiry-bot.yml`です。プロンプトやコードを直したら�
    - 前に作った空のアプリ（同じ名前）や、テスト用のアプリは削除してかまわない
 2. 環境変数`API_SECRET`に、APIの共有シークレットを入れる
    - チャットフローの編集画面の右上にある「環境変数」から、`API_SECRET`を編集する
-   - DSLではシークレットを空にしてある（リポジトリにシークレットを入れないため）
-   - 値が手元にないときは、ターミナルで次のコマンドを実行してシークレットを作り直す。Cloudflareに登録し、動作確認をして、クリップボードにも入れる。そのあと、Difyの`API_SECRET`に貼り付ける
+   - DSLのシークレットは空にしてある（リポジトリにシークレットを入れないため）。読み込むたびに空に戻るので、そのつど入れる
+   - シークレットはmacOSのキーチェーンに保存しておき、読み込むたびにクリップボードへ出して貼り付ける。キーチェーンに保存していないとき（最初の1回）は、次のコマンドでシークレットを作り直す。Cloudflareに登録し、キーチェーンに保存し、動作確認をして、クリップボードにも入れる
 
      ```sh
-     S=$(openssl rand -hex 32) && printf '%s' "$S" | npx wrangler secret put API_SECRET && printf '%s' "$S" | pbcopy && sleep 10 && BASE_URL=https://dify-ec-support.inaro.workers.dev API_SECRET="$S" npm run smoke
+     S=$(openssl rand -hex 32) && printf '%s' "$S" | npx wrangler secret put API_SECRET && security add-generic-password -U -a dify-ec-support -s API_SECRET -w "$S" && printf '%s' "$S" | pbcopy && sleep 10 && BASE_URL=https://dify-ec-support.inaro.workers.dev API_SECRET="$S" npm run smoke
      ```
 
-     - このコマンドのあとは、Difyに貼り付けるまで、ほかの文字をコピーしない（クリップボードのシークレットが上書きされるため）
+   - キーチェーンに保存したあとは、次のコマンドでクリップボードに出せる
+
+     ```sh
+     security find-generic-password -a dify-ec-support -s API_SECRET -w | tr -d '\n' | pbcopy
+     ```
+
+   - どちらのコマンドのあとも、Difyに貼り付けるまで、ほかの文字をコピーしない（クリップボードのシークレットが上書きされるため）
 3. 読み込んだ内容を確かめる
    - 知識検索のノード（4つ）で、ナレッジが選ばれている。「商品・ルール」は2つ、ほかは「ショップのルール」
-   - LLM・質問分類器・パラメーター抽出のモデルが、Gemini 3.5 Flash・Gemini 3.5 Flash-Liteになっている
+   - LLM・質問分類器・パラメーター抽出のモデルが、Gemini 3.5 Flash-Liteになっている
    - エラーや警告の出ているノードがない
    - ノードが重なって見づらいときは、画面下のツールバーの「ノード整理」で並べ直す
 4. 「プレビュー」で、`docs/test-questions.md`の質問を試す
 5. 問題がなければ「公開する」
+
+### DSLを直したあと、同じアプリに読み込み直す
+
+公開したURLを変えないため、新しいアプリは作らず、今のアプリに読み込み直します。
+
+1. チャットフローの編集画面で、左上のアプリ名のメニューから「DSL をインポート」を選び、`dify/inquiry-bot.yml`を読み込む
+   - 下書きが上書きされ、シークレット（`API_SECRET`）は空に戻る
+2. 環境変数`API_SECRET`に、シークレットを入れ直す（上のキーチェーンから出すコマンドを使う）
+3. 「プレビュー」で、会話をリセットしてから試す。前の会話の続きのままだと、聞き取りの途中などの段階が残っているため
+4. 問題がなければ「公開する」→「更新を公開」
 
 読み込めなかったときや、ノードの表示がおかしいときは、エラーの文言と画面の様子を教えてください。読み込めたら、一度「アプリをエクスポート」して`dify/`に置いてもらえると、Difyが書き換えた部分を確かめられます。

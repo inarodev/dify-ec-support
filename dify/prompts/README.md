@@ -11,6 +11,7 @@
 | `_tone.md` | （回答のLLMすべてに入る） | 共通 |
 | `classify.md` | 質問分類器 | 指示 |
 | `decide.md` | 分類：スタッフ対応を希望するか | 指示 |
+| `collect-check.md` | 分類：聞き取りへの返事か（別の質問・やめたい） | 指示 |
 | `answer-rules.md` | LLM：FAQ・発送日の確認 | システムプロンプト |
 | `answer-products.md` | LLM：商品相談 | システムプロンプト |
 | `offer.md` | LLM：案内と、スタッフ対応の提案 | システムプロンプト |

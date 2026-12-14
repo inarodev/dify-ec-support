@@ -139,9 +139,31 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
     }
   });
 
+  it("判定に失敗したとき（最初のクラスになる）は、今の流れを続ける", () => {
+    const firstClass = (id: string) => (byId.get(id)!.data.classes as { id: string }[])[0]!.id;
+    assert.equal(firstClass("collect_check"), "reply");
+    assert.equal(firstClass("decide"), "other");
+  });
+
+  it("新しい話題に移るときは、前の内容と注文番号を消し、名前と連絡先は残す", () => {
+    for (const id of ["save_route", "save_stock", "start_collect"]) {
+      const items = byId.get(id)!.data.items as { variable_selector: string[]; operation: string }[];
+      const cleared = items.filter((i) => i.operation === "clear").map((i) => i.variable_selector[1]);
+      assert.ok(cleared.includes("details") && cleared.includes("order_number"), id);
+      assert.ok(!cleared.includes("customer_name") && !cleared.includes("contact_value"), id);
+    }
+  });
+
   it("シークレットの値は入っていない", () => {
     const secret = dsl.workflow.environment_variables.find((v) => v.name === "API_SECRET");
     assert.equal(secret?.value_type, "secret");
     assert.equal(secret?.value, "");
+  });
+
+  it("回答のLLMは、失敗したら再試行し、それでもだめなら定型文を返す", () => {
+    for (const n of nodes.filter((x) => x.data.type === "llm")) {
+      assert.deepEqual(n.data.retry_config, { retry_enabled: true, max_retries: 3, retry_interval: 2000 }, n.id);
+      assert.equal(n.data.error_strategy, "default-value", n.id);
+    }
   });
 });

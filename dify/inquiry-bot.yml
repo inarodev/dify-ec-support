@@ -189,11 +189,11 @@ workflow:
           isInIteration: false
           isInLoop: false
           sourceType: if-else
-          targetType: parameter-extractor
-        id: stage-collecting-extract-target
+          targetType: question-classifier
+        id: stage-collecting-collect_check-target
         source: stage
         sourceHandle: collecting
-        target: extract
+        target: collect_check
         targetHandle: target
         type: custom
         zIndex: 0
@@ -218,6 +218,42 @@ workflow:
         source: stage
         sourceHandle: "false"
         target: classify
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: parameter-extractor
+        id: collect_check-reply-extract-target
+        source: collect_check
+        sourceHandle: reply
+        target: extract
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: question-classifier
+        id: collect_check-other-classify-target
+        source: collect_check
+        sourceHandle: other
+        target: classify
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: assigner
+        id: collect_check-stop-reset_stop-target
+        source: collect_check
+        sourceHandle: stop
+        target: reset_stop
         targetHandle: target
         type: custom
         zIndex: 0
@@ -1141,6 +1177,59 @@ workflow:
         zIndex: 0
       - data:
           type: question-classifier
+          title: 聞き取りへの返事か
+          desc: ""
+          query_variable_selector: [ sys, query ]
+          model:
+            provider: langgenius/gemini/google
+            name: gemini-3.5-flash-lite
+            mode: chat
+            completion_params:
+              thinking_level: Minimal
+          classes:
+            - id: reply
+              name: 聞き取りへの返事
+              label: 聞き取りへの返事
+            - id: other
+              name: 別の質問
+              label: 別の質問
+            - id: stop
+              name: やめたい
+              label: やめたい
+          instruction: |-
+            ボットは今、お客様の問い合わせをスタッフにおつなぎするため、名前・注文番号・内容・連絡方法・連絡先などを聞き取っています。
+            お客様の今回のメッセージが、次のどれに当たるかを選んでください。
+
+            - 聞き取りへの返事：名前、注文番号、連絡方法、メールアドレスや電話番号、電話がつながりやすい時間帯、問い合わせの内容の説明など、聞かれたことに答えている。「はい」「お願いします」「電話でお願いします」もこれ
+            - 別の質問：聞き取りとは関係のない、新しい質問や相談（例：「送料はいくらですか」「このTシャツのLサイズの在庫はありますか」）
+            - やめたい：「やっぱりいいです」「取り消してください」のように、問い合わせ自体をやめたいと言っている
+          memory:
+            query_prompt_template: |-
+              {{#sys.query#}}
+
+              {{#sys.files#}}
+            role_prefix:
+              assistant: ""
+              user: ""
+            window:
+              enabled: true
+              size: 4
+          vision:
+            enabled: false
+        id: collect_check
+        position:
+          x: 1040
+          "y": 1610
+        positionAbsolute:
+          x: 1040
+          "y": 1610
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: question-classifier
           title: スタッフ対応を希望するか
           desc: ""
           query_variable_selector: [ sys, query ]
@@ -1547,10 +1636,10 @@ workflow:
           desc: ""
           model:
             provider: langgenius/gemini/google
-            name: gemini-3.5-flash
+            name: gemini-3.5-flash-lite
             mode: chat
             completion_params:
-              thinking_level: Low
+              thinking_level: Minimal
           prompt_template:
             - id: c86bc9e6-9ee2-4950-a492-0ce30395df56
               role: system
@@ -1596,6 +1685,10 @@ workflow:
               size: 10
           vision:
             enabled: false
+          retry_config:
+            retry_enabled: true
+            max_retries: 3
+            retry_interval: 2000
           error_strategy: default-value
           default_value:
             - key: text
@@ -1671,10 +1764,10 @@ workflow:
           desc: ""
           model:
             provider: langgenius/gemini/google
-            name: gemini-3.5-flash
+            name: gemini-3.5-flash-lite
             mode: chat
             completion_params:
-              thinking_level: Low
+              thinking_level: Minimal
           prompt_template:
             - id: f7c24d2f-e15a-4989-af45-fcc762999d32
               role: system
@@ -1719,6 +1812,10 @@ workflow:
               size: 10
           vision:
             enabled: false
+          retry_config:
+            retry_enabled: true
+            max_retries: 3
+            retry_interval: 2000
           error_strategy: default-value
           default_value:
             - key: text
@@ -1794,10 +1891,10 @@ workflow:
           desc: ""
           model:
             provider: langgenius/gemini/google
-            name: gemini-3.5-flash
+            name: gemini-3.5-flash-lite
             mode: chat
             completion_params:
-              thinking_level: Low
+              thinking_level: Minimal
           prompt_template:
             - id: fdbae2a6-e54c-4ae4-a900-eb58019223a0
               role: system
@@ -1848,6 +1945,10 @@ workflow:
               size: 10
           vision:
             enabled: false
+          retry_config:
+            retry_enabled: true
+            max_retries: 3
+            retry_interval: 2000
           error_strategy: default-value
           default_value:
             - key: text
@@ -1889,10 +1990,10 @@ workflow:
           desc: ""
           model:
             provider: langgenius/gemini/google
-            name: gemini-3.5-flash
+            name: gemini-3.5-flash-lite
             mode: chat
             completion_params:
-              thinking_level: Low
+              thinking_level: Minimal
           prompt_template:
             - id: 60bd53d3-a476-4c38-a123-f3db24fa640e
               role: system
@@ -1931,6 +2032,10 @@ workflow:
               size: 10
           vision:
             enabled: false
+          retry_config:
+            retry_enabled: true
+            max_retries: 3
+            retry_interval: 2000
           error_strategy: default-value
           default_value:
             - key: text
@@ -1984,6 +2089,14 @@ workflow:
               input_type: variable
               operation: over-write
               value: [ route, category ]
+            - variable_selector: [ conversation, details ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, order_number ]
+              input_type: variable
+              operation: clear
+              value: []
             - variable_selector: [ conversation, product_id ]
               input_type: variable
               operation: clear
@@ -2231,10 +2344,10 @@ workflow:
           desc: ""
           model:
             provider: langgenius/gemini/google
-            name: gemini-3.5-flash
+            name: gemini-3.5-flash-lite
             mode: chat
             completion_params:
-              thinking_level: Low
+              thinking_level: Minimal
           prompt_template:
             - id: c0314d67-35f5-40e7-a704-940b80f060a7
               role: system
@@ -2254,13 +2367,11 @@ workflow:
 
                 在庫のお問い合わせです。下の「在庫の確認結果」をもとに答えてください。
 
-                - 確認結果の在庫数は「システム上の在庫数」。実店舗と在庫を共有しているため、実際の在庫はスタッフが確認してご連絡する、と必ず添える
-                - 在庫があるとき：スタッフが確認してご連絡できることを伝え、「確認をご希望でしたら、承ります」と聞く
-                - 在庫が0のとき：今は在庫がないことを伝え、入荷のお知らせを受け付けられると提案する。再入荷の予定日はお答えできない
+                - 在庫が1点以上あるとき：在庫数は「システム上の在庫数」で、実店舗と在庫を共有しているため、実際の在庫はスタッフが確認してご連絡すると伝え、「確認をご希望でしたら、承ります」と聞く。営業時間外なら、スタッフの確認は次の営業日になり、それまでに店舗で売れてしまう場合があることも伝える
+                - 在庫が0のとき：今は在庫がないことを伝え、入荷のお知らせを受け付けられると提案する。再入荷の予定日はお答えできない。「実際の在庫をお調べする」「店舗で売れてしまう」とは書かない（確認結果の最後の注意書きは、在庫があるときのためのもの）
                 - 色やサイズがまだ決まっていないとき：在庫の一覧をもとに、どの色・サイズかを聞く
                 - 展開していない色・サイズのとき：展開している色・サイズを案内する
                 - 商品が見つからない・候補が複数あるとき：商品名か品番を確かめる
-                - 営業時間外なら、スタッフの確認は次の営業日になり、それまでに店舗で売れてしまう場合があることも伝える
 
                 在庫の確認結果：
                 {{#stock_result.message#}}
@@ -2283,6 +2394,10 @@ workflow:
               size: 10
           vision:
             enabled: false
+          retry_config:
+            retry_enabled: true
+            max_retries: 3
+            retry_interval: 2000
           error_strategy: default-value
           default_value:
             - key: text
@@ -2336,6 +2451,14 @@ workflow:
               input_type: variable
               operation: over-write
               value: [ route, category ]
+            - variable_selector: [ conversation, details ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, order_number ]
+              input_type: variable
+              operation: clear
+              value: []
             - variable_selector: [ conversation, product_id ]
               input_type: variable
               operation: over-write
@@ -2382,6 +2505,14 @@ workflow:
               input_type: variable
               operation: over-write
               value: [ route, category ]
+            - variable_selector: [ conversation, details ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, order_number ]
+              input_type: variable
+              operation: clear
+              value: []
         id: start_collect
         position:
           x: 2320
@@ -2904,10 +3035,10 @@ workflow:
           desc: ""
           model:
             provider: langgenius/gemini/google
-            name: gemini-3.5-flash
+            name: gemini-3.5-flash-lite
             mode: chat
             completion_params:
-              thinking_level: Low
+              thinking_level: Minimal
           prompt_template:
             - id: e0e1358a-1d37-4efe-a922-83278dc7b538
               role: system
@@ -2962,6 +3093,10 @@ workflow:
               size: 10
           vision:
             enabled: false
+          retry_config:
+            retry_enabled: true
+            max_retries: 3
+            retry_interval: 2000
           error_strategy: default-value
           default_value:
             - key: text
