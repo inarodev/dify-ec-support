@@ -246,12 +246,6 @@ describe("聞き取った内容をまとめる", () => {
     const out = collect({ ...empty, category: "complaint", details: "差額を返してほしい", new_details: "昨日買ったコート" });
     assert.equal(out.details, "差額を返してほしい。昨日買ったコート");
   });
-
-  it("「やめたい」ときはstopped（出力の項目はそろえる）", () => {
-    const out = collect({ ...empty, category: "order_change", wants_stop: true });
-    assert.equal(out.status, "stopped");
-    assert.ok("missing_text" in out && "summary" in out && "contact_value" in out);
-  });
 });
 
 describe("在庫の結果を整理（docs/test-questions.mdの在庫確認）", () => {

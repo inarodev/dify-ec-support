@@ -552,7 +552,6 @@ function buildGraph() {
       { name: "new_contact_method", description: "希望する連絡方法（「メール」か「電話」）。なければ空文字" },
       { name: "new_contact_value", description: "メールアドレスか電話番号。なければ空文字" },
       { name: "new_preferred_time", description: "電話がつながりやすい時間帯。なければ空文字" },
-      { name: "wants_stop", description: "問い合わせ自体をやめたいと言っているか", options: ["はい", "いいえ"] },
     ]),
   );
   const collectInputs: Record<string, Selector> = {
@@ -561,19 +560,17 @@ function buildGraph() {
   };
   for (const name of [...COLLECTED, ...PRODUCT]) collectInputs[name] = conversation(name);
   for (const name of COLLECTED) collectInputs[`new_${name}`] = field("extract", `new_${name}`);
-  collectInputs.wants_stop = field("extract", "wants_stop");
   add("collect", 9, 7, codeNode("聞き取った内容をまとめる", "collect.js", collectInputs));
-  add("collect_status", 10, 7, ifElse("聞き取りの状況", ["collect", "status"], ["stopped", "complete"]));
+  add("collect_status", 10, 7, ifElse("聞き取りの状況", ["collect", "status"], ["complete"]));
   judged("extract", "collect");
   chain("collect", "collect_status");
 
   const saveCollected = [setText("stage", "collecting"), ...COLLECTED.map((name) => overwrite(name, ["collect", name]))];
   const resetAll = [clear("stage"), clear("handoff_category"), ...COLLECTED.map(clear), ...PRODUCT.map(clear)];
 
-  // やめたい
+  // やめたい（聞き取りへの返事かの判定で分ける。聞き取りのLLMでは判定しない：「注文をキャンセルしたい」を、やめたいと読み違えたため）
   add("reset_stop", 11, 5.5, assigner("聞き取りを取りやめる", resetAll));
   add("answer_cancel", 12, 5.5, answer("回答：取りやめ", prompt("answer-cancel.md")));
-  link("collect_status", "reset_stop", "stopped");
   chain("reset_stop", "answer_cancel", "log");
 
   // 足りない項目がある：条件を案内し、足りない項目だけ聞く

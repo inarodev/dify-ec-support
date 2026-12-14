@@ -36,10 +36,6 @@ function isPhone(value) {
   return /^[0-9+\-() ]+$/.test(value) && digits.length >= 10 && digits.length <= 15;
 }
 
-function isTrue(value) {
-  return value === true || /^(true|yes|はい)$/i.test(text(value));
-}
-
 // Difyのコードノードは、宣言した出力がすべてそろっていないとエラーになるので、どの場合も同じ項目を返す
 function main(inputs) {
   const category = text(inputs.category);
@@ -88,8 +84,8 @@ function main(inputs) {
   const size = withProduct ? text(inputs.size) : "";
   const product = productId ? "（商品：" + [productId, color, size].filter(Boolean).join("・") + "）" : "";
 
-  let status = missing.length === 0 ? "complete" : "incomplete";
-  if (isTrue(inputs.wants_stop)) status = "stopped";
+  // 「やめたい」は、聞き取りの前の判定（聞き取りへの返事か）で分けるので、ここでは扱わない
+  const status = missing.length === 0 ? "complete" : "incomplete";
 
   // 問い合わせ登録APIに送るJSON。HTTPリクエストのJSONに値を直接埋め込むと、"などの文字で壊れるため、ここで作る
   const requestBody = JSON.stringify({

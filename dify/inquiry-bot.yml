@@ -753,18 +753,6 @@ workflow:
       - data:
           isInIteration: false
           isInLoop: false
-          sourceType: if-else
-          targetType: assigner
-        id: collect_status-stopped-reset_stop-target
-        source: collect_status
-        sourceHandle: stopped
-        target: reset_stop
-        targetHandle: target
-        type: custom
-        zIndex: 0
-      - data:
-          isInIteration: false
-          isInLoop: false
           sourceType: assigner
           targetType: answer
         id: reset_stop-source-answer_cancel-target
@@ -1153,7 +1141,7 @@ workflow:
 
                 - 聞き取りへの返事：名前、注文番号、連絡方法、メールアドレスや電話番号、電話がつながりやすい時間帯、問い合わせの内容の説明など、聞かれたことに答えている。「はい」「お願いします」「電話でお願いします」もこれ
                 - 別の質問：聞き取りとは関係のない、新しい質問や相談（例：「送料はいくらですか」「このTシャツのLサイズの在庫はありますか」）
-                - やめたい：「やっぱりいいです」「取り消してください」のように、問い合わせ自体をやめたいと言っている
+                - やめたい：「やっぱりいいです」「問い合わせはもう大丈夫です」のように、この問い合わせ自体をやめたいと言っている。「注文をキャンセルしたい」のような注文の取り消しは、問い合わせの内容なので「聞き取りへの返事」
           context:
             enabled: false
             variable_selector: []
@@ -2588,12 +2576,11 @@ workflow:
               text: |-
                 お客様の今回のメッセージから、問い合わせの受付に必要な項目を取り出してください。
 
-                - 項目：名前（new_customer_name）、注文番号（new_order_number）、内容（new_details）、連絡方法（new_contact_method）、メールアドレスか電話番号（new_contact_value）、電話がつながりやすい時間帯（new_preferred_time）、やめたいかどうか（wants_stop）
+                - 項目：名前（new_customer_name）、注文番号（new_order_number）、内容（new_details）、連絡方法（new_contact_method）、メールアドレスか電話番号（new_contact_value）、電話がつながりやすい時間帯（new_preferred_time）
                 - メッセージに書かれていない項目は空文字にする。推測で埋めない
                 - 名前は「山田花子です」なら「山田花子」のように、名前の部分だけにする
                 - 内容は、問い合わせの中身を1〜2文に要約する（例：「Mサイズを注文したがLサイズが届いた」）。名前や連絡先だけのメッセージなら空にする
                 - 連絡方法は「メール」か「電話」のどちらか
-                - お客様が「やっぱりやめます」「取り消してください」のように、問い合わせ自体をやめたいと言っているときだけ、やめたいかどうかを「はい」にする。それ以外は「いいえ」
             - id: 28558048-afd5-48f8-aa52-cbd619bb4b4c
               role: user
               text: "{{#sys.query#}}"
@@ -2625,11 +2612,7 @@ workflow:
                 new_preferred_time:
                   type: string
                   description: 電話がつながりやすい時間帯。なければ空文字
-                wants_stop:
-                  type: string
-                  description: 問い合わせ自体をやめたいと言っているか
-                  enum: [ はい, いいえ ]
-              required: [ new_customer_name, new_order_number, new_details, new_contact_method, new_contact_value, new_preferred_time, wants_stop ]
+              required: [ new_customer_name, new_order_number, new_details, new_contact_method, new_contact_value, new_preferred_time ]
               additionalProperties: false
           retry_config:
             retry_enabled: true
@@ -2692,10 +2675,6 @@ workflow:
               return /^[0-9+\-() ]+$/.test(value) && digits.length >= 10 && digits.length <= 15;
             }
 
-            function isTrue(value) {
-              return value === true || /^(true|yes|はい)$/i.test(text(value));
-            }
-
             // Difyのコードノードは、宣言した出力がすべてそろっていないとエラーになるので、どの場合も同じ項目を返す
             function main(inputs) {
               const category = text(inputs.category);
@@ -2744,8 +2723,8 @@ workflow:
               const size = withProduct ? text(inputs.size) : "";
               const product = productId ? "（商品：" + [productId, color, size].filter(Boolean).join("・") + "）" : "";
 
-              let status = missing.length === 0 ? "complete" : "incomplete";
-              if (isTrue(inputs.wants_stop)) status = "stopped";
+              // 「やめたい」は、聞き取りの前の判定（聞き取りへの返事か）で分けるので、ここでは扱わない
+              const status = missing.length === 0 ? "complete" : "incomplete";
 
               // 問い合わせ登録APIに送るJSON。HTTPリクエストのJSONに値を直接埋め込むと、"などの文字で壊れるため、ここで作る
               const requestBody = JSON.stringify({
@@ -2834,9 +2813,6 @@ workflow:
             - variable: new_preferred_time
               value_selector: [ extract, structured_output, new_preferred_time ]
               value_type: string
-            - variable: wants_stop
-              value_selector: [ extract, structured_output, wants_stop ]
-              value_type: string
           outputs:
             status:
               type: string
@@ -2894,15 +2870,6 @@ workflow:
           title: 聞き取りの状況
           desc: ""
           cases:
-            - case_id: stopped
-              id: stopped
-              logical_operator: and
-              conditions:
-                - id: 2a94715e-22f5-4926-ac45-cdd9f291babf
-                  varType: string
-                  variable_selector: [ collect, status ]
-                  comparison_operator: is
-                  value: stopped
             - case_id: complete
               id: complete
               logical_operator: and
