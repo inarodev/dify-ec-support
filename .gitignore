@@ -1,0 +1,26 @@
+# 依存パッケージ
+node_modules/
+
+# Next.js・OpenNextのビルド成果物
+.next/
+.open-next/
+out/
+*.tsbuildinfo
+
+# Cloudflare（wranglerのローカル状態とローカル用シークレット）
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# 環境変数（APIキーなどを入れるためコミットしない）
+.env
+.env.*
+!.env.example
+
+# Claude Codeの個人設定
+.claude/settings.local.json
+
+# OS・ログ
+.DS_Store
+*.log
