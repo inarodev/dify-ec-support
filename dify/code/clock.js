@@ -70,7 +70,7 @@ function main({ now }) {
 
   return {
     context: lines.join("\n"),
-    after_hours: !businessHours,
+    after_hours: businessHours ? "no" : "yes",
     next_open_label: label(nextOpen),
     ship_date_label: label(shipDate),
   };

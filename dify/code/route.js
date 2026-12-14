@@ -19,6 +19,12 @@ const CLASSES = {
   "その他": { code: "other", group: "other" },
 };
 
+// 分類のコード → 日本語の名前
+const LABELS = {};
+Object.keys(CLASSES).forEach((name) => {
+  if (CLASSES[name].code) LABELS[CLASSES[name].code] = name;
+});
+
 // 人に引き継げる分類
 const HANDOFF = [
   "order_change",
@@ -32,18 +38,33 @@ const HANDOFF = [
 ];
 
 // class_name：質問分類器の出力、last_category：会話変数（直前の分類のコード）
+// next_stage：次の会話の段階（collecting：聞き取り中、offered：提案中、空：通常）
 function main({ class_name, last_category }) {
   const found = CLASSES[String(class_name || "").trim()] || CLASSES["その他"];
 
   // 「担当者と話したい」：直前の分類が引き継げるものなら、その分類で聞き取りを始める
   if (found.group === "staff") {
     if (HANDOFF.indexOf(last_category) !== -1) {
-      return { category: last_category, group: "collect", handoff_category: last_category };
+      return {
+        category: last_category,
+        category_label: LABELS[last_category],
+        group: "collect",
+        handoff_category: last_category,
+        next_stage: "collecting",
+      };
     }
     // 直前の用件がわからないときは、用件を聞く（その他の回答で扱う）
-    return { category: "other", group: "other", handoff_category: "" };
+    return { category: "other", category_label: "その他", group: "other", handoff_category: "", next_stage: "" };
   }
 
   const handoff = HANDOFF.indexOf(found.code) !== -1 ? found.code : "";
-  return { category: found.code, group: found.group, handoff_category: handoff };
+  // 次の会話の段階。在庫確認は在庫を調べてから決める（在庫の結果を整理のノード）
+  const nextStage = found.group === "collect" ? "collecting" : found.group === "offer" ? "offered" : "";
+  return {
+    category: found.code,
+    category_label: LABELS[found.code],
+    group: found.group,
+    handoff_category: handoff,
+    next_stage: nextStage,
+  };
 }

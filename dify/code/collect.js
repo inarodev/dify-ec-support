@@ -97,6 +97,7 @@ function main(inputs) {
     order_number: orderNumber,
     details: details,
     contact_method: method,
+    contact_label: method === "email" ? "メール" : method === "phone" ? "お電話" : "",
     contact_value: contactValue,
     preferred_time: method === "phone" ? preferredTime : "",
     summary: details + product,

@@ -31,14 +31,14 @@ flowchart TD
   group -->|答える：商品相談| products[知識検索：商品・ルール] --> product[LLM：サイズの提案・聞き返し]
   group -->|すぐ聞き取る：注文の変更・配送トラブル・誤配送| rules2[知識検索：ルール] --> extract
   group -->|提案する：返品・入荷・アカウント・クレーム| rules3[知識検索：ルール] --> offer[LLM：案内と、スタッフ対応の提案]
-  group -->|在庫を調べる| stockParams[パラメーター抽出：商品・色・サイズ] --> stockApi[HTTP：在庫API] --> stock[LLM：在庫の案内と、スタッフ確認の提案]
+  group -->|在庫を調べる| stockParams[パラメーター抽出：商品・色・サイズ] --> stockApi[HTTP：在庫API] --> stockResult[コード：在庫の結果を整理] --> stock[LLM：在庫の案内と、スタッフ確認の提案]
   group -->|スタッフ対応の希望| extract
   group -->|その他| other[LLM：ショップのこと以外は答えられないと伝える]
 
   extract --> merge[コード：聞き取った内容をまとめる]
   merge -->|やめたい| cancel[回答：取りやめの確認]
   merge -->|足りない項目あり| ask[LLM：条件の案内と、足りない項目だけ聞く]
-  merge -->|そろった| register[HTTP：問い合わせ登録API] --> summary[回答：受付内容のまとめ]
+  merge -->|そろった| register[HTTP：問い合わせ登録API] --> registerResult[コード：登録の結果を整理] --> summary[回答：受付内容のまとめ]
 ```
 
 - 質問分類器のクラスごとに線を分けず、「コード：分類を整理」で分類のコードと動きのグループに変えてから分岐する（線の数を減らし、DSLを読みやすくするため）
@@ -112,8 +112,26 @@ flowchart TD
 | パラメーター抽出 | Gemini 3.5 Flash-Lite | 今回のメッセージから項目を取り出す |
 | 回答のLLM（FAQ・商品相談・案内・聞き返し） | Gemini 3.5 Flash | 文章の質が大事な部分 |
 | 知識検索 | 埋め込みはGemini | ナレッジ「ショップのルール」「商品データ」 |
-| コード（日時と営業日、分類を整理、聞き取った内容をまとめる） | － | JavaScript。中身は`dify/code/`で管理し、テストしてから埋め込む |
+| コード（日時と営業日、分類を整理、聞き取った内容をまとめる、在庫の結果を整理、登録の結果を整理） | － | JavaScript。中身は`dify/code/`で管理し、テストしてから埋め込む。HTTPの結果はJSONの文字列なので、コードで項目に分ける |
 | HTTPリクエスト | － | `{{#env.API_BASE_URL#}}`と、Bearerに`{{#env.API_SECRET#}}` |
+
+## ノードID
+
+プロンプト（`dify/prompts/`）では、Difyの変数を`{{#ノードID.変数#}}`の形で参照する。主なノードIDは次のとおり。
+
+| ノードID | ノード | 主な出力 |
+| --- | --- | --- |
+| `clock` | コード：日時と営業日（`dify/code/clock.js`） | `context`、`after_hours`、`next_open_label`、`ship_date_label` |
+| `classify` | 質問分類器 | `class_name` |
+| `decide` | 分類：スタッフ対応を希望するか | `class_name` |
+| `route` | コード：分類を整理（`route.js`） | `category`、`category_label`、`group`、`handoff_category`、`next_stage` |
+| `stock_params` | パラメーター抽出：商品・色・サイズ | `product`、`color`、`size` |
+| `stock_api` | HTTP：在庫API | `body`、`status_code` |
+| `stock_result` | コード：在庫の結果を整理（`stock_result.js`） | `message`、`handoff_category`、`next_stage`、商品・色・サイズ・在庫数 |
+| `extract` | パラメーター抽出：聞き取り | `new_customer_name`など |
+| `collect` | コード：聞き取った内容をまとめる（`collect.js`） | `status`、`missing_text`、`problem_text`、`summary`、`contact_label`など |
+| `register_api` | HTTP：問い合わせ登録API | `body`、`status_code` |
+| `register_result` | コード：登録の結果を整理（`register_result.js`） | `ok`、`inquiry_id`、`due_label`、`note`など |
 
 ## 失敗したとき
 
