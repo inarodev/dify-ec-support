@@ -31,7 +31,7 @@ flowchart LR
 | 要素 | 使うもの |
 | --- | --- |
 | ボット | Dify（チャットフロー） |
-| LLM | Gemini 3.5 Flash-Lite |
+| LLM | Gemini 3.5 Flash-Lite（回答）、Gemini 3.1 Flash-Lite（分類・抽出）。どちらも無料枠 |
 | 画面・API | Next.js（App Router、TypeScript） |
 | デプロイ | Cloudflare Workers |
 | DB | Cloudflare D1 |

@@ -166,4 +166,12 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
       assert.equal(n.data.error_strategy, "default-value", n.id);
     }
   });
+
+  it("無料枠のあるモデルだけを使い、分類・抽出と回答でモデルを分ける", () => {
+    const modelOf = (type: string) =>
+      new Set(nodes.filter((x) => x.data.type === type).map((x) => (x.data.model as { name: string }).name));
+    assert.deepEqual([...modelOf("question-classifier")], ["gemini-3.1-flash-lite"]);
+    assert.deepEqual([...modelOf("parameter-extractor")], ["gemini-3.1-flash-lite"]);
+    assert.deepEqual([...modelOf("llm")], ["gemini-3.5-flash-lite"]);
+  });
 });

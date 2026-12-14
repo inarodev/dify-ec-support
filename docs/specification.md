@@ -14,7 +14,7 @@
 ```mermaid
 flowchart LR
   customer["お客さん<br/>24時間問い合わせ"] --> demo["デモページ<br/>Next.js・noindex<br/>チャットを埋め込み"]
-  demo -- 埋め込み --> dify["Difyチャットフロー<br/>分類・RAG・聞き取り<br/>Gemini Flash／Lite"]
+  demo -- 埋め込み --> dify["Difyチャットフロー<br/>分類・RAG・聞き取り<br/>Gemini Flash-Lite"]
   dify -- HTTPリクエスト --> api["Next.js API<br/>Cloudflare Workers<br/>在庫・問い合わせ・会話ログ"]
   api -- 通知 --> slack["Slack<br/>デモ用ワークスペース"]
   api -- 保存 --> d1[("Cloudflare D1<br/>問い合わせ・会話ログ<br/>商品・在庫")]
@@ -110,11 +110,11 @@ Difyクラウドのチャットフローで作る。質問分類器で問い合�
 
 | 用途 | モデル |
 | --- | --- |
-| 回答生成、商品相談、クレーム対応など文章の質が大事な部分 | Gemini 3.5 Flash（無料枠） |
-| 質問分類器、パラメーター抽出、要約など短く決まった形を返す部分 | Gemini 3.5 Flash-Lite（無料枠） |
-
-※実装では、回答もGemini 3.5 Flash-Liteにした。Gemini 3.5 Flashが混雑（high demand）で応答しないことが続いたため（[チャットフローの設計](chatflow-design.md)）。
+| 回答生成、商品相談、クレーム対応など文章の質が大事な部分 | Gemini 3.5 Flash-Lite（無料枠） |
+| 質問分類器、パラメーター抽出、要約など短く決まった形を返す部分 | Gemini 3.1 Flash-Lite（無料枠） |
 | RAGの埋め込み | Geminiの埋め込みモデル（無料枠） |
+
+無料枠の回数はモデルごとに数えるため、2つのモデルに分ける。最初は回答にGemini 3.5 Flashを考えていたが、無料枠がなく、混雑で応答しないことも続いたため、Flash-Liteにした（[チャットフローの設計](chatflow-design.md#モデルの選び方)）。
 
 無料枠の上限に達したときは「ただいま混み合っています（デモのため無料枠で運用しています）」と返す例外処理を入れる。
 

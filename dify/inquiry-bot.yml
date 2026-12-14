@@ -1182,7 +1182,7 @@ workflow:
           query_variable_selector: [ sys, query ]
           model:
             provider: langgenius/gemini/google
-            name: gemini-3.5-flash-lite
+            name: gemini-3.1-flash-lite
             mode: chat
             completion_params:
               thinking_level: Minimal
@@ -1235,7 +1235,7 @@ workflow:
           query_variable_selector: [ sys, query ]
           model:
             provider: langgenius/gemini/google
-            name: gemini-3.5-flash-lite
+            name: gemini-3.1-flash-lite
             mode: chat
             completion_params:
               thinking_level: Minimal
@@ -1332,7 +1332,7 @@ workflow:
           query_variable_selector: [ sys, query ]
           model:
             provider: langgenius/gemini/google
-            name: gemini-3.5-flash-lite
+            name: gemini-3.1-flash-lite
             mode: chat
             completion_params:
               thinking_level: Minimal
@@ -2131,7 +2131,7 @@ workflow:
           desc: ""
           model:
             provider: langgenius/gemini/google
-            name: gemini-3.5-flash-lite
+            name: gemini-3.1-flash-lite
             mode: chat
             completion_params:
               thinking_level: Minimal
@@ -2531,7 +2531,7 @@ workflow:
           desc: ""
           model:
             provider: langgenius/gemini/google
-            name: gemini-3.5-flash-lite
+            name: gemini-3.1-flash-lite
             mode: chat
             completion_params:
               thinking_level: Minimal

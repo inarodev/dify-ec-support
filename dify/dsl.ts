@@ -18,18 +18,18 @@ const DATASETS = {
   products: "dcb900d9-73c9-4e6a-91b1-74700faed494", // 商品データ
 };
 
-// GeminiはDifyのプラグイン（langgenius/gemini）。Gemini 3.5にはtemperatureがなく、考える深さ（thinking_level）を選ぶ
+// GeminiはDifyのプラグイン（langgenius/gemini）。Gemini 3系は考える深さ（thinking_level）を選ぶ
 const GEMINI = "langgenius/gemini/google";
-const FLASH_LITE = {
+const gemini = (name: string) => ({
   provider: GEMINI,
-  name: "gemini-3.5-flash-lite",
+  name,
   mode: "chat",
   completion_params: { thinking_level: "Minimal" },
-};
-// 回答を書くLLMのモデル。最初はGemini 3.5 Flash（考える深さLow）にしたが、
-// 混雑（high demand）で応答しないことが続いたため、Flash-Liteにした（2026-12-14）。
-// Flashに戻すときは { ...FLASH_LITE, name: "gemini-3.5-flash", completion_params: { thinking_level: "Low" } } にする
-const ANSWER_MODEL = FLASH_LITE;
+});
+// 無料枠だけで動かす。無料枠の回数（1分15回・1日500回）はモデルごとに別なので、2つに分ける。
+// Gemini 3.5 Flashは無料枠がないため使わない（最初は回答に使っていた）
+const CLASSIFY_MODEL = gemini("gemini-3.1-flash-lite"); // 分類と抽出
+const ANSWER_MODEL = gemini("gemini-3.5-flash-lite"); // 回答
 
 type Data = Record<string, unknown>;
 type Selector = string[];
@@ -109,7 +109,7 @@ function classifier(title: string, classes: { id: string; name: string }[], inst
     title,
     desc: "",
     query_variable_selector: QUERY,
-    model: FLASH_LITE,
+    model: CLASSIFY_MODEL,
     classes: classes.map((c) => ({ id: c.id, name: c.name, label: c.name })),
     instruction,
     memory: memory(memorySize),
@@ -125,7 +125,7 @@ function extractor(title: string, params: Param[], instruction: string, memorySi
     type: "parameter-extractor",
     title,
     desc: "",
-    model: FLASH_LITE,
+    model: CLASSIFY_MODEL,
     query: QUERY,
     reasoning_mode: "prompt",
     parameters: params.map((p) => ({
