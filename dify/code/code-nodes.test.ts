@@ -1,0 +1,202 @@
+// コードノードのテスト。実行：npm test
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { loadCodeNode } from "./source.ts";
+
+const clock = loadCodeNode("clock.js");
+const route = loadCodeNode("route.js");
+const collect = loadCodeNode("collect.js");
+
+/** 日本時間の日時（例："2026-12-16 11:00"）をISO 8601にする */
+const jst = (value: string) => `${value.replace(" ", "T")}:00+09:00`;
+
+describe("日時と営業日（docs/test-questions.mdの発送日の確認）", () => {
+  it("S-1：平日の11時は本日発送、翌日に届く", () => {
+    const out = clock({ now: jst("2026-12-16 11:00") });
+    assert.equal(out.after_hours, false);
+    assert.equal(out.ship_date_label, "12月16日（水）");
+    assert.match(String(out.context), /現在の日時：2026年12月16日（水）11:00（日本時間）/);
+    assert.match(String(out.context), /発送日：12月16日（水）（本日発送）/);
+    assert.match(String(out.context), /お届けの目安：12月17日（木）。北海道・九州・沖縄・離島は12月18日（金）〜12月19日（土）/);
+  });
+
+  it("S-2：金曜の15時は月曜に発送、火曜に届く", () => {
+    const out = clock({ now: jst("2026-12-18 15:00") });
+    assert.equal(out.ship_date_label, "12月21日（月）");
+    assert.match(String(out.context), /お届けの目安：12月22日（火）/);
+  });
+
+  it("S-3：年末の14時は、休み明けの1月5日に発送", () => {
+    const out = clock({ now: jst("2026-12-28 14:00") });
+    assert.equal(out.ship_date_label, "1月5日（火）");
+    assert.match(String(out.context), /お届けの目安：1月6日（水）/);
+  });
+
+  it("S-4：金曜の18時で月曜が成人の日なら、火曜に発送", () => {
+    const out = clock({ now: jst("2027-01-08 18:00") });
+    assert.equal(out.after_hours, true);
+    assert.equal(out.ship_date_label, "1月12日（火）");
+    assert.equal(out.next_open_label, "1月12日（火）");
+  });
+
+  it("S-6：配達日を指定できるのは注文日の3日後から14日後まで", () => {
+    const out = clock({ now: jst("2026-12-16 09:00") });
+    assert.match(String(out.context), /配達日を指定できる範囲：12月19日（土）〜12月30日（水）/);
+  });
+
+  it("営業日の開店前は時間外で、窓口は今日の10時から", () => {
+    const out = clock({ now: jst("2026-12-16 08:00") });
+    assert.equal(out.after_hours, true);
+    assert.equal(out.next_open_label, "12月16日（水）");
+    assert.match(String(out.context), /営業時間外。スタッフの対応は12月16日（水）の10時以降/);
+  });
+
+  it("C-2：土曜は時間外で、窓口は月曜から", () => {
+    const out = clock({ now: jst("2026-12-19 10:00") });
+    assert.equal(out.after_hours, true);
+    assert.equal(out.next_open_label, "12月21日（月）");
+  });
+});
+
+describe("分類を整理", () => {
+  it("クラス名を、分類のコードと動きのグループにする", () => {
+    assert.deepEqual(route({ class_name: "FAQ", last_category: "" }), {
+      category: "faq",
+      group: "answer_rules",
+      handoff_category: "",
+    });
+    assert.deepEqual(route({ class_name: "誤配送・不良", last_category: "" }), {
+      category: "wrong_or_defective",
+      group: "collect",
+      handoff_category: "wrong_or_defective",
+    });
+    assert.equal(route({ class_name: "在庫確認", last_category: "" }).group, "stock");
+    assert.equal(route({ class_name: "要望・クレーム", last_category: "" }).group, "offer");
+  });
+
+  it("「スタッフ対応の希望」は、直前の分類で聞き取りを始める", () => {
+    assert.deepEqual(route({ class_name: "スタッフ対応の希望", last_category: "account" }), {
+      category: "account",
+      group: "collect",
+      handoff_category: "account",
+    });
+  });
+
+  it("直前の用件がわからないスタッフ対応の希望と、知らないクラス名は「その他」", () => {
+    assert.equal(route({ class_name: "スタッフ対応の希望", last_category: "faq" }).group, "other");
+    assert.equal(route({ class_name: "知らないクラス", last_category: "" }).category, "other");
+  });
+});
+
+describe("聞き取った内容をまとめる", () => {
+  const empty = {
+    customer_name: "",
+    order_number: "",
+    details: "",
+    contact_method: "",
+    contact_value: "",
+    preferred_time: "",
+    product_id: "",
+    color: "",
+    size: "",
+  };
+
+  it("E-1の1通目：内容だけわかり、ほかは足りない", () => {
+    const out = collect({ ...empty, category: "wrong_or_defective", new_details: "Mを頼んだのにLが届いた" });
+    assert.equal(out.status, "incomplete");
+    assert.equal(out.missing_text, "お名前、注文番号、ご連絡方法（メールか電話）とご連絡先");
+  });
+
+  it("E-1の2通目：名前と注文番号がそろい、連絡方法が足りない", () => {
+    const out = collect({
+      ...empty,
+      category: "wrong_or_defective",
+      details: "Mを頼んだのにLが届いた",
+      new_customer_name: "山田花子",
+      new_order_number: "a-0001",
+    });
+    assert.equal(out.order_number, "A-0001");
+    assert.equal(out.missing_text, "ご連絡方法（メールか電話）とご連絡先");
+  });
+
+  it("電話を選んだら、番号とつながりやすい時間帯が必要", () => {
+    const out = collect({
+      ...empty,
+      category: "wrong_or_defective",
+      customer_name: "山田花子",
+      order_number: "A-0001",
+      details: "Mを頼んだのにLが届いた",
+      new_contact_method: "電話",
+    });
+    assert.equal(out.missing_text, "電話番号、お電話がつながりやすい時間帯");
+  });
+
+  it("E-1の最後：全部そろうと登録できる", () => {
+    const out = collect({
+      ...empty,
+      category: "wrong_or_defective",
+      customer_name: "山田花子",
+      order_number: "A-0001",
+      details: "Mを頼んだのにLが届いた",
+      contact_method: "phone",
+      new_contact_value: "０９０－００００－００００",
+      new_preferred_time: "平日の夕方",
+    });
+    assert.equal(out.status, "complete");
+    assert.equal(out.contact_value, "090-0000-0000");
+    assert.equal(out.summary, "Mを頼んだのにLが届いた");
+    assert.equal(out.category_label, "誤配送・不良");
+  });
+
+  it("メールアドレスを書けば、連絡方法はメールになる。時間帯はいらない", () => {
+    const out = collect({
+      ...empty,
+      category: "account",
+      new_customer_name: "山田花子",
+      new_details: "ログインできない",
+      new_contact_value: "hanako@example.com",
+    });
+    assert.equal(out.status, "complete");
+    assert.equal(out.contact_method, "email");
+  });
+
+  it("形の正しくないメールアドレスは聞き直す", () => {
+    const out = collect({
+      ...empty,
+      category: "account",
+      customer_name: "山田花子",
+      details: "ログインできない",
+      new_contact_method: "メール",
+      new_contact_value: "hanako@example",
+    });
+    assert.equal(out.status, "incomplete");
+    assert.equal(out.problem_text, "メールアドレスの形が正しくないようです");
+    assert.equal(out.missing_text, "メールアドレス");
+  });
+
+  it("在庫確認は注文番号がいらず、商品を要約に入れる", () => {
+    const out = collect({
+      ...empty,
+      category: "stock",
+      product_id: "LW-004",
+      color: "ブラック",
+      size: "2",
+      new_customer_name: "山田花子",
+      new_details: "在庫を確認してほしい",
+      new_contact_value: "hanako@example.com",
+    });
+    assert.equal(out.status, "complete");
+    assert.equal(out.summary, "在庫を確認してほしい（商品：LW-004・ブラック・2）");
+  });
+
+  it("あとから足した内容は前の内容につなげる", () => {
+    const out = collect({ ...empty, category: "complaint", details: "差額を返してほしい", new_details: "昨日買ったコート" });
+    assert.equal(out.details, "差額を返してほしい。昨日買ったコート");
+  });
+
+  it("「やめたい」ときはstopped（出力の項目はそろえる）", () => {
+    const out = collect({ ...empty, category: "order_change", wants_stop: true });
+    assert.equal(out.status, "stopped");
+    assert.ok("missing_text" in out && "summary" in out && "contact_value" in out);
+  });
+});
