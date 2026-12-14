@@ -1,11 +1,17 @@
 # 依存パッケージ
 node_modules/
+.pnp
+.pnp.*
 
 # Next.js・OpenNextのビルド成果物
 .next/
 .open-next/
 out/
+build/
+coverage/
 *.tsbuildinfo
+# Next.jsが自動で作る型定義（コミットしない）
+next-env.d.ts
 
 # Cloudflare（wranglerのローカル状態とローカル用シークレット）
 .wrangler/
@@ -18,9 +24,16 @@ out/
 .env.*
 !.env.example
 
+# 鍵ファイル
+*.pem
+
 # Claude Codeの個人設定
 .claude/settings.local.json
 
 # OS・ログ
 .DS_Store
 *.log
+
+# Difyからエクスポートしたパッケージ（ZIP）と参考用のサンプル。DSLはdify/*.ymlで管理する
+*.ifpkg
+dify/samples/

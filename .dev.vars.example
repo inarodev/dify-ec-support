@@ -1,0 +1,9 @@
+# ローカル開発用の設定。このファイルを.dev.varsにコピーして使う（.dev.varsはコミットしない）
+NEXTJS_ENV=development
+
+# DifyからAPIを呼ぶときの共有シークレット。ローカルでは適当な文字列でよい
+API_SECRET=local-dev-secret
+
+# Slack通知（手順7で使う）
+SLACK_NOTIFY=off
+SLACK_WEBHOOK_URL=

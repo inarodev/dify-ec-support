@@ -43,20 +43,40 @@ flowchart LR
 
 | パス | 内容 |
 | --- | --- |
+| `src/app/api/` | Difyから呼ぶAPI（在庫確認・問い合わせ登録・会話ログ登録） |
+| `src/lib/` | 営業日の計算、商品の探し方、分類などの共通の処理 |
 | `data/products.json` | 商品データの元（4ブランド・20点）。価格・サイズ表・在庫数などをここで管理する |
 | `data/holidays.json` | EC窓口と発送の休業日（祝日・年末年始） |
 | `knowledge/rules.md` | ショップのルール。Difyのナレッジに登録する |
 | `knowledge/products.md` | 商品データ。Difyのナレッジに登録する（`data/products.json`から生成） |
+| `db/migrations/` | D1のテーブル定義 |
 | `db/seed/products.sql` | D1に入れる商品と在庫（`data/products.json`から生成） |
-| `scripts/generate-products.ts` | 上の2つを生成するスクリプト |
+| `scripts/` | 商品データの生成、デプロイ後の動作確認 |
+| `wrangler.jsonc` | Cloudflare Workersの設定 |
 | `docs/specification.md` | 仕様書 |
+| `docs/api.md` | APIの仕様 |
 | `docs/test-questions.md` | ボットの動作確認に使う質問と、期待する答え |
 
-商品データを変えたら、次のコマンドでナレッジとSQLを作り直します（Node.js 24以上）。
+## 開発
+
+Node.js 24以上で動かします。
 
 ```sh
-node scripts/generate-products.ts
+npm install
+cp .dev.vars.example .dev.vars   # ローカル用の設定（シークレットなど）
+npm run db:migrate:local         # ローカルのD1にテーブルを作る
+npm run db:seed:local            # 商品と在庫を入れる
+npm run dev                      # http://localhost:3000
 ```
+
+| コマンド | 内容 |
+| --- | --- |
+| `npm test` | 営業日の計算と商品の探し方のテスト |
+| `npm run typecheck`・`npm run lint` | 型チェックとESLint |
+| `npm run preview` | Cloudflare Workersと同じ環境でローカル実行する |
+| `npm run deploy` | Cloudflare Workersにデプロイする |
+| `npm run generate:products` | `data/products.json`からナレッジとシードSQLを作り直す |
+| `npm run smoke` | デプロイしたAPIの動作確認（`BASE_URL`と`API_SECRET`を指定） |
 
 ## ダミーデータについて
 

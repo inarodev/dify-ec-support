@@ -1,0 +1,4 @@
+# 自動で作るファイル。GitHubで差分を折りたたみ、言語の集計から外す
+cloudflare-env.d.ts linguist-generated=true
+knowledge/products.md linguist-generated=true
+db/seed/products.sql linguist-generated=true

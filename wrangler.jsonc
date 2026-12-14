@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // OpenNextがビルドしたWorker。Cronを足す手順7で、自前のエントリーファイルに差し替える
+  "main": ".open-next/worker.js",
+  "name": "dify-ec-support",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // OpenNextが使う自分自身への参照。serviceはnameと同じにする
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "dify-ec-support"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dify-ec-support",
+      // database_idは書かない。初回のデプロイで自動作成され、ここに書き込まれる
+      "migrations_dir": "db/migrations"
+    }
+  ],
+  // 公開してよい設定値。シークレット（API_SECRET、SLACK_WEBHOOK_URL）はここに書かず、wrangler secret putで登録する
+  "vars": {
+    "SLACK_NOTIFY": "off"
+  },
+  "observability": {
+    "enabled": true
+  }
+}
