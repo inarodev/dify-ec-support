@@ -13,27 +13,14 @@
 
 ```mermaid
 flowchart LR
-  customer["お客さん"]
-  dify["Difyのボット"]
-  slack["Slack"]
-  staff["スタッフ"]
-
-  subgraph workers["Cloudflare Workers（Next.js）"]
-    demo["デモページ"]
-    api["API"]
-    admin["管理画面"]
-  end
-
-  d1[("D1")]
-
-  customer -->|チャット| demo
-  demo -->|埋め込み| dify
-  dify -->|在庫確認・問い合わせ登録・会話ログ| api
-  api --> d1
-  api -->|通知| slack
-  slack --> staff
-  staff -->|対応| admin
-  admin --> d1
+  customer["お客さん<br/>24時間問い合わせ"] --> demo["デモページ<br/>Next.js・noindex<br/>チャットを埋め込み"]
+  demo -- 埋め込み --> dify["Difyチャットフロー<br/>分類・RAG・聞き取り<br/>Gemini Flash／Lite"]
+  dify -- HTTPリクエスト --> api["Next.js API<br/>Cloudflare Workers<br/>在庫・問い合わせ・会話ログ"]
+  api -- 通知 --> slack["Slack<br/>デモ用ワークスペース"]
+  api -- 保存 --> d1[("Cloudflare D1<br/>問い合わせ・会話ログ<br/>商品・在庫")]
+  slack -- 通知を確認 --> staff["スタッフ<br/>営業時間内に対応"]
+  staff --> admin["管理画面<br/>一覧・ステータス・グラフ"]
+  admin -- 読み書き --> d1
 ```
 
 お客さんはデモページに埋め込んだDifyのボットと話し、人の対応が必要なものだけDifyからNext.jsのAPIを通してD1に保存され、Slackに通知される。スタッフは管理画面で対応し、全会話の記録はダッシュボードのグラフに使う。Difyはクラウド版を使う（デプロイしたNext.jsから呼べるようにするため）。
