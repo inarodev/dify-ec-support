@@ -79,67 +79,81 @@ function codeNode(title: string, fileName: string, inputs: Record<string, Select
   };
 }
 
-/** IF/ELSE。条件はどれも「文字列が○○と等しい」。分岐の線はcase_id、どれにも当たらないときは"false" */
-function ifElse(title: string, selector: Selector, values: string[]) {
+/**
+ * IF/ELSE。条件はどれも「文字列が○○と等しい」。分岐の線はcase_id、どれにも当たらないときは"false"。
+ * casesは値の配列。線の名前を値と変えたいときは[線の名前, 値]にする
+ */
+function ifElse(title: string, selector: Selector, cases: (string | [string, string])[]) {
   return {
     type: "if-else",
     title,
     desc: "",
-    cases: values.map((value) => ({
-      case_id: value,
-      id: value,
-      logical_operator: "and",
-      conditions: [
-        {
-          id: stableId(`${title}:${value}`),
-          varType: "string",
-          variable_selector: selector,
-          comparison_operator: "is",
-          value,
-        },
-      ],
-    })),
+    cases: cases.map((c) => {
+      const [caseId, value] = typeof c === "string" ? [c, c] : c;
+      return {
+        case_id: caseId,
+        id: caseId,
+        logical_operator: "and",
+        conditions: [
+          {
+            id: stableId(`${title}:${value}`),
+            varType: "string",
+            variable_selector: selector,
+            comparison_operator: "is",
+            value,
+          },
+        ],
+      };
+    }),
   };
 }
 
-/** 質問分類器。線はクラスのidから出る。分類に失敗したときは最初のクラスになる */
-function classifier(title: string, classes: { id: string; name: string }[], instruction: string, memorySize: number) {
-  return {
-    type: "question-classifier",
-    title,
-    desc: "",
-    query_variable_selector: QUERY,
-    model: CLASSIFY_MODEL,
-    classes: classes.map((c) => ({ id: c.id, name: c.name, label: c.name })),
-    instruction,
-    memory: memory(memorySize),
-    vision: { enabled: false },
-  };
-}
+// LLMが失敗したとき（Geminiの混雑など）は、2秒おいて3回までやり直す
+const RETRY = { retry_enabled: true, max_retries: 3, retry_interval: 2000 };
 
-type Param = { name: string; description: string; options?: string[] };
+type Field = { name: string; description: string; options?: string[] };
 
-/** パラメーター抽出。取り出せなかった項目は空文字になる */
-function extractor(title: string, params: Param[], instruction: string, memorySize?: number) {
+/**
+ * 分類と抽出のLLM。答えは決めた形（JSON）で返させ、各項目は「structured_output」から使う。
+ * 質問分類器・パラメーター抽出のノードは失敗したときに再試行できないため、LLMノードで作る。
+ * optionsがある項目は、その中のどれかしか返せない（外れたら失敗として再試行する）。
+ * やり直しても失敗したときは、「失敗」の線（fail-branch）から混み合っている旨の回答へ進む
+ */
+function judge(title: string, promptFile: string, fields: Field[], memorySize?: number) {
+  const system = { id: stableId(`${title}:system`), role: "system", text: prompt(promptFile) };
+  // 会話の履歴を使うときは、今回のメッセージは履歴の設定（query_prompt_template）から入る
+  const user = { id: stableId(`${title}:user`), role: "user", text: "{{#sys.query#}}" };
   return {
-    type: "parameter-extractor",
+    type: "llm",
     title,
     desc: "",
     model: CLASSIFY_MODEL,
-    query: QUERY,
-    reasoning_mode: "prompt",
-    parameters: params.map((p) => ({
-      name: p.name,
-      type: p.options ? "select" : "string",
-      ...(p.options ? { options: p.options } : {}),
-      description: p.description,
-      required: false,
-    })),
-    instruction,
+    prompt_template: memorySize ? [system] : [system, user],
+    context: { enabled: false, variable_selector: [] },
     ...(memorySize ? { memory: memory(memorySize) } : {}),
     vision: { enabled: false },
+    structured_output_enabled: true,
+    structured_output: {
+      schema: {
+        type: "object",
+        properties: Object.fromEntries(
+          fields.map((f) => [
+            f.name,
+            { type: "string", description: f.description, ...(f.options ? { enum: f.options } : {}) },
+          ]),
+        ),
+        // どの項目も必ず返させる（わからない項目は空文字）。項目がないと、次のノードで参照できないため
+        required: fields.map((f) => f.name),
+        additionalProperties: false,
+      },
+    },
+    retry_config: RETRY,
+    error_strategy: "fail-branch",
   };
 }
+
+/** 分類と抽出のLLMの答え（structured_outputの項目）を指す */
+const field = (node: string, name: string): Selector => [node, "structured_output", name];
 
 /** 知識検索。ハイブリッド検索を「ウェイト設定」で行う（意味0.7・キーワード0.3、上位4件） */
 function retrieval(title: string, datasetIds: string[], query: Selector) {
@@ -171,7 +185,7 @@ function retrieval(title: string, datasetIds: string[], query: Selector) {
 }
 
 /**
- * 回答を書くLLM。Geminiが混み合って失敗したときは、2秒おいて3回までやり直す。
+ * 回答を書くLLM。失敗したときは、2秒おいて3回までやり直す。
  * それでも失敗したとき（無料枠の上限など）は、混み合っている旨の定型文を返す。
  */
 function llm(title: string, promptFile: string, contextNode?: string) {
@@ -186,7 +200,7 @@ function llm(title: string, promptFile: string, contextNode?: string) {
       : { enabled: false, variable_selector: [] },
     memory: memory(10),
     vision: { enabled: false },
-    retry_config: { retry_enabled: true, max_retries: 3, retry_interval: 2000 },
+    retry_config: RETRY,
     error_strategy: "default-value",
     default_value: [{ key: "text", type: "string", value: prompt("answer-busy.md") }],
   };
@@ -284,7 +298,7 @@ const COLLECTED = ["customer_name", "order_number", "details", "contact_method",
 const TOPIC = ["details", "order_number"];
 const PRODUCT = ["product_id", "color", "size", "system_stock"];
 
-// 質問分類器のクラス。名前はroute.jsのCLASSESと同じにする（テストで確かめる）
+// 質問の分類。LLMは名前を1つ選んで返す。名前はroute.jsのCLASSESと同じにする（テストで確かめる）
 export const CLASSIFY_CLASSES = [
   { id: "faq", name: "FAQ" },
   { id: "product", name: "商品相談" },
@@ -319,61 +333,96 @@ function buildGraph() {
   link("stage", "decide", "offered");
   link("stage", "classify", "false");
 
-  // 聞き取り中：聞き取りへの返事か、別の質問か、やめたいのか（判定に失敗したときは最初の「返事」になる）
+  // 分類と抽出のLLMが、やり直しても失敗したとき：混み合っている旨を返す。会話変数はそこまでの状態のままなので、送り直せば続きから進む
+  add("answer_busy", 6, 11, answer("回答：混み合っている", prompt("answer-busy.md")));
+  const judged = (id: string, next: string) => {
+    link(id, next);
+    link(id, "answer_busy", "fail-branch");
+  };
+
+  // 聞き取り中：聞き取りへの返事か、別の質問か、やめたいのか（どれにも当たらなければ「返事」として続ける）
   add(
     "collect_check",
     3,
     9,
-    classifier(
+    judge(
       "聞き取りへの返事か",
-      [
-        { id: "reply", name: "聞き取りへの返事" },
-        { id: "other", name: "別の質問" },
-        { id: "stop", name: "やめたい" },
-      ],
-      prompt("collect-check.md"),
+      "collect-check.md",
+      [{ name: "choice", description: "選んだもの", options: ["聞き取りへの返事", "別の質問", "やめたい"] }],
       4,
     ),
   );
-  link("collect_check", "extract", "reply");
-  link("collect_check", "classify", "other");
-  link("collect_check", "reset_stop", "stop");
+  add(
+    "collect_branch",
+    4,
+    9,
+    ifElse("聞き取りへの返事かで分ける", field("collect_check", "choice"), [
+      ["other", "別の質問"],
+      ["stop", "やめたい"],
+    ]),
+  );
+  judged("collect_check", "collect_branch");
+  link("collect_branch", "classify", "other");
+  link("collect_branch", "reset_stop", "stop");
+  link("collect_branch", "extract", "false");
 
-  // 提案中：スタッフ対応を希望するか（判定に失敗したときは最初の「別の質問」になる）
+  // 提案中：スタッフ対応を希望するか（どれにも当たらなければ「別の質問」として分類し直す）
   add(
     "decide",
     3,
     7,
-    classifier(
+    judge(
       "スタッフ対応を希望するか",
+      "decide.md",
       [
-        { id: "other", name: "別の質問" },
-        { id: "yes", name: "スタッフ対応を希望する" },
-        { id: "no", name: "希望しない・解決した" },
+        {
+          name: "choice",
+          description: "選んだもの",
+          options: ["スタッフ対応を希望する", "希望しない・解決した", "別の質問"],
+        },
       ],
-      prompt("decide.md"),
       4,
     ),
   );
-  link("decide", "classify", "other");
-  link("decide", "extract", "yes");
-  link("decide", "reset_offer", "no");
-  add("reset_offer", 4, 9, assigner("提案を取り下げる", [clear("stage"), clear("handoff_category")]));
-  add("answer_decline", 5, 9, answer("回答：承知しました", prompt("answer-decline.md")));
+  add(
+    "decide_branch",
+    4,
+    7,
+    ifElse("スタッフ対応を希望するかで分ける", field("decide", "choice"), [
+      ["yes", "スタッフ対応を希望する"],
+      ["no", "希望しない・解決した"],
+    ]),
+  );
+  judged("decide", "decide_branch");
+  link("decide_branch", "extract", "yes");
+  link("decide_branch", "reset_offer", "no");
+  link("decide_branch", "classify", "false");
+  add("reset_offer", 5, 9, assigner("提案を取り下げる", [clear("stage"), clear("handoff_category")]));
+  add("answer_decline", 6, 9, answer("回答：承知しました", prompt("answer-decline.md")));
   chain("reset_offer", "answer_decline", "log");
 
   // 通常：質問を分類し、分類のコードと動きのグループに変える
-  add("classify", 4, 1, classifier("質問の分類", CLASSIFY_CLASSES, prompt("classify.md"), 6));
-  for (const c of CLASSIFY_CLASSES) link("classify", "route", c.id);
+  add(
+    "classify",
+    4,
+    1,
+    judge(
+      "質問の分類",
+      "classify.md",
+      [{ name: "category", description: "分類の名前", options: CLASSIFY_CLASSES.map((c) => c.name) }],
+      6,
+    ),
+  );
   add(
     "route",
     5,
     2,
     codeNode("分類を整理", "route.js", {
-      class_name: ["classify", "class_name"],
+      class_name: field("classify", "category"),
       last_category: conversation("last_category"),
     }),
   );
+  judged("classify", "route");
   add(
     "group",
     6,
@@ -428,14 +477,14 @@ function buildGraph() {
     "stock_params",
     7,
     4,
-    extractor(
+    judge(
       "商品・色・サイズを取り出す",
+      "stock-params.md",
       [
-        { name: "product", description: "商品の品番か、ブランド名・商品名を含むお客様の言い方" },
-        { name: "color", description: "色（お客様の言い方のまま）" },
-        { name: "size", description: "サイズ（お客様の言い方のまま）" },
+        { name: "product", description: "商品の品番か、ブランド名・商品名を含むお客様の言い方。なければ空文字" },
+        { name: "color", description: "色（お客様の言い方のまま）。なければ空文字" },
+        { name: "size", description: "サイズ（お客様の言い方のまま）。なければ空文字" },
       ],
-      prompt("stock-params.md"),
       6,
     ),
   );
@@ -444,11 +493,7 @@ function buildGraph() {
     8,
     4,
     http("HTTP：在庫API", "get", "/api/stock", {
-      params: [
-        "product:{{#stock_params.product#}}",
-        "color:{{#stock_params.color#}}",
-        "size:{{#stock_params.size#}}",
-      ].join("\n"),
+      params: ["product", "color", "size"].map((name) => `${name}:{{#stock_params.structured_output.${name}#}}`).join("\n"),
     }),
   );
   add(
@@ -477,7 +522,8 @@ function buildGraph() {
     ]),
   );
   link("group", "stock_params", "stock");
-  chain("stock_params", "stock_api", "stock_result", "llm_stock", "answer_stock", "save_stock", "log");
+  judged("stock_params", "stock_api");
+  chain("stock_api", "stock_result", "llm_stock", "answer_stock", "save_stock", "log");
 
   // すぐ聞き取る：注文の変更・配送トラブル・誤配送（とスタッフ対応の希望）。最初のメッセージからも取り出す
   add(
@@ -499,30 +545,27 @@ function buildGraph() {
     "extract",
     8,
     7,
-    extractor(
-      "聞き取り",
-      [
-        { name: "new_customer_name", description: "お客様の名前（名前の部分だけ）" },
-        { name: "new_order_number", description: "注文番号（例：A-0001）" },
-        { name: "new_details", description: "問い合わせの内容を1〜2文に要約したもの" },
-        { name: "new_contact_method", description: "希望する連絡方法（メールか電話）" },
-        { name: "new_contact_value", description: "メールアドレスか電話番号" },
-        { name: "new_preferred_time", description: "電話がつながりやすい時間帯" },
-        { name: "wants_stop", description: "問い合わせ自体をやめたいと言っているか", options: ["はい", "いいえ"] },
-      ],
-      prompt("extract.md"),
-    ),
+    judge("聞き取り", "extract.md", [
+      { name: "new_customer_name", description: "お客様の名前（名前の部分だけ）。なければ空文字" },
+      { name: "new_order_number", description: "注文番号（例：A-0001）。なければ空文字" },
+      { name: "new_details", description: "問い合わせの内容を1〜2文に要約したもの。なければ空文字" },
+      { name: "new_contact_method", description: "希望する連絡方法（「メール」か「電話」）。なければ空文字" },
+      { name: "new_contact_value", description: "メールアドレスか電話番号。なければ空文字" },
+      { name: "new_preferred_time", description: "電話がつながりやすい時間帯。なければ空文字" },
+      { name: "wants_stop", description: "問い合わせ自体をやめたいと言っているか", options: ["はい", "いいえ"] },
+    ]),
   );
   const collectInputs: Record<string, Selector> = {
     category: conversation("handoff_category"),
     conversation_id: ["sys", "conversation_id"],
   };
   for (const name of [...COLLECTED, ...PRODUCT]) collectInputs[name] = conversation(name);
-  for (const name of COLLECTED) collectInputs[`new_${name}`] = ["extract", `new_${name}`];
-  collectInputs.wants_stop = ["extract", "wants_stop"];
+  for (const name of COLLECTED) collectInputs[`new_${name}`] = field("extract", `new_${name}`);
+  collectInputs.wants_stop = field("extract", "wants_stop");
   add("collect", 9, 7, codeNode("聞き取った内容をまとめる", "collect.js", collectInputs));
   add("collect_status", 10, 7, ifElse("聞き取りの状況", ["collect", "status"], ["stopped", "complete"]));
-  chain("extract", "collect", "collect_status");
+  judged("extract", "collect");
+  chain("collect", "collect_status");
 
   const saveCollected = [setText("stage", "collecting"), ...COLLECTED.map((name) => overwrite(name, ["collect", name]))];
   const resetAll = [clear("stage"), clear("handoff_category"), ...COLLECTED.map(clear), ...PRODUCT.map(clear)];
@@ -696,7 +739,8 @@ export function buildDsl() {
         },
         opening_statement:
           "SAMPLE SELECT SHOPのチャットサポートです。送料・返品・サイズのご相談・在庫の確認など、お気軽にお問い合わせください。\n" +
-          "※ポートフォリオ用のデモです。お名前や連絡先は、ダミー（例：山田花子、hanako@example.com）でご入力ください。",
+          "※ポートフォリオ用のデモです。お名前や連絡先は、ダミー（例：山田花子、hanako@example.com）でご入力ください。\n" +
+          "※このデモのAIモデルは無料のものを使用しているため、混雑時はエラーが起きることがあります。答えが出ないときは、少し時間をおいてもう一度お送りください。",
         retriever_resource: { enabled: false },
         sensitive_word_avoidance: { enabled: false },
         speech_to_text: { enabled: false },

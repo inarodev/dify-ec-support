@@ -1,5 +1,5 @@
 // Difyのコードノード「分類を整理」（JavaScript）
-// 質問分類器のクラス名を、APIで使う分類のコードと、フローの分岐に使う「動きのグループ」に変える。
+// 分類のLLMが選んだ分類の名前を、APIで使う分類のコードと、フローの分岐に使う「動きのグループ」に変える。
 // グループ：answer_rules（ルールで答える）、answer_products（商品データで答える）、collect（すぐ聞き取る）、
 //           offer（案内してスタッフ対応を提案）、stock（在庫を調べる）、other（範囲外・用件がわからない）
 
@@ -37,7 +37,7 @@ const HANDOFF = [
   "complaint",
 ];
 
-// class_name：質問分類器の出力、last_category：会話変数（直前の分類のコード）
+// class_name：分類のLLMが選んだ名前、last_category：会話変数（直前の分類のコード）
 // next_stage：次の会話の段階（collecting：聞き取り中、offered：提案中、空：通常）
 function main({ class_name, last_category }) {
   const found = CLASSES[String(class_name || "").trim()] || CLASSES["その他"];

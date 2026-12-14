@@ -15,16 +15,19 @@ const nodes = dsl.workflow.graph.nodes as unknown as Node[];
 const edges = dsl.workflow.graph.edges as unknown as Edge[];
 const byId = new Map(nodes.map((n) => [n.id, n]));
 
+type Schema = { properties: Record<string, { enum?: string[] }>; required: string[] };
+/** 分類と抽出のLLM（決めた形のJSONで答える）の、答えの形 */
+const schemaOf = (node: Node) => (node.data.structured_output as { schema: Schema } | undefined)?.schema;
+const isJudge = (node: Node) => node.data.type === "llm" && node.data.structured_output_enabled === true;
+const judges = nodes.filter(isJudge);
+const answerLlms = nodes.filter((n) => n.data.type === "llm" && !isJudge(n));
+
 /** ノードの出力の名前（Difyの各ノードが出す変数） */
 function outputsOf(node: Node): string[] {
   const d = node.data;
   switch (d.type) {
     case "llm":
-      return ["text"];
-    case "question-classifier":
-      return ["class_name", "class_label"];
-    case "parameter-extractor":
-      return [...(d.parameters as { name: string }[]).map((p) => p.name), "__is_success", "__reason"];
+      return isJudge(node) ? ["text", "structured_output"] : ["text"];
     case "knowledge-retrieval":
       return ["result"];
     case "code":
@@ -52,8 +55,7 @@ function referencesOf(node: Node): string[][] {
       selectors.push(item.variable_selector);
       if (item.input_type === "variable" && item.operation !== "clear") selectors.push(item.value);
     }
-  if (d.type === "knowledge-retrieval" || d.type === "question-classifier") selectors.push(d.query_variable_selector);
-  if (d.type === "parameter-extractor") selectors.push(d.query);
+  if (d.type === "knowledge-retrieval") selectors.push(d.query_variable_selector);
   if (d.type === "llm" && (d.context as { enabled: boolean }).enabled)
     selectors.push((d.context as { variable_selector: string[] }).variable_selector);
   return [...refs, ...(selectors as string[][])];
@@ -92,18 +94,18 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
     assert.equal(new Set(edges.map((e) => `${e.source}-${e.sourceHandle}-${e.target}`)).size, edges.length);
   });
 
-  it("開始以外のノードには入ってくる線があり、会話ログ以外には出ていく線がある", () => {
+  it("開始以外のノードには入ってくる線があり、最後の回答と会話ログ以外には出ていく線がある", () => {
     for (const n of nodes) {
       if (n.id !== "start") assert.ok(edges.some((e) => e.target === n.id), `${n.id}に入る線がない`);
-      if (!["log", "log_handoff"].includes(n.id)) assert.ok(edges.some((e) => e.source === n.id), `${n.id}から出る線がない`);
+      if (!["log", "log_handoff", "answer_busy"].includes(n.id))
+        assert.ok(edges.some((e) => e.source === n.id), `${n.id}から出る線がない`);
     }
   });
 
-  it("分類器のクラスと、IF/ELSEの条件・ELSEから、すべて線が出ている", () => {
+  it("IF/ELSEの条件・ELSEと、分類・抽出のLLMの成功・失敗から、すべて線が出ている", () => {
     for (const n of nodes) {
       const handles = new Set(edges.filter((e) => e.source === n.id).map((e) => e.sourceHandle));
-      if (n.data.type === "question-classifier")
-        for (const c of n.data.classes as { id: string }[]) assert.ok(handles.has(c.id), `${n.id}の${c.id}`);
+      if (isJudge(n)) assert.deepEqual([...handles].sort(), ["fail-branch", "source"], n.id);
       if (n.data.type === "if-else") {
         for (const c of n.data.cases as { case_id: string }[]) assert.ok(handles.has(c.case_id), `${n.id}の${c.case_id}`);
         assert.ok(handles.has("false"), `${n.id}のELSE`);
@@ -115,8 +117,8 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
     const dom = dominators();
     const conversationNames = CONVERSATION_VARIABLES.map(([name]) => name);
     for (const n of nodes) {
-      for (const [head, name] of referencesOf(n)) {
-        const where = `${n.id}が参照する${head}.${name}`;
+      for (const [head, name, key] of referencesOf(n)) {
+        const where = `${n.id}が参照する${head}.${name}${key ? `.${key}` : ""}`;
         if (head === "sys") assert.ok(["query", "files", "conversation_id"].includes(name!), where);
         else if (head === "env") assert.ok(["API_BASE_URL", "API_SECRET"].includes(name!), where);
         else if (head === "conversation") assert.ok(conversationNames.includes(name!), where);
@@ -125,13 +127,18 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
           const target = byId.get(head!);
           assert.ok(target, `${where}：ノードがない`);
           assert.ok(outputsOf(target).includes(name!), `${where}：出力がない`);
+          if (name === "structured_output") assert.ok(schemaOf(target)!.properties[key!], `${where}：項目がない`);
           assert.ok(dom.get(n.id)!.has(head!), `${where}：先に通らない道がある`);
         }
       }
     }
   });
 
-  it("分類器のクラス名は、route.jsで分類のコードに変わる", () => {
+  it("分類のLLMが選べる名前は、route.jsで分類のコードに変わる", () => {
+    assert.deepEqual(
+      schemaOf(byId.get("classify")!)!.properties.category!.enum,
+      CLASSIFY_CLASSES.map((c) => c.name),
+    );
     const route = loadCodeNode("route.js");
     for (const c of CLASSIFY_CLASSES) {
       const out = route({ class_name: c.name, last_category: "stock" });
@@ -139,10 +146,23 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
     }
   });
 
-  it("判定に失敗したとき（最初のクラスになる）は、今の流れを続ける", () => {
-    const firstClass = (id: string) => (byId.get(id)!.data.classes as { id: string }[])[0]!.id;
-    assert.equal(firstClass("collect_check"), "reply");
-    assert.equal(firstClass("decide"), "other");
+  it("判定で分けるIF/ELSEは、選べる名前をすべて扱い、残りの1つ（ELSE）で今の流れを続ける", () => {
+    const check = (judgeId: string, branchId: string, elseValue: string, elseTarget: string) => {
+      const options = schemaOf(byId.get(judgeId)!)!.properties.choice!.enum!;
+      const cases = byId.get(branchId)!.data.cases as { conditions: { value: string }[] }[];
+      const values = cases.map((c) => c.conditions[0]!.value);
+      assert.deepEqual([...values, elseValue].sort(), [...options].sort(), branchId);
+      assert.ok(edges.some((e) => e.source === branchId && e.sourceHandle === "false" && e.target === elseTarget));
+    };
+    check("collect_check", "collect_branch", "聞き取りへの返事", "extract");
+    check("decide", "decide_branch", "別の質問", "classify");
+  });
+
+  it("分類と抽出のLLMは、項目をすべて必ず返す（次のノードで参照するため）", () => {
+    for (const n of judges) {
+      const schema = schemaOf(n)!;
+      assert.deepEqual(schema.required, Object.keys(schema.properties), n.id);
+    }
   });
 
   it("新しい話題に移るときは、前の内容と注文番号を消し、名前と連絡先は残す", () => {
@@ -160,18 +180,27 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
     assert.equal(secret?.value, "");
   });
 
-  it("回答のLLMは、失敗したら再試行し、それでもだめなら定型文を返す", () => {
-    for (const n of nodes.filter((x) => x.data.type === "llm")) {
-      assert.deepEqual(n.data.retry_config, { retry_enabled: true, max_retries: 3, retry_interval: 2000 }, n.id);
-      assert.equal(n.data.error_strategy, "default-value", n.id);
+  it("LLMは、失敗したら再試行し、それでもだめなら混み合っている旨を返す", () => {
+    const retry = { retry_enabled: true, max_retries: 3, retry_interval: 2000 };
+    for (const n of nodes.filter((x) => x.data.type === "llm")) assert.deepEqual(n.data.retry_config, retry, n.id);
+    // 回答のLLM：定型文を答えにする
+    for (const n of answerLlms) assert.equal(n.data.error_strategy, "default-value", n.id);
+    // 分類と抽出のLLM：失敗の線から、混み合っている旨の回答へ進む
+    for (const n of judges) {
+      assert.equal(n.data.error_strategy, "fail-branch", n.id);
+      assert.ok(edges.some((e) => e.source === n.id && e.sourceHandle === "fail-branch" && e.target === "answer_busy"));
     }
   });
 
+  it("質問分類器とパラメーター抽出のノードは使わない（再試行できないため）", () => {
+    const types = new Set(nodes.map((n) => n.data.type));
+    assert.ok(!types.has("question-classifier") && !types.has("parameter-extractor"));
+    assert.deepEqual(judges.map((n) => n.id).sort(), ["classify", "collect_check", "decide", "extract", "stock_params"]);
+  });
+
   it("無料枠のあるモデルだけを使い、分類・抽出と回答でモデルを分ける", () => {
-    const modelOf = (type: string) =>
-      new Set(nodes.filter((x) => x.data.type === type).map((x) => (x.data.model as { name: string }).name));
-    assert.deepEqual([...modelOf("question-classifier")], ["gemini-3.1-flash-lite"]);
-    assert.deepEqual([...modelOf("parameter-extractor")], ["gemini-3.1-flash-lite"]);
-    assert.deepEqual([...modelOf("llm")], ["gemini-3.5-flash-lite"]);
+    const modelsOf = (list: Node[]) => [...new Set(list.map((x) => (x.data.model as { name: string }).name))];
+    assert.deepEqual(modelsOf(judges), ["gemini-3.1-flash-lite"]);
+    assert.deepEqual(modelsOf(answerLlms), ["gemini-3.5-flash-lite"]);
   });
 });

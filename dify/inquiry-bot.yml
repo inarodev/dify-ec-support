@@ -146,6 +146,7 @@ workflow:
     opening_statement: |-
       SAMPLE SELECT SHOPのチャットサポートです。送料・返品・サイズのご相談・在庫の確認など、お気軽にお問い合わせください。
       ※ポートフォリオ用のデモです。お名前や連絡先は、ダミー（例：山田花子、hanako@example.com）でご入力ください。
+      ※このデモのAIモデルは無料のものを使用しているため、混雑時はエラーが起きることがあります。答えが出ないときは、少し時間をおいてもう一度お送りください。
     retriever_resource:
       enabled: false
     sensitive_word_avoidance:
@@ -189,7 +190,7 @@ workflow:
           isInIteration: false
           isInLoop: false
           sourceType: if-else
-          targetType: question-classifier
+          targetType: llm
         id: stage-collecting-collect_check-target
         source: stage
         sourceHandle: collecting
@@ -201,7 +202,7 @@ workflow:
           isInIteration: false
           isInLoop: false
           sourceType: if-else
-          targetType: question-classifier
+          targetType: llm
         id: stage-offered-decide-target
         source: stage
         sourceHandle: offered
@@ -213,7 +214,7 @@ workflow:
           isInIteration: false
           isInLoop: false
           sourceType: if-else
-          targetType: question-classifier
+          targetType: llm
         id: stage-false-classify-target
         source: stage
         sourceHandle: "false"
@@ -224,22 +225,34 @@ workflow:
       - data:
           isInIteration: false
           isInLoop: false
-          sourceType: question-classifier
-          targetType: parameter-extractor
-        id: collect_check-reply-extract-target
+          sourceType: llm
+          targetType: if-else
+        id: collect_check-source-collect_branch-target
         source: collect_check
-        sourceHandle: reply
-        target: extract
+        sourceHandle: source
+        target: collect_branch
         targetHandle: target
         type: custom
         zIndex: 0
       - data:
           isInIteration: false
           isInLoop: false
-          sourceType: question-classifier
-          targetType: question-classifier
-        id: collect_check-other-classify-target
+          sourceType: llm
+          targetType: answer
+        id: collect_check-fail-branch-answer_busy-target
         source: collect_check
+        sourceHandle: fail-branch
+        target: answer_busy
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: llm
+        id: collect_branch-other-classify-target
+        source: collect_branch
         sourceHandle: other
         target: classify
         targetHandle: target
@@ -248,10 +261,10 @@ workflow:
       - data:
           isInIteration: false
           isInLoop: false
-          sourceType: question-classifier
+          sourceType: if-else
           targetType: assigner
-        id: collect_check-stop-reset_stop-target
-        source: collect_check
+        id: collect_branch-stop-reset_stop-target
+        source: collect_branch
         sourceHandle: stop
         target: reset_stop
         targetHandle: target
@@ -260,22 +273,46 @@ workflow:
       - data:
           isInIteration: false
           isInLoop: false
-          sourceType: question-classifier
-          targetType: question-classifier
-        id: decide-other-classify-target
-        source: decide
-        sourceHandle: other
-        target: classify
+          sourceType: if-else
+          targetType: llm
+        id: collect_branch-false-extract-target
+        source: collect_branch
+        sourceHandle: "false"
+        target: extract
         targetHandle: target
         type: custom
         zIndex: 0
       - data:
           isInIteration: false
           isInLoop: false
-          sourceType: question-classifier
-          targetType: parameter-extractor
-        id: decide-yes-extract-target
+          sourceType: llm
+          targetType: if-else
+        id: decide-source-decide_branch-target
         source: decide
+        sourceHandle: source
+        target: decide_branch
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: llm
+          targetType: answer
+        id: decide-fail-branch-answer_busy-target
+        source: decide
+        sourceHandle: fail-branch
+        target: answer_busy
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: llm
+        id: decide_branch-yes-extract-target
+        source: decide_branch
         sourceHandle: "yes"
         target: extract
         targetHandle: target
@@ -284,12 +321,24 @@ workflow:
       - data:
           isInIteration: false
           isInLoop: false
-          sourceType: question-classifier
+          sourceType: if-else
           targetType: assigner
-        id: decide-no-reset_offer-target
-        source: decide
+        id: decide_branch-no-reset_offer-target
+        source: decide_branch
         sourceHandle: "no"
         target: reset_offer
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: llm
+        id: decide_branch-false-classify-target
+        source: decide_branch
+        sourceHandle: "false"
+        target: classify
         targetHandle: target
         type: custom
         zIndex: 0
@@ -320,11 +369,11 @@ workflow:
       - data:
           isInIteration: false
           isInLoop: false
-          sourceType: question-classifier
+          sourceType: llm
           targetType: code
-        id: classify-faq-route-target
+        id: classify-source-route-target
         source: classify
-        sourceHandle: faq
+        sourceHandle: source
         target: route
         targetHandle: target
         type: custom
@@ -332,144 +381,12 @@ workflow:
       - data:
           isInIteration: false
           isInLoop: false
-          sourceType: question-classifier
-          targetType: code
-        id: classify-product-route-target
+          sourceType: llm
+          targetType: answer
+        id: classify-fail-branch-answer_busy-target
         source: classify
-        sourceHandle: product
-        target: route
-        targetHandle: target
-        type: custom
-        zIndex: 0
-      - data:
-          isInIteration: false
-          isInLoop: false
-          sourceType: question-classifier
-          targetType: code
-        id: classify-shipping_date-route-target
-        source: classify
-        sourceHandle: shipping_date
-        target: route
-        targetHandle: target
-        type: custom
-        zIndex: 0
-      - data:
-          isInIteration: false
-          isInLoop: false
-          sourceType: question-classifier
-          targetType: code
-        id: classify-order_change-route-target
-        source: classify
-        sourceHandle: order_change
-        target: route
-        targetHandle: target
-        type: custom
-        zIndex: 0
-      - data:
-          isInIteration: false
-          isInLoop: false
-          sourceType: question-classifier
-          targetType: code
-        id: classify-delivery_trouble-route-target
-        source: classify
-        sourceHandle: delivery_trouble
-        target: route
-        targetHandle: target
-        type: custom
-        zIndex: 0
-      - data:
-          isInIteration: false
-          isInLoop: false
-          sourceType: question-classifier
-          targetType: code
-        id: classify-wrong_or_defective-route-target
-        source: classify
-        sourceHandle: wrong_or_defective
-        target: route
-        targetHandle: target
-        type: custom
-        zIndex: 0
-      - data:
-          isInIteration: false
-          isInLoop: false
-          sourceType: question-classifier
-          targetType: code
-        id: classify-return_exchange-route-target
-        source: classify
-        sourceHandle: return_exchange
-        target: route
-        targetHandle: target
-        type: custom
-        zIndex: 0
-      - data:
-          isInIteration: false
-          isInLoop: false
-          sourceType: question-classifier
-          targetType: code
-        id: classify-stock-route-target
-        source: classify
-        sourceHandle: stock
-        target: route
-        targetHandle: target
-        type: custom
-        zIndex: 0
-      - data:
-          isInIteration: false
-          isInLoop: false
-          sourceType: question-classifier
-          targetType: code
-        id: classify-restock-route-target
-        source: classify
-        sourceHandle: restock
-        target: route
-        targetHandle: target
-        type: custom
-        zIndex: 0
-      - data:
-          isInIteration: false
-          isInLoop: false
-          sourceType: question-classifier
-          targetType: code
-        id: classify-account-route-target
-        source: classify
-        sourceHandle: account
-        target: route
-        targetHandle: target
-        type: custom
-        zIndex: 0
-      - data:
-          isInIteration: false
-          isInLoop: false
-          sourceType: question-classifier
-          targetType: code
-        id: classify-complaint-route-target
-        source: classify
-        sourceHandle: complaint
-        target: route
-        targetHandle: target
-        type: custom
-        zIndex: 0
-      - data:
-          isInIteration: false
-          isInLoop: false
-          sourceType: question-classifier
-          targetType: code
-        id: classify-staff-route-target
-        source: classify
-        sourceHandle: staff
-        target: route
-        targetHandle: target
-        type: custom
-        zIndex: 0
-      - data:
-          isInIteration: false
-          isInLoop: false
-          sourceType: question-classifier
-          targetType: code
-        id: classify-other-route-target
-        source: classify
-        sourceHandle: other
-        target: route
+        sourceHandle: fail-branch
+        target: answer_busy
         targetHandle: target
         type: custom
         zIndex: 0
@@ -681,7 +598,7 @@ workflow:
           isInIteration: false
           isInLoop: false
           sourceType: if-else
-          targetType: parameter-extractor
+          targetType: llm
         id: group-stock-stock_params-target
         source: group
         sourceHandle: stock
@@ -692,12 +609,24 @@ workflow:
       - data:
           isInIteration: false
           isInLoop: false
-          sourceType: parameter-extractor
+          sourceType: llm
           targetType: http-request
         id: stock_params-source-stock_api-target
         source: stock_params
         sourceHandle: source
         target: stock_api
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: llm
+          targetType: answer
+        id: stock_params-fail-branch-answer_busy-target
+        source: stock_params
+        sourceHandle: fail-branch
+        target: answer_busy
         targetHandle: target
         type: custom
         zIndex: 0
@@ -777,7 +706,7 @@ workflow:
           isInIteration: false
           isInLoop: false
           sourceType: assigner
-          targetType: parameter-extractor
+          targetType: llm
         id: start_collect-source-extract-target
         source: start_collect
         sourceHandle: source
@@ -788,12 +717,24 @@ workflow:
       - data:
           isInIteration: false
           isInLoop: false
-          sourceType: parameter-extractor
+          sourceType: llm
           targetType: code
         id: extract-source-collect-target
         source: extract
         sourceHandle: source
         target: collect
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: llm
+          targetType: answer
+        id: extract-fail-branch-answer_busy-target
+        source: extract
+        sourceHandle: fail-branch
+        target: answer_busy
         targetHandle: target
         type: custom
         zIndex: 0
@@ -1176,33 +1117,46 @@ workflow:
         width: 242
         zIndex: 0
       - data:
-          type: question-classifier
+          type: answer
+          title: 回答：混み合っている
+          desc: ""
+          answer: ただいま混み合っています（デモのため無料枠で運用しています）。お手数ですが、少し時間をおいてからもう一度お試しください。
+          variables: []
+        id: answer_busy
+        position:
+          x: 2000
+          "y": 1950
+        positionAbsolute:
+          x: 2000
+          "y": 1950
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: llm
           title: 聞き取りへの返事か
           desc: ""
-          query_variable_selector: [ sys, query ]
           model:
             provider: langgenius/gemini/google
             name: gemini-3.1-flash-lite
             mode: chat
             completion_params:
               thinking_level: Minimal
-          classes:
-            - id: reply
-              name: 聞き取りへの返事
-              label: 聞き取りへの返事
-            - id: other
-              name: 別の質問
-              label: 別の質問
-            - id: stop
-              name: やめたい
-              label: やめたい
-          instruction: |-
-            ボットは今、お客様の問い合わせをスタッフにおつなぎするため、名前・注文番号・内容・連絡方法・連絡先などを聞き取っています。
-            お客様の今回のメッセージが、次のどれに当たるかを選んでください。
+          prompt_template:
+            - id: 036dcf87-6e6c-4e9b-a96e-1e0d60b9db4f
+              role: system
+              text: |-
+                ボットは今、お客様の問い合わせをスタッフにおつなぎするため、名前・注文番号・内容・連絡方法・連絡先などを聞き取っています。
+                お客様の今回のメッセージが、次のどれに当たるかを選んでください。選んだものの名前（「：」の前）を、そのままchoiceに入れます。
 
-            - 聞き取りへの返事：名前、注文番号、連絡方法、メールアドレスや電話番号、電話がつながりやすい時間帯、問い合わせの内容の説明など、聞かれたことに答えている。「はい」「お願いします」「電話でお願いします」もこれ
-            - 別の質問：聞き取りとは関係のない、新しい質問や相談（例：「送料はいくらですか」「このTシャツのLサイズの在庫はありますか」）
-            - やめたい：「やっぱりいいです」「取り消してください」のように、問い合わせ自体をやめたいと言っている
+                - 聞き取りへの返事：名前、注文番号、連絡方法、メールアドレスや電話番号、電話がつながりやすい時間帯、問い合わせの内容の説明など、聞かれたことに答えている。「はい」「お願いします」「電話でお願いします」もこれ
+                - 別の質問：聞き取りとは関係のない、新しい質問や相談（例：「送料はいくらですか」「このTシャツのLサイズの在庫はありますか」）
+                - やめたい：「やっぱりいいです」「取り消してください」のように、問い合わせ自体をやめたいと言っている
+          context:
+            enabled: false
+            variable_selector: []
           memory:
             query_prompt_template: |-
               {{#sys.query#}}
@@ -1216,6 +1170,22 @@ workflow:
               size: 4
           vision:
             enabled: false
+          structured_output_enabled: true
+          structured_output:
+            schema:
+              type: object
+              properties:
+                choice:
+                  type: string
+                  description: 選んだもの
+                  enum: [ 聞き取りへの返事, 別の質問, やめたい ]
+              required: [ choice ]
+              additionalProperties: false
+          retry_config:
+            retry_enabled: true
+            max_retries: 3
+            retry_interval: 2000
+          error_strategy: fail-branch
         id: collect_check
         position:
           x: 1040
@@ -1229,33 +1199,63 @@ workflow:
         width: 242
         zIndex: 0
       - data:
-          type: question-classifier
+          type: if-else
+          title: 聞き取りへの返事かで分ける
+          desc: ""
+          cases:
+            - case_id: other
+              id: other
+              logical_operator: and
+              conditions:
+                - id: a6895a6c-927e-4755-aef2-3651c6a3813f
+                  varType: string
+                  variable_selector: [ collect_check, structured_output, choice ]
+                  comparison_operator: is
+                  value: 別の質問
+            - case_id: stop
+              id: stop
+              logical_operator: and
+              conditions:
+                - id: fb19b45a-3699-43fe-a6f2-8922d402814d
+                  varType: string
+                  variable_selector: [ collect_check, structured_output, choice ]
+                  comparison_operator: is
+                  value: やめたい
+        id: collect_branch
+        position:
+          x: 1360
+          "y": 1610
+        positionAbsolute:
+          x: 1360
+          "y": 1610
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: llm
           title: スタッフ対応を希望するか
           desc: ""
-          query_variable_selector: [ sys, query ]
           model:
             provider: langgenius/gemini/google
             name: gemini-3.1-flash-lite
             mode: chat
             completion_params:
               thinking_level: Minimal
-          classes:
-            - id: other
-              name: 別の質問
-              label: 別の質問
-            - id: "yes"
-              name: スタッフ対応を希望する
-              label: スタッフ対応を希望する
-            - id: "no"
-              name: 希望しない・解決した
-              label: 希望しない・解決した
-          instruction: |-
-            直前に、ボットがお客様に「スタッフからご連絡いたしましょうか」「入荷のお知らせを承りましょうか」と提案しました。
-            お客様の今回のメッセージが、次のどれに当たるかを選んでください。
+          prompt_template:
+            - id: 62794fe6-21e7-4010-a42f-a0ab6bf0d9c3
+              role: system
+              text: |-
+                直前に、ボットがお客様に「スタッフからご連絡いたしましょうか」「入荷のお知らせを承りましょうか」と提案しました。
+                お客様の今回のメッセージが、次のどれに当たるかを選んでください。選んだものの名前（「：」の前）を、そのままchoiceに入れます。
 
-            - スタッフ対応を希望する：「お願いします」「はい」「連絡してほしい」など、提案を受け入れている。名前や連絡先、注文番号を書いてきた場合もこれ
-            - 希望しない・解決した：「大丈夫です」「わかりました」「自分で試してみます」「解決しました」など
-            - 別の質問：提案とは関係のない、新しい質問や相談
+                - スタッフ対応を希望する：「お願いします」「はい」「連絡してほしい」など、提案を受け入れている。名前や連絡先、注文番号を書いてきた場合もこれ
+                - 希望しない・解決した：「大丈夫です」「わかりました」「自分で試してみます」「解決しました」など
+                - 別の質問：提案とは関係のない、新しい質問や相談
+          context:
+            enabled: false
+            variable_selector: []
           memory:
             query_prompt_template: |-
               {{#sys.query#}}
@@ -1269,12 +1269,63 @@ workflow:
               size: 4
           vision:
             enabled: false
+          structured_output_enabled: true
+          structured_output:
+            schema:
+              type: object
+              properties:
+                choice:
+                  type: string
+                  description: 選んだもの
+                  enum: [ スタッフ対応を希望する, 希望しない・解決した, 別の質問 ]
+              required: [ choice ]
+              additionalProperties: false
+          retry_config:
+            retry_enabled: true
+            max_retries: 3
+            retry_interval: 2000
+          error_strategy: fail-branch
         id: decide
         position:
           x: 1040
           "y": 1270
         positionAbsolute:
           x: 1040
+          "y": 1270
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: if-else
+          title: スタッフ対応を希望するかで分ける
+          desc: ""
+          cases:
+            - case_id: "yes"
+              id: "yes"
+              logical_operator: and
+              conditions:
+                - id: 600e1585-ea6b-4192-a357-33a977b2f21e
+                  varType: string
+                  variable_selector: [ decide, structured_output, choice ]
+                  comparison_operator: is
+                  value: スタッフ対応を希望する
+            - case_id: "no"
+              id: "no"
+              logical_operator: and
+              conditions:
+                - id: 421c6458-7ae7-49ea-a327-f189df1d5293
+                  varType: string
+                  variable_selector: [ decide, structured_output, choice ]
+                  comparison_operator: is
+                  value: 希望しない・解決した
+        id: decide_branch
+        position:
+          x: 1360
+          "y": 1270
+        positionAbsolute:
+          x: 1360
           "y": 1270
         sourcePosition: right
         targetPosition: left
@@ -1297,10 +1348,10 @@ workflow:
               value: []
         id: reset_offer
         position:
-          x: 1360
+          x: 1680
           "y": 1610
         positionAbsolute:
-          x: 1360
+          x: 1680
           "y": 1610
         sourcePosition: right
         targetPosition: left
@@ -1315,10 +1366,10 @@ workflow:
           variables: []
         id: answer_decline
         position:
-          x: 1680
+          x: 2000
           "y": 1610
         positionAbsolute:
-          x: 1680
+          x: 2000
           "y": 1610
         sourcePosition: right
         targetPosition: left
@@ -1326,78 +1377,46 @@ workflow:
         width: 242
         zIndex: 0
       - data:
-          type: question-classifier
+          type: llm
           title: 質問の分類
           desc: ""
-          query_variable_selector: [ sys, query ]
           model:
             provider: langgenius/gemini/google
             name: gemini-3.1-flash-lite
             mode: chat
             completion_params:
               thinking_level: Minimal
-          classes:
-            - id: faq
-              name: FAQ
-              label: FAQ
-            - id: product
-              name: 商品相談
-              label: 商品相談
-            - id: shipping_date
-              name: 発送日の確認
-              label: 発送日の確認
-            - id: order_change
-              name: 注文の変更・キャンセル
-              label: 注文の変更・キャンセル
-            - id: delivery_trouble
-              name: 配送トラブル
-              label: 配送トラブル
-            - id: wrong_or_defective
-              name: 誤配送・不良
-              label: 誤配送・不良
-            - id: return_exchange
-              name: 返品・交換
-              label: 返品・交換
-            - id: stock
-              name: 在庫確認
-              label: 在庫確認
-            - id: restock
-              name: 入荷・予約
-              label: 入荷・予約
-            - id: account
-              name: アカウント・システム
-              label: アカウント・システム
-            - id: complaint
-              name: 要望・クレーム
-              label: 要望・クレーム
-            - id: staff
-              name: スタッフ対応の希望
-              label: スタッフ対応の希望
-            - id: other
-              name: その他
-              label: その他
-          instruction: |-
-            お客様のメッセージを、次の分類のどれか1つに分けてください。迷ったときは、お客様が最終的にしてほしいことで選んでください。
+          prompt_template:
+            - id: c84a8784-e2a1-4ce1-abbc-5ab2c2dce6ac
+              role: system
+              text: |-
+                お客様の今回のメッセージを、次の分類のどれか1つに分けてください。選んだ分類の名前（「：」の前）を、そのままcategoryに入れます。
 
-            - FAQ：送料、支払い方法、領収書、海外発送、会員登録・ポイント、ラッピング、実店舗の場所・営業時間・試着・受け取り、問い合わせ窓口の営業時間など、ショップのルールの質問
-            - 商品相談：素材、色味、お手入れ、サイズ感、どのサイズが合うか、おすすめの商品
-            - 発送日の確認：これから注文する場合の「いつ発送？」「いつ届く？」「週末に間に合う？」、配達日の指定
-            - 注文の変更・キャンセル：注文したあとのキャンセル、ラッピングの追加、届け先・配達日時の変更、同梱、支払い方法の変更
-            - 配送トラブル：注文した商品が届かない、追跡番号がわからない、不在で受け取れなかった
-            - 誤配送・不良：注文と違う商品・サイズ・色が届いた、ほつれ・汚れ・穴、付属品が足りない、不良品の返品
-            - 返品・交換：サイズが合わない、イメージと違うなど、お客様の都合での返品・交換
-            - 在庫確認：特定の商品・色・サイズの在庫があるか
-            - 入荷・予約：再入荷の予定、入荷したら知らせてほしい、予約したい
-            - アカウント・システム：ログインできない、パスワード、確認メールが届かない、クーポンが使えない
-            - 要望・クレーム：不満、苦情、セール価格との差額を返してほしい、対応が遅い、ご意見・ご要望
-            - スタッフ対応の希望：用件は言わずに「担当者と話したい」「人に代わってほしい」「解決しない」とだけ言っている
-            - その他：あいさつ、ショップと関係のない話題
+                - それまでの会話は、今回のメッセージの意味をつかむためだけに使う
+                - 迷ったときは、お客様が最終的にしてほしいことで選ぶ
 
-            例：
-            - 「不良品だったので返品したい」→ 誤配送・不良
-            - 「キャンセルしたいけど、もう発送されましたか？」→ 注文の変更・キャンセル
-            - 「この黒のM、在庫ありますか？サイズ感も知りたい」→ 在庫確認
-            - 「昨日買ったコートがセール価格になっています」→ 要望・クレーム
+                - FAQ：送料、支払い方法、領収書、海外発送、会員登録・ポイント、ラッピング、実店舗の場所・営業時間・試着・受け取り、問い合わせ窓口の営業時間など、ショップのルールの質問
+                - 商品相談：素材、色味、お手入れ、サイズ感、どのサイズが合うか、おすすめの商品
+                - 発送日の確認：これから注文する場合の「いつ発送？」「いつ届く？」「週末に間に合う？」、配達日の指定
+                - 注文の変更・キャンセル：注文したあとのキャンセル、ラッピングの追加、届け先・配達日時の変更、同梱、支払い方法の変更
+                - 配送トラブル：注文した商品が届かない、追跡番号がわからない、不在で受け取れなかった
+                - 誤配送・不良：注文と違う商品・サイズ・色が届いた、ほつれ・汚れ・穴、付属品が足りない、不良品の返品
+                - 返品・交換：サイズが合わない、イメージと違うなど、お客様の都合での返品・交換
+                - 在庫確認：特定の商品・色・サイズの在庫があるか
+                - 入荷・予約：再入荷の予定、入荷したら知らせてほしい、予約したい
+                - アカウント・システム：ログインできない、パスワード、確認メールが届かない、クーポンが使えない
+                - 要望・クレーム：不満、苦情、セール価格との差額を返してほしい、対応が遅い、ご意見・ご要望
+                - スタッフ対応の希望：用件は言わずに「担当者と話したい」「人に代わってほしい」「解決しない」とだけ言っている
+                - その他：あいさつ、ショップと関係のない話題
+
+                例：
+                - 「不良品だったので返品したい」→ 誤配送・不良
+                - 「キャンセルしたいけど、もう発送されましたか？」→ 注文の変更・キャンセル
+                - 「この黒のM、在庫ありますか？サイズ感も知りたい」→ 在庫確認
+                - 「昨日買ったコートがセール価格になっています」→ 要望・クレーム
+          context:
+            enabled: false
+            variable_selector: []
           memory:
             query_prompt_template: |-
               {{#sys.query#}}
@@ -1411,6 +1430,22 @@ workflow:
               size: 6
           vision:
             enabled: false
+          structured_output_enabled: true
+          structured_output:
+            schema:
+              type: object
+              properties:
+                category:
+                  type: string
+                  description: 分類の名前
+                  enum: [ FAQ, 商品相談, 発送日の確認, 注文の変更・キャンセル, 配送トラブル, 誤配送・不良, 返品・交換, 在庫確認, 入荷・予約, アカウント・システム, 要望・クレーム, スタッフ対応の希望, その他 ]
+              required: [ category ]
+              additionalProperties: false
+          retry_config:
+            retry_enabled: true
+            max_retries: 3
+            retry_interval: 2000
+          error_strategy: fail-branch
         id: classify
         position:
           x: 1360
@@ -1430,7 +1465,7 @@ workflow:
           code_language: javascript
           code: |
             // Difyのコードノード「分類を整理」（JavaScript）
-            // 質問分類器のクラス名を、APIで使う分類のコードと、フローの分岐に使う「動きのグループ」に変える。
+            // 分類のLLMが選んだ分類の名前を、APIで使う分類のコードと、フローの分岐に使う「動きのグループ」に変える。
             // グループ：answer_rules（ルールで答える）、answer_products（商品データで答える）、collect（すぐ聞き取る）、
             //           offer（案内してスタッフ対応を提案）、stock（在庫を調べる）、other（範囲外・用件がわからない）
 
@@ -1468,7 +1503,7 @@ workflow:
               "complaint",
             ];
 
-            // class_name：質問分類器の出力、last_category：会話変数（直前の分類のコード）
+            // class_name：分類のLLMが選んだ名前、last_category：会話変数（直前の分類のコード）
             // next_stage：次の会話の段階（collecting：聞き取り中、offered：提案中、空：通常）
             function main({ class_name, last_category }) {
               const found = CLASSES[String(class_name || "").trim()] || CLASSES["その他"];
@@ -1501,7 +1536,7 @@ workflow:
             }
           variables:
             - variable: class_name
-              value_selector: [ classify, class_name ]
+              value_selector: [ classify, structured_output, category ]
               value_type: string
             - variable: last_category
               value_selector: [ conversation, last_category ]
@@ -2126,7 +2161,7 @@ workflow:
         width: 242
         zIndex: 0
       - data:
-          type: parameter-extractor
+          type: llm
           title: 商品・色・サイズを取り出す
           desc: ""
           model:
@@ -2135,27 +2170,18 @@ workflow:
             mode: chat
             completion_params:
               thinking_level: Minimal
-          query: [ sys, query ]
-          reasoning_mode: prompt
-          parameters:
-            - name: product
-              type: string
-              description: 商品の品番か、ブランド名・商品名を含むお客様の言い方
-              required: false
-            - name: color
-              type: string
-              description: 色（お客様の言い方のまま）
-              required: false
-            - name: size
-              type: string
-              description: サイズ（お客様の言い方のまま）
-              required: false
-          instruction: |-
-            お客様のメッセージから、在庫を確認したい商品・色・サイズを取り出してください。書かれていない項目は空にしてください。
+          prompt_template:
+            - id: 84172ad2-05d8-40b0-a72e-42dbe746a71f
+              role: system
+              text: |-
+                お客様のメッセージから、在庫を確認したい商品（product）・色（color）・サイズ（size）を取り出してください。書かれていない項目は空文字にしてください。
 
-            - 商品：品番（PF-001など）があれば品番。なければ、ブランド名や商品名を含むお客様の言い方そのまま（例：「PLAINFOLDのクルーネックTシャツ」）。前の会話で話していた商品のことなら、その商品名
-            - 色：お客様の言い方のままでよい（「黒」「ネイビー」など）
-            - サイズ：お客様の言い方のままでよい（「M」「2」「フリー」など）
+                - 商品：品番（PF-001など）があれば品番。なければ、ブランド名や商品名を含むお客様の言い方そのまま（例：「PLAINFOLDのクルーネックTシャツ」）。前の会話で話していた商品のことなら、その商品名
+                - 色：お客様の言い方のままでよい（「黒」「ネイビー」など）
+                - サイズ：お客様の言い方のままでよい（「M」「2」「フリー」など）
+          context:
+            enabled: false
+            variable_selector: []
           memory:
             query_prompt_template: |-
               {{#sys.query#}}
@@ -2169,6 +2195,27 @@ workflow:
               size: 6
           vision:
             enabled: false
+          structured_output_enabled: true
+          structured_output:
+            schema:
+              type: object
+              properties:
+                product:
+                  type: string
+                  description: 商品の品番か、ブランド名・商品名を含むお客様の言い方。なければ空文字
+                color:
+                  type: string
+                  description: 色（お客様の言い方のまま）。なければ空文字
+                size:
+                  type: string
+                  description: サイズ（お客様の言い方のまま）。なければ空文字
+              required: [ product, color, size ]
+              additionalProperties: false
+          retry_config:
+            retry_enabled: true
+            max_retries: 3
+            retry_interval: 2000
+          error_strategy: fail-branch
         id: stock_params
         position:
           x: 2320
@@ -2195,9 +2242,9 @@ workflow:
               header: ""
           headers: ""
           params: |-
-            product:{{#stock_params.product#}}
-            color:{{#stock_params.color#}}
-            size:{{#stock_params.size#}}
+            product:{{#stock_params.structured_output.product#}}
+            color:{{#stock_params.structured_output.color#}}
+            size:{{#stock_params.structured_output.size#}}
           body:
             type: none
             data: []
@@ -2526,7 +2573,7 @@ workflow:
         width: 242
         zIndex: 0
       - data:
-          type: parameter-extractor
+          type: llm
           title: 聞き取り
           desc: ""
           model:
@@ -2535,48 +2582,60 @@ workflow:
             mode: chat
             completion_params:
               thinking_level: Minimal
-          query: [ sys, query ]
-          reasoning_mode: prompt
-          parameters:
-            - name: new_customer_name
-              type: string
-              description: お客様の名前（名前の部分だけ）
-              required: false
-            - name: new_order_number
-              type: string
-              description: 注文番号（例：A-0001）
-              required: false
-            - name: new_details
-              type: string
-              description: 問い合わせの内容を1〜2文に要約したもの
-              required: false
-            - name: new_contact_method
-              type: string
-              description: 希望する連絡方法（メールか電話）
-              required: false
-            - name: new_contact_value
-              type: string
-              description: メールアドレスか電話番号
-              required: false
-            - name: new_preferred_time
-              type: string
-              description: 電話がつながりやすい時間帯
-              required: false
-            - name: wants_stop
-              type: select
-              options: [ はい, いいえ ]
-              description: 問い合わせ自体をやめたいと言っているか
-              required: false
-          instruction: |-
-            お客様の今回のメッセージから、問い合わせの受付に必要な項目を取り出してください。
+          prompt_template:
+            - id: 59be3586-12d1-482d-a9b1-e08926ecca6b
+              role: system
+              text: |-
+                お客様の今回のメッセージから、問い合わせの受付に必要な項目を取り出してください。
 
-            - メッセージに書かれていない項目は空にする。推測で埋めない
-            - 名前は「山田花子です」なら「山田花子」のように、名前の部分だけにする
-            - 内容は、問い合わせの中身を1〜2文に要約する（例：「Mサイズを注文したがLサイズが届いた」）。名前や連絡先だけのメッセージなら空にする
-            - 連絡方法は「メール」か「電話」のどちらか
-            - お客様が「やっぱりやめます」「取り消してください」のように、問い合わせ自体をやめたいと言っているときだけ、やめたいかどうかを「はい」にする
+                - 項目：名前（new_customer_name）、注文番号（new_order_number）、内容（new_details）、連絡方法（new_contact_method）、メールアドレスか電話番号（new_contact_value）、電話がつながりやすい時間帯（new_preferred_time）、やめたいかどうか（wants_stop）
+                - メッセージに書かれていない項目は空文字にする。推測で埋めない
+                - 名前は「山田花子です」なら「山田花子」のように、名前の部分だけにする
+                - 内容は、問い合わせの中身を1〜2文に要約する（例：「Mサイズを注文したがLサイズが届いた」）。名前や連絡先だけのメッセージなら空にする
+                - 連絡方法は「メール」か「電話」のどちらか
+                - お客様が「やっぱりやめます」「取り消してください」のように、問い合わせ自体をやめたいと言っているときだけ、やめたいかどうかを「はい」にする。それ以外は「いいえ」
+            - id: 28558048-afd5-48f8-aa52-cbd619bb4b4c
+              role: user
+              text: "{{#sys.query#}}"
+          context:
+            enabled: false
+            variable_selector: []
           vision:
             enabled: false
+          structured_output_enabled: true
+          structured_output:
+            schema:
+              type: object
+              properties:
+                new_customer_name:
+                  type: string
+                  description: お客様の名前（名前の部分だけ）。なければ空文字
+                new_order_number:
+                  type: string
+                  description: 注文番号（例：A-0001）。なければ空文字
+                new_details:
+                  type: string
+                  description: 問い合わせの内容を1〜2文に要約したもの。なければ空文字
+                new_contact_method:
+                  type: string
+                  description: 希望する連絡方法（「メール」か「電話」）。なければ空文字
+                new_contact_value:
+                  type: string
+                  description: メールアドレスか電話番号。なければ空文字
+                new_preferred_time:
+                  type: string
+                  description: 電話がつながりやすい時間帯。なければ空文字
+                wants_stop:
+                  type: string
+                  description: 問い合わせ自体をやめたいと言っているか
+                  enum: [ はい, いいえ ]
+              required: [ new_customer_name, new_order_number, new_details, new_contact_method, new_contact_value, new_preferred_time, wants_stop ]
+              additionalProperties: false
+          retry_config:
+            retry_enabled: true
+            max_retries: 3
+            retry_interval: 2000
+          error_strategy: fail-branch
         id: extract
         position:
           x: 2640
@@ -2596,9 +2655,9 @@ workflow:
           code_language: javascript
           code: |
             // Difyのコードノード「聞き取った内容をまとめる」（JavaScript）
-            // 会話変数にある「これまでに聞き取った内容」と、パラメーター抽出で今回のメッセージから取り出した内容を合わせ、
+            // 会話変数にある「これまでに聞き取った内容」と、抽出のLLMが今回のメッセージから取り出した内容を合わせ、
             // 足りない項目と、問い合わせ登録APIに送れるかどうかを決める。
-            // 入力のnew_〜がパラメーター抽出の結果、conversation_idがDifyの会話ID、それ以外が会話変数。
+            // 入力のnew_〜が抽出のLLMの結果、conversation_idがDifyの会話ID、それ以外が会話変数。
 
             const LABELS = {
               order_change: "注文の変更・キャンセル",
@@ -2758,25 +2817,25 @@ workflow:
               value_selector: [ conversation, system_stock ]
               value_type: string
             - variable: new_customer_name
-              value_selector: [ extract, new_customer_name ]
+              value_selector: [ extract, structured_output, new_customer_name ]
               value_type: string
             - variable: new_order_number
-              value_selector: [ extract, new_order_number ]
+              value_selector: [ extract, structured_output, new_order_number ]
               value_type: string
             - variable: new_details
-              value_selector: [ extract, new_details ]
+              value_selector: [ extract, structured_output, new_details ]
               value_type: string
             - variable: new_contact_method
-              value_selector: [ extract, new_contact_method ]
+              value_selector: [ extract, structured_output, new_contact_method ]
               value_type: string
             - variable: new_contact_value
-              value_selector: [ extract, new_contact_value ]
+              value_selector: [ extract, structured_output, new_contact_value ]
               value_type: string
             - variable: new_preferred_time
-              value_selector: [ extract, new_preferred_time ]
+              value_selector: [ extract, structured_output, new_preferred_time ]
               value_type: string
             - variable: wants_stop
-              value_selector: [ extract, wants_stop ]
+              value_selector: [ extract, structured_output, wants_stop ]
               value_type: string
           outputs:
             status:
