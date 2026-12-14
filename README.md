@@ -32,7 +32,7 @@ flowchart LR
 | --- | --- |
 | ボット | Dify（チャットフロー） |
 | LLM | Gemini 3.5 Flash-Lite（回答）、Gemini 3.1 Flash-Lite（分類・抽出）。どちらも無料枠 |
-| 画面・API | Next.js（App Router、TypeScript） |
+| 画面・API | Next.js（App Router、TypeScript）、Tailwind CSS、Recharts（ダッシュボードのグラフ） |
 | デプロイ | Cloudflare Workers |
 | DB | Cloudflare D1 |
 | 通知 | Slack |
@@ -49,15 +49,17 @@ AIのモデルは無料枠のものを使っているため、混雑時はエラ
 | `dify/prompts/` | チャットフローの各ノードのプロンプト |
 | `dify/code/` | チャットフローのコードノード（JavaScript）とテスト |
 | `dify/dsl.ts` | プロンプトとコードノードから、DSLを組み立てる |
+| `src/app/page.tsx` | デモページ（架空ショップのトップ。右下にDifyのチャットを埋め込む） |
+| `src/app/admin/` | 管理画面（ログイン、問い合わせの一覧・詳細、ダッシュボード） |
 | `src/app/api/` | Difyから呼ぶAPI（在庫確認・問い合わせ登録・会話ログ登録） |
-| `src/lib/` | 営業日の計算、商品の探し方、分類などの共通の処理 |
+| `src/lib/` | 営業日の計算、商品の探し方、分類、ダッシュボードの集計、ダミーデータの生成などの共通の処理 |
 | `data/products.json` | 商品データの元（4ブランド・20点）。価格・サイズ表・在庫数などをここで管理する |
 | `data/holidays.json` | EC窓口と発送の休業日（祝日・年末年始） |
 | `knowledge/rules.md` | ショップのルール。Difyのナレッジに登録する |
 | `knowledge/products.md` | 商品データ。Difyのナレッジに登録する（`data/products.json`から生成） |
 | `db/migrations/` | D1のテーブル定義 |
 | `db/seed/products.sql` | D1に入れる商品と在庫（`data/products.json`から生成） |
-| `scripts/` | 商品データの生成、デプロイ後の動作確認 |
+| `scripts/` | 商品データの生成、ダミーデータの投入、デプロイ後の動作確認 |
 | `wrangler.jsonc` | Cloudflare Workersの設定 |
 | `docs/specification.md` | 仕様書 |
 | `docs/api.md` | APIの仕様 |
@@ -74,17 +76,21 @@ npm install
 cp .dev.vars.example .dev.vars   # ローカル用の設定（シークレットなど）
 npm run db:migrate:local         # ローカルのD1にテーブルを作る
 npm run db:seed:local            # 商品と在庫を入れる
+npm run db:dummy:local           # ダッシュボード用のダミーの会話ログと問い合わせを入れる
 npm run dev                      # http://localhost:3000
 ```
 
+管理画面は http://localhost:3000/admin です。デモ用のIDとパスワードは、ログイン画面に表示しています（`src/lib/admin/demo-account.ts`）。ログイン状態は署名付きのクッキーで持ち、署名の鍵は`API_SECRET`から作ります。
+
 | コマンド | 内容 |
 | --- | --- |
-| `npm test` | 営業日の計算・商品の探し方・コードノード・DSLのテスト |
+| `npm test` | 営業日の計算・商品の探し方・ログインのクッキー・ダッシュボードの集計・ダミーデータ・コードノード・DSLのテスト |
 | `npm run typecheck`・`npm run lint` | 型チェックとESLint |
 | `npm run preview` | Cloudflare Workersと同じ環境でローカル実行する |
 | `npm run deploy` | Cloudflare Workersにデプロイする |
 | `npm run generate:products` | `data/products.json`からナレッジとシードSQLを作り直す |
 | `npm run build:dify` | プロンプトとコードノードから、DifyのDSL（`dify/inquiry-bot.yml`）を作り直す |
+| `npm run db:dummy:local`・`npm run db:dummy:remote` | 今日を基準に、直近30日分のダミーの会話ログと問い合わせを作って入れる（今ある問い合わせと会話ログは消える） |
 | `npm run smoke` | デプロイしたAPIの動作確認（`BASE_URL`と`API_SECRET`を指定） |
 
 ## ダミーデータについて

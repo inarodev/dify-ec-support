@@ -19,6 +19,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "db:seed:local": "wrangler d1 execute DB --local --file db/seed/products.sql",
     "db:seed:remote": "wrangler d1 execute DB --remote --file db/seed/products.sql",
+    "db:dummy:local": "node scripts/seed-dummy.ts --local",
+    "db:dummy:remote": "node scripts/seed-dummy.ts --remote",
     "smoke": "node scripts/smoke-test.ts",
     "build:dify": "node scripts/build-dify-dsl.ts"
   },
@@ -27,14 +29,18 @@
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-is": "^19.3.1",
+    "recharts": "^3.11.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@tailwindcss/turbopack": "^4.3.5",
     "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5",
     "wrangler": "^4.173.1",
     "yaml": "^2.9.1"
