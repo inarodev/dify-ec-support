@@ -199,6 +199,49 @@ describe("聞き取った内容をまとめる", () => {
     assert.equal(out.summary, "在庫を確認してほしい（商品：LW-004・ブラック・2）");
   });
 
+  it("登録APIに送るJSONは、\"を含む内容でも壊れない", () => {
+    const out = collect({
+      ...empty,
+      category: "stock",
+      product_id: "LW-004",
+      color: "ブラック",
+      size: "2",
+      system_stock: "3",
+      conversation_id: "conv-1",
+      new_customer_name: "山田花子",
+      new_details: '"黒の2"を取り置きしたい',
+      new_contact_value: "hanako@example.com",
+    });
+    assert.deepEqual(JSON.parse(String(out.request_body)), {
+      category: "stock",
+      summary: '"黒の2"を取り置きしたい（商品：LW-004・ブラック・2）',
+      customer_name: "山田花子",
+      contact_method: "email",
+      contact_value: "hanako@example.com",
+      conversation_id: "conv-1",
+      order_number: "",
+      preferred_time: "",
+      product_id: "LW-004",
+      color: "ブラック",
+      size: "2",
+      system_stock: "3",
+    });
+  });
+
+  it("在庫確認・入荷以外では、前に調べた商品を使わない", () => {
+    const out = collect({
+      ...empty,
+      category: "order_change",
+      product_id: "LW-004",
+      color: "ブラック",
+      size: "2",
+      system_stock: "3",
+      details: "キャンセルしたい",
+    });
+    assert.equal(out.summary, "キャンセルしたい");
+    assert.equal(JSON.parse(String(out.request_body)).product_id, "");
+  });
+
   it("あとから足した内容は前の内容につなげる", () => {
     const out = collect({ ...empty, category: "complaint", details: "差額を返してほしい", new_details: "昨日買ったコート" });
     assert.equal(out.details, "差額を返してほしい。昨日買ったコート");

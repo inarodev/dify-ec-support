@@ -1,7 +1,7 @@
 // Difyのコードノード「聞き取った内容をまとめる」（JavaScript）
 // 会話変数にある「これまでに聞き取った内容」と、パラメーター抽出で今回のメッセージから取り出した内容を合わせ、
 // 足りない項目と、問い合わせ登録APIに送れるかどうかを決める。
-// 入力のnew_〜がパラメーター抽出の結果、それ以外が会話変数。
+// 入力のnew_〜がパラメーター抽出の結果、conversation_idがDifyの会話ID、それ以外が会話変数。
 
 const LABELS = {
   order_change: "注文の変更・キャンセル",
@@ -81,13 +81,31 @@ function main(inputs) {
   else if (!contactValue) missing.push(method === "email" ? "メールアドレス" : "電話番号");
   if (method === "phone" && !preferredTime) missing.push("お電話がつながりやすい時間帯");
 
-  const productId = text(inputs.product_id);
-  const product = productId
-    ? "（商品：" + [productId, text(inputs.color), text(inputs.size)].filter(Boolean).join("・") + "）"
-    : "";
+  // 商品は在庫確認・入荷のときだけ使う（前の話題で調べた商品が、別の問い合わせに入らないようにするため）
+  const withProduct = category === "stock" || category === "restock";
+  const productId = withProduct ? text(inputs.product_id) : "";
+  const color = withProduct ? text(inputs.color) : "";
+  const size = withProduct ? text(inputs.size) : "";
+  const product = productId ? "（商品：" + [productId, color, size].filter(Boolean).join("・") + "）" : "";
 
   let status = missing.length === 0 ? "complete" : "incomplete";
   if (isTrue(inputs.wants_stop)) status = "stopped";
+
+  // 問い合わせ登録APIに送るJSON。HTTPリクエストのJSONに値を直接埋め込むと、"などの文字で壊れるため、ここで作る
+  const requestBody = JSON.stringify({
+    category: category,
+    summary: details + product,
+    customer_name: name,
+    contact_method: method,
+    contact_value: contactValue,
+    conversation_id: text(inputs.conversation_id),
+    order_number: orderNumber,
+    preferred_time: method === "phone" ? preferredTime : "",
+    product_id: productId,
+    color: color,
+    size: size,
+    system_stock: withProduct ? text(inputs.system_stock) : "",
+  });
 
   return {
     status: status,
@@ -102,5 +120,6 @@ function main(inputs) {
     preferred_time: method === "phone" ? preferredTime : "",
     summary: details + product,
     category_label: LABELS[category] || "",
+    request_body: requestBody,
   };
 }

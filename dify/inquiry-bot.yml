@@ -1,0 +1,3442 @@
+# SAMPLE SELECT SHOPチャットサポート（Difyのチャットフロー）
+# scripts/build-dify-dsl.tsで生成するファイル。直接編集せず、dify/prompts/・dify/code/・dify/dsl.tsを直して作り直す
+app:
+  description: SAMPLE SELECT SHOP（架空のセレクトショップ）のお問い合わせに答えるチャットボット。ポートフォリオ用のデモ
+  icon: 🛒
+  icon_background: "#F0F2F5"
+  icon_type: emoji
+  use_icon_as_answer_icon: false
+  mode: advanced-chat
+  name: SAMPLE SELECT SHOPチャットサポート
+dependencies: []
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ""
+  default_language: ja-JP
+  description: null
+  icon: 🛒
+  icon_background: "#F0F2F5"
+  icon_type: emoji
+  use_icon_as_answer_icon: false
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: false
+  title: SAMPLE SELECT SHOPチャットサポート
+version: 0.7.0
+workflow:
+  conversation_variables:
+    - description: 会話の段階。空：通常、offered：スタッフ対応を提案中、collecting：聞き取り中
+      id: a161e60e-b6d8-4e45-a74c-2afa28dfb71f
+      name: stage
+      selector: [ conversation, stage ]
+      value: ""
+      value_type: string
+    - description: 提案中・聞き取り中の分類のコード
+      id: a2db26d2-2851-4e56-a9bd-3049161d075c
+      name: handoff_category
+      selector: [ conversation, handoff_category ]
+      value: ""
+      value_type: string
+    - description: 直前の分類のコード（「スタッフ対応の希望」と会話ログで使う）
+      id: cddab3a3-246e-406f-ae9a-3a092f1d6249
+      name: last_category
+      selector: [ conversation, last_category ]
+      value: ""
+      value_type: string
+    - description: 聞き取った名前
+      id: efd75ee4-6a43-4f1f-ad6b-7dbd2cd67d9b
+      name: customer_name
+      selector: [ conversation, customer_name ]
+      value: ""
+      value_type: string
+    - description: 聞き取った注文番号
+      id: 99e14a5b-1d4c-4c08-ac6f-688e4395953d
+      name: order_number
+      selector: [ conversation, order_number ]
+      value: ""
+      value_type: string
+    - description: 聞き取った問い合わせの内容
+      id: f446f193-41d4-4cb8-ae93-75e519455499
+      name: details
+      selector: [ conversation, details ]
+      value: ""
+      value_type: string
+    - description: 連絡方法（email・phone）
+      id: 2b9cf149-3bf3-4516-a4bb-d0985e4f12b2
+      name: contact_method
+      selector: [ conversation, contact_method ]
+      value: ""
+      value_type: string
+    - description: メールアドレスか電話番号
+      id: e3ef08e2-7f18-4af3-aa27-bfeeb58f9fa8
+      name: contact_value
+      selector: [ conversation, contact_value ]
+      value: ""
+      value_type: string
+    - description: 電話がつながりやすい時間帯
+      id: 623e587a-45b7-43ee-a3d1-5ee28327d4e7
+      name: preferred_time
+      selector: [ conversation, preferred_time ]
+      value: ""
+      value_type: string
+    - description: 在庫を調べた商品の品番
+      id: e2b2b148-94e2-4011-a732-832e62911307
+      name: product_id
+      selector: [ conversation, product_id ]
+      value: ""
+      value_type: string
+    - description: 在庫を調べた色
+      id: b178ce5c-be92-4d76-a32b-6ce334cc5168
+      name: color
+      selector: [ conversation, color ]
+      value: ""
+      value_type: string
+    - description: 在庫を調べたサイズ
+      id: 9d62576b-5177-492b-afc8-b9f21924a274
+      name: size
+      selector: [ conversation, size ]
+      value: ""
+      value_type: string
+    - description: 在庫を調べたときのシステム上の在庫数
+      id: 19c38c0a-1345-49bb-ad4c-6316d5b80bed
+      name: system_stock
+      selector: [ conversation, system_stock ]
+      value: ""
+      value_type: string
+  environment_variables:
+    - description: APIのURL（末尾の/なし）
+      id: 0043147a-8b58-4cae-a87f-f43b5f6e0c88
+      name: API_BASE_URL
+      selector: [ env, API_BASE_URL ]
+      value: https://dify-ec-support.inaro.workers.dev
+      value_type: string
+    - description: APIの共有シークレット（Bearer）
+      id: 2a217db8-bbef-4b3b-ab23-7596d083f944
+      name: API_SECRET
+      selector: [ env, API_SECRET ]
+      value: ""
+      value_type: secret
+  features:
+    file_upload:
+      allowed_file_extensions: [ .JPG, .JPEG, .PNG, .GIF, .WEBP, .SVG ]
+      allowed_file_types: [ image ]
+      allowed_file_upload_methods: [ local_file, remote_url ]
+      enabled: false
+      fileUploadConfig:
+        attachment_image_file_size_limit: 2
+        audio_file_size_limit: 50
+        batch_count_limit: 5
+        file_size_limit: 15
+        file_upload_limit: 50
+        image_file_batch_limit: 10
+        image_file_size_limit: 10
+        knowledge_file_size_limit: 15
+        single_chunk_attachment_limit: 10
+        skill_file_size_limit: 50
+        video_file_size_limit: 100
+        workflow_file_upload_limit: 10
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods: [ local_file, remote_url ]
+      number_limits: 3
+    opening_statement: |-
+      SAMPLE SELECT SHOPのチャットサポートです。送料・返品・サイズのご相談・在庫の確認など、お気軽にお問い合わせください。
+      ※ポートフォリオ用のデモです。お名前や連絡先は、ダミー（例：山田花子、hanako@example.com）でご入力ください。
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: [ 送料はいくらですか？, PF-001の黒のMサイズ、在庫はありますか？, Mサイズを注文したのにLサイズが届きました ]
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ""
+      voice: ""
+  graph:
+    edges:
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: start
+          targetType: code
+        id: start-source-clock-target
+        source: start
+        sourceHandle: source
+        target: clock
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: code
+          targetType: if-else
+        id: clock-source-stage-target
+        source: clock
+        sourceHandle: source
+        target: stage
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: parameter-extractor
+        id: stage-collecting-extract-target
+        source: stage
+        sourceHandle: collecting
+        target: extract
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: question-classifier
+        id: stage-offered-decide-target
+        source: stage
+        sourceHandle: offered
+        target: decide
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: question-classifier
+        id: stage-false-classify-target
+        source: stage
+        sourceHandle: "false"
+        target: classify
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: question-classifier
+        id: decide-other-classify-target
+        source: decide
+        sourceHandle: other
+        target: classify
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: parameter-extractor
+        id: decide-yes-extract-target
+        source: decide
+        sourceHandle: "yes"
+        target: extract
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: assigner
+        id: decide-no-reset_offer-target
+        source: decide
+        sourceHandle: "no"
+        target: reset_offer
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: assigner
+          targetType: answer
+        id: reset_offer-source-answer_decline-target
+        source: reset_offer
+        sourceHandle: source
+        target: answer_decline
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: answer
+          targetType: http-request
+        id: answer_decline-source-log-target
+        source: answer_decline
+        sourceHandle: source
+        target: log
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: code
+        id: classify-faq-route-target
+        source: classify
+        sourceHandle: faq
+        target: route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: code
+        id: classify-product-route-target
+        source: classify
+        sourceHandle: product
+        target: route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: code
+        id: classify-shipping_date-route-target
+        source: classify
+        sourceHandle: shipping_date
+        target: route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: code
+        id: classify-order_change-route-target
+        source: classify
+        sourceHandle: order_change
+        target: route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: code
+        id: classify-delivery_trouble-route-target
+        source: classify
+        sourceHandle: delivery_trouble
+        target: route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: code
+        id: classify-wrong_or_defective-route-target
+        source: classify
+        sourceHandle: wrong_or_defective
+        target: route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: code
+        id: classify-return_exchange-route-target
+        source: classify
+        sourceHandle: return_exchange
+        target: route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: code
+        id: classify-stock-route-target
+        source: classify
+        sourceHandle: stock
+        target: route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: code
+        id: classify-restock-route-target
+        source: classify
+        sourceHandle: restock
+        target: route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: code
+        id: classify-account-route-target
+        source: classify
+        sourceHandle: account
+        target: route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: code
+        id: classify-complaint-route-target
+        source: classify
+        sourceHandle: complaint
+        target: route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: code
+        id: classify-staff-route-target
+        source: classify
+        sourceHandle: staff
+        target: route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: question-classifier
+          targetType: code
+        id: classify-other-route-target
+        source: classify
+        sourceHandle: other
+        target: route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: code
+          targetType: if-else
+        id: route-source-group-target
+        source: route
+        sourceHandle: source
+        target: group
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: knowledge-retrieval
+        id: group-answer_rules-kr_rules-target
+        source: group
+        sourceHandle: answer_rules
+        target: kr_rules
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: knowledge-retrieval
+          targetType: llm
+        id: kr_rules-source-llm_rules-target
+        source: kr_rules
+        sourceHandle: source
+        target: llm_rules
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: llm
+          targetType: answer
+        id: llm_rules-source-answer_rules-target
+        source: llm_rules
+        sourceHandle: source
+        target: answer_rules
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: answer
+          targetType: assigner
+        id: answer_rules-source-save_route-target
+        source: answer_rules
+        sourceHandle: source
+        target: save_route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: knowledge-retrieval
+        id: group-answer_products-kr_products-target
+        source: group
+        sourceHandle: answer_products
+        target: kr_products
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: knowledge-retrieval
+          targetType: llm
+        id: kr_products-source-llm_products-target
+        source: kr_products
+        sourceHandle: source
+        target: llm_products
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: llm
+          targetType: answer
+        id: llm_products-source-answer_products-target
+        source: llm_products
+        sourceHandle: source
+        target: answer_products
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: answer
+          targetType: assigner
+        id: answer_products-source-save_route-target
+        source: answer_products
+        sourceHandle: source
+        target: save_route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: knowledge-retrieval
+        id: group-offer-kr_offer-target
+        source: group
+        sourceHandle: offer
+        target: kr_offer
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: knowledge-retrieval
+          targetType: llm
+        id: kr_offer-source-llm_offer-target
+        source: kr_offer
+        sourceHandle: source
+        target: llm_offer
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: llm
+          targetType: answer
+        id: llm_offer-source-answer_offer-target
+        source: llm_offer
+        sourceHandle: source
+        target: answer_offer
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: answer
+          targetType: assigner
+        id: answer_offer-source-save_route-target
+        source: answer_offer
+        sourceHandle: source
+        target: save_route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: llm
+        id: group-false-llm_other-target
+        source: group
+        sourceHandle: "false"
+        target: llm_other
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: llm
+          targetType: answer
+        id: llm_other-source-answer_other-target
+        source: llm_other
+        sourceHandle: source
+        target: answer_other
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: answer
+          targetType: assigner
+        id: answer_other-source-save_route-target
+        source: answer_other
+        sourceHandle: source
+        target: save_route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: assigner
+          targetType: http-request
+        id: save_route-source-log-target
+        source: save_route
+        sourceHandle: source
+        target: log
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: parameter-extractor
+        id: group-stock-stock_params-target
+        source: group
+        sourceHandle: stock
+        target: stock_params
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: parameter-extractor
+          targetType: http-request
+        id: stock_params-source-stock_api-target
+        source: stock_params
+        sourceHandle: source
+        target: stock_api
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: http-request
+          targetType: code
+        id: stock_api-source-stock_result-target
+        source: stock_api
+        sourceHandle: source
+        target: stock_result
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: code
+          targetType: llm
+        id: stock_result-source-llm_stock-target
+        source: stock_result
+        sourceHandle: source
+        target: llm_stock
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: llm
+          targetType: answer
+        id: llm_stock-source-answer_stock-target
+        source: llm_stock
+        sourceHandle: source
+        target: answer_stock
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: answer
+          targetType: assigner
+        id: answer_stock-source-save_stock-target
+        source: answer_stock
+        sourceHandle: source
+        target: save_stock
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: assigner
+          targetType: http-request
+        id: save_stock-source-log-target
+        source: save_stock
+        sourceHandle: source
+        target: log
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: assigner
+        id: group-collect-start_collect-target
+        source: group
+        sourceHandle: collect
+        target: start_collect
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: assigner
+          targetType: parameter-extractor
+        id: start_collect-source-extract-target
+        source: start_collect
+        sourceHandle: source
+        target: extract
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: parameter-extractor
+          targetType: code
+        id: extract-source-collect-target
+        source: extract
+        sourceHandle: source
+        target: collect
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: code
+          targetType: if-else
+        id: collect-source-collect_status-target
+        source: collect
+        sourceHandle: source
+        target: collect_status
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: assigner
+        id: collect_status-stopped-reset_stop-target
+        source: collect_status
+        sourceHandle: stopped
+        target: reset_stop
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: assigner
+          targetType: answer
+        id: reset_stop-source-answer_cancel-target
+        source: reset_stop
+        sourceHandle: source
+        target: answer_cancel
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: answer
+          targetType: http-request
+        id: answer_cancel-source-log-target
+        source: answer_cancel
+        sourceHandle: source
+        target: log
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: assigner
+        id: collect_status-false-save_collect-target
+        source: collect_status
+        sourceHandle: "false"
+        target: save_collect
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: assigner
+          targetType: knowledge-retrieval
+        id: save_collect-source-kr_ask-target
+        source: save_collect
+        sourceHandle: source
+        target: kr_ask
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: knowledge-retrieval
+          targetType: llm
+        id: kr_ask-source-llm_ask-target
+        source: kr_ask
+        sourceHandle: source
+        target: llm_ask
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: llm
+          targetType: answer
+        id: llm_ask-source-answer_ask-target
+        source: llm_ask
+        sourceHandle: source
+        target: answer_ask
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: answer
+          targetType: http-request
+        id: answer_ask-source-log-target
+        source: answer_ask
+        sourceHandle: source
+        target: log
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: http-request
+        id: collect_status-complete-register_api-target
+        source: collect_status
+        sourceHandle: complete
+        target: register_api
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: http-request
+          targetType: code
+        id: register_api-source-register_result-target
+        source: register_api
+        sourceHandle: source
+        target: register_result
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: code
+          targetType: if-else
+        id: register_result-source-register_ok-target
+        source: register_result
+        sourceHandle: source
+        target: register_ok
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: assigner
+        id: register_ok-yes-reset_done-target
+        source: register_ok
+        sourceHandle: "yes"
+        target: reset_done
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: assigner
+          targetType: answer
+        id: reset_done-source-answer_summary-target
+        source: reset_done
+        sourceHandle: source
+        target: answer_summary
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: answer
+          targetType: http-request
+        id: answer_summary-source-log_handoff-target
+        source: answer_summary
+        sourceHandle: source
+        target: log_handoff
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: assigner
+        id: register_ok-false-save_retry-target
+        source: register_ok
+        sourceHandle: "false"
+        target: save_retry
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: assigner
+          targetType: answer
+        id: save_retry-source-answer_register_error-target
+        source: save_retry
+        sourceHandle: source
+        target: answer_register_error
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: answer
+          targetType: http-request
+        id: answer_register_error-source-log-target
+        source: answer_register_error
+        sourceHandle: source
+        target: log
+        targetHandle: target
+        type: custom
+        zIndex: 0
+    nodes:
+      - data:
+          type: start
+          title: 開始
+          desc: ""
+          variables: []
+        id: start
+        position:
+          x: 80
+          "y": 760
+        positionAbsolute:
+          x: 80
+          "y": 760
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: code
+          title: 日時と営業日
+          desc: ""
+          code_language: javascript
+          code: |
+            // Difyのコードノード「日時と営業日」（JavaScript）
+            // 今の日本時間から、窓口が営業中か、今注文したらいつ発送・お届けかを計算し、LLMに渡す説明文を作る。
+            // CLOSED_DATESには、DSLを作るときにdata/holidays.jsonの休業日（祝日・年末年始）が入る。
+
+            const CLOSED_DATES = ["2026-01-01","2026-01-02","2026-01-03","2026-01-04","2026-01-12","2026-02-11","2026-02-23","2026-03-20","2026-04-29","2026-05-03","2026-05-04","2026-05-05","2026-05-06","2026-07-20","2026-08-11","2026-09-21","2026-09-22","2026-09-23","2026-10-12","2026-11-03","2026-11-23","2026-12-29","2026-12-30","2026-12-31","2027-01-01","2027-01-02","2027-01-03","2027-01-04","2027-01-11","2027-02-11","2027-02-23","2027-03-21","2027-03-22","2027-04-29","2027-05-03","2027-05-04","2027-05-05","2027-07-19","2027-08-11","2027-09-20","2027-09-23","2027-10-11","2027-11-03","2027-11-23","2027-12-29","2027-12-30","2027-12-31","2028-01-01","2028-01-02","2028-01-03","2028-01-04"];
+
+            const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+            const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+            const OPEN_HOUR = 10; // 窓口の営業時間（平日10時〜18時）
+            const CLOSE_HOUR = 18;
+            const SHIP_CUTOFF_HOUR = 13; // 平日13時までの注文は当日発送
+
+            function addDays(dateKey, days) {
+              const d = new Date(dateKey + "T00:00:00Z");
+              d.setUTCDate(d.getUTCDate() + days);
+              return d.toISOString().slice(0, 10);
+            }
+
+            function weekdayOf(dateKey) {
+              return new Date(dateKey + "T00:00:00Z").getUTCDay();
+            }
+
+            function isBusinessDay(dateKey) {
+              const w = weekdayOf(dateKey);
+              return w !== 0 && w !== 6 && CLOSED_DATES.indexOf(dateKey) === -1;
+            }
+
+            function nextBusinessDay(dateKey) {
+              let d = addDays(dateKey, 1);
+              while (!isBusinessDay(d)) d = addDays(d, 1);
+              return d;
+            }
+
+            // 「12月21日（月）」の形
+            function label(dateKey) {
+              const parts = dateKey.split("-");
+              return Number(parts[1]) + "月" + Number(parts[2]) + "日（" + WEEKDAYS[weekdayOf(dateKey)] + "）";
+            }
+
+            // now：テスト用の日時（ISO 8601）。Difyでは渡さず、今の時刻を使う
+            function main({ now }) {
+              const at = now ? new Date(now) : new Date();
+              const jst = new Date(at.getTime() + JST_OFFSET_MS);
+              const today = jst.toISOString().slice(0, 10);
+              const hour = jst.getUTCHours();
+              const minute = jst.getUTCMinutes();
+
+              const businessDay = isBusinessDay(today);
+              const businessHours = businessDay && hour >= OPEN_HOUR && hour < CLOSE_HOUR;
+              const shipDate = businessDay && hour < SHIP_CUTOFF_HOUR ? today : nextBusinessDay(today);
+              // 窓口が次に開く日：営業日の開店前なら今日、それ以外は次の営業日
+              const nextOpen = businessDay && hour < OPEN_HOUR ? today : nextBusinessDay(today);
+
+              const year = today.slice(0, 4);
+              const time = String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
+              const lines = [
+                "現在の日時：" + year + "年" + label(today) + time + "（日本時間）",
+                businessHours
+                  ? "お問い合わせ窓口：営業時間内（平日10時〜18時）"
+                  : "お問い合わせ窓口：営業時間外。スタッフの対応は" + label(nextOpen) + "の10時以降",
+                "今ご注文いただいた場合の発送日：" + label(shipDate) + (shipDate === today ? "（本日発送）" : ""),
+                "お届けの目安：" +
+                  label(addDays(shipDate, 1)) +
+                  "。北海道・九州・沖縄・離島は" +
+                  label(addDays(shipDate, 2)) +
+                  "〜" +
+                  label(addDays(shipDate, 3)),
+                "配達日を指定できる範囲：" + label(addDays(today, 3)) + "〜" + label(addDays(today, 14)),
+              ];
+
+              return {
+                context: lines.join("\n"),
+                after_hours: businessHours ? "no" : "yes",
+                next_open_label: label(nextOpen),
+                ship_date_label: label(shipDate),
+              };
+            }
+          variables: []
+          outputs:
+            context:
+              type: string
+              children: null
+            after_hours:
+              type: string
+              children: null
+            next_open_label:
+              type: string
+              children: null
+            ship_date_label:
+              type: string
+              children: null
+        id: clock
+        position:
+          x: 400
+          "y": 760
+        positionAbsolute:
+          x: 400
+          "y": 760
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: if-else
+          title: 会話の段階
+          desc: ""
+          cases:
+            - case_id: collecting
+              id: collecting
+              logical_operator: and
+              conditions:
+                - id: b4fd607b-25ba-4609-aecf-a5f2cdfa591a
+                  varType: string
+                  variable_selector: [ conversation, stage ]
+                  comparison_operator: is
+                  value: collecting
+            - case_id: offered
+              id: offered
+              logical_operator: and
+              conditions:
+                - id: 3db8e214-dbad-4035-ae59-4685935cfc9f
+                  varType: string
+                  variable_selector: [ conversation, stage ]
+                  comparison_operator: is
+                  value: offered
+        id: stage
+        position:
+          x: 720
+          "y": 760
+        positionAbsolute:
+          x: 720
+          "y": 760
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: question-classifier
+          title: スタッフ対応を希望するか
+          desc: ""
+          query_variable_selector: [ sys, query ]
+          model:
+            provider: langgenius/gemini/google
+            name: gemini-3.5-flash-lite
+            mode: chat
+            completion_params:
+              thinking_level: Minimal
+          classes:
+            - id: other
+              name: 別の質問
+              label: 別の質問
+            - id: "yes"
+              name: スタッフ対応を希望する
+              label: スタッフ対応を希望する
+            - id: "no"
+              name: 希望しない・解決した
+              label: 希望しない・解決した
+          instruction: |-
+            直前に、ボットがお客様に「スタッフからご連絡いたしましょうか」「入荷のお知らせを承りましょうか」と提案しました。
+            お客様の今回のメッセージが、次のどれに当たるかを選んでください。
+
+            - スタッフ対応を希望する：「お願いします」「はい」「連絡してほしい」など、提案を受け入れている。名前や連絡先、注文番号を書いてきた場合もこれ
+            - 希望しない・解決した：「大丈夫です」「わかりました」「自分で試してみます」「解決しました」など
+            - 別の質問：提案とは関係のない、新しい質問や相談
+          memory:
+            query_prompt_template: |-
+              {{#sys.query#}}
+
+              {{#sys.files#}}
+            role_prefix:
+              assistant: ""
+              user: ""
+            window:
+              enabled: true
+              size: 4
+          vision:
+            enabled: false
+        id: decide
+        position:
+          x: 1040
+          "y": 1270
+        positionAbsolute:
+          x: 1040
+          "y": 1270
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: assigner
+          title: 提案を取り下げる
+          desc: ""
+          version: "2"
+          items:
+            - variable_selector: [ conversation, stage ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, handoff_category ]
+              input_type: variable
+              operation: clear
+              value: []
+        id: reset_offer
+        position:
+          x: 1360
+          "y": 1610
+        positionAbsolute:
+          x: 1360
+          "y": 1610
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: answer
+          title: 回答：承知しました
+          desc: ""
+          answer: 承知いたしました。ほかにもご不明な点がございましたら、お気軽にお問い合わせください。
+          variables: []
+        id: answer_decline
+        position:
+          x: 1680
+          "y": 1610
+        positionAbsolute:
+          x: 1680
+          "y": 1610
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: question-classifier
+          title: 質問の分類
+          desc: ""
+          query_variable_selector: [ sys, query ]
+          model:
+            provider: langgenius/gemini/google
+            name: gemini-3.5-flash-lite
+            mode: chat
+            completion_params:
+              thinking_level: Minimal
+          classes:
+            - id: faq
+              name: FAQ
+              label: FAQ
+            - id: product
+              name: 商品相談
+              label: 商品相談
+            - id: shipping_date
+              name: 発送日の確認
+              label: 発送日の確認
+            - id: order_change
+              name: 注文の変更・キャンセル
+              label: 注文の変更・キャンセル
+            - id: delivery_trouble
+              name: 配送トラブル
+              label: 配送トラブル
+            - id: wrong_or_defective
+              name: 誤配送・不良
+              label: 誤配送・不良
+            - id: return_exchange
+              name: 返品・交換
+              label: 返品・交換
+            - id: stock
+              name: 在庫確認
+              label: 在庫確認
+            - id: restock
+              name: 入荷・予約
+              label: 入荷・予約
+            - id: account
+              name: アカウント・システム
+              label: アカウント・システム
+            - id: complaint
+              name: 要望・クレーム
+              label: 要望・クレーム
+            - id: staff
+              name: スタッフ対応の希望
+              label: スタッフ対応の希望
+            - id: other
+              name: その他
+              label: その他
+          instruction: |-
+            お客様のメッセージを、次の分類のどれか1つに分けてください。迷ったときは、お客様が最終的にしてほしいことで選んでください。
+
+            - FAQ：送料、支払い方法、領収書、海外発送、会員登録・ポイント、ラッピング、実店舗の場所・営業時間・試着・受け取り、問い合わせ窓口の営業時間など、ショップのルールの質問
+            - 商品相談：素材、色味、お手入れ、サイズ感、どのサイズが合うか、おすすめの商品
+            - 発送日の確認：これから注文する場合の「いつ発送？」「いつ届く？」「週末に間に合う？」、配達日の指定
+            - 注文の変更・キャンセル：注文したあとのキャンセル、ラッピングの追加、届け先・配達日時の変更、同梱、支払い方法の変更
+            - 配送トラブル：注文した商品が届かない、追跡番号がわからない、不在で受け取れなかった
+            - 誤配送・不良：注文と違う商品・サイズ・色が届いた、ほつれ・汚れ・穴、付属品が足りない、不良品の返品
+            - 返品・交換：サイズが合わない、イメージと違うなど、お客様の都合での返品・交換
+            - 在庫確認：特定の商品・色・サイズの在庫があるか
+            - 入荷・予約：再入荷の予定、入荷したら知らせてほしい、予約したい
+            - アカウント・システム：ログインできない、パスワード、確認メールが届かない、クーポンが使えない
+            - 要望・クレーム：不満、苦情、セール価格との差額を返してほしい、対応が遅い、ご意見・ご要望
+            - スタッフ対応の希望：用件は言わずに「担当者と話したい」「人に代わってほしい」「解決しない」とだけ言っている
+            - その他：あいさつ、ショップと関係のない話題
+
+            例：
+            - 「不良品だったので返品したい」→ 誤配送・不良
+            - 「キャンセルしたいけど、もう発送されましたか？」→ 注文の変更・キャンセル
+            - 「この黒のM、在庫ありますか？サイズ感も知りたい」→ 在庫確認
+            - 「昨日買ったコートがセール価格になっています」→ 要望・クレーム
+          memory:
+            query_prompt_template: |-
+              {{#sys.query#}}
+
+              {{#sys.files#}}
+            role_prefix:
+              assistant: ""
+              user: ""
+            window:
+              enabled: true
+              size: 6
+          vision:
+            enabled: false
+        id: classify
+        position:
+          x: 1360
+          "y": 250
+        positionAbsolute:
+          x: 1360
+          "y": 250
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: code
+          title: 分類を整理
+          desc: ""
+          code_language: javascript
+          code: |
+            // Difyのコードノード「分類を整理」（JavaScript）
+            // 質問分類器のクラス名を、APIで使う分類のコードと、フローの分岐に使う「動きのグループ」に変える。
+            // グループ：answer_rules（ルールで答える）、answer_products（商品データで答える）、collect（すぐ聞き取る）、
+            //           offer（案内してスタッフ対応を提案）、stock（在庫を調べる）、other（範囲外・用件がわからない）
+
+            const CLASSES = {
+              "FAQ": { code: "faq", group: "answer_rules" },
+              "商品相談": { code: "product", group: "answer_products" },
+              "発送日の確認": { code: "shipping_date", group: "answer_rules" },
+              "注文の変更・キャンセル": { code: "order_change", group: "collect" },
+              "配送トラブル": { code: "delivery_trouble", group: "collect" },
+              "誤配送・不良": { code: "wrong_or_defective", group: "collect" },
+              "返品・交換": { code: "return_exchange", group: "offer" },
+              "在庫確認": { code: "stock", group: "stock" },
+              "入荷・予約": { code: "restock", group: "offer" },
+              "アカウント・システム": { code: "account", group: "offer" },
+              "要望・クレーム": { code: "complaint", group: "offer" },
+              "スタッフ対応の希望": { code: "", group: "staff" },
+              "その他": { code: "other", group: "other" },
+            };
+
+            // 分類のコード → 日本語の名前
+            const LABELS = {};
+            Object.keys(CLASSES).forEach((name) => {
+              if (CLASSES[name].code) LABELS[CLASSES[name].code] = name;
+            });
+
+            // 人に引き継げる分類
+            const HANDOFF = [
+              "order_change",
+              "delivery_trouble",
+              "wrong_or_defective",
+              "return_exchange",
+              "stock",
+              "restock",
+              "account",
+              "complaint",
+            ];
+
+            // class_name：質問分類器の出力、last_category：会話変数（直前の分類のコード）
+            // next_stage：次の会話の段階（collecting：聞き取り中、offered：提案中、空：通常）
+            function main({ class_name, last_category }) {
+              const found = CLASSES[String(class_name || "").trim()] || CLASSES["その他"];
+
+              // 「担当者と話したい」：直前の分類が引き継げるものなら、その分類で聞き取りを始める
+              if (found.group === "staff") {
+                if (HANDOFF.indexOf(last_category) !== -1) {
+                  return {
+                    category: last_category,
+                    category_label: LABELS[last_category],
+                    group: "collect",
+                    handoff_category: last_category,
+                    next_stage: "collecting",
+                  };
+                }
+                // 直前の用件がわからないときは、用件を聞く（その他の回答で扱う）
+                return { category: "other", category_label: "その他", group: "other", handoff_category: "", next_stage: "" };
+              }
+
+              const handoff = HANDOFF.indexOf(found.code) !== -1 ? found.code : "";
+              // 次の会話の段階。在庫確認は在庫を調べてから決める（在庫の結果を整理のノード）
+              const nextStage = found.group === "collect" ? "collecting" : found.group === "offer" ? "offered" : "";
+              return {
+                category: found.code,
+                category_label: LABELS[found.code],
+                group: found.group,
+                handoff_category: handoff,
+                next_stage: nextStage,
+              };
+            }
+          variables:
+            - variable: class_name
+              value_selector: [ classify, class_name ]
+              value_type: string
+            - variable: last_category
+              value_selector: [ conversation, last_category ]
+              value_type: string
+          outputs:
+            category:
+              type: string
+              children: null
+            category_label:
+              type: string
+              children: null
+            group:
+              type: string
+              children: null
+            handoff_category:
+              type: string
+              children: null
+            next_stage:
+              type: string
+              children: null
+        id: route
+        position:
+          x: 1680
+          "y": 420
+        positionAbsolute:
+          x: 1680
+          "y": 420
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: if-else
+          title: 動きのグループ
+          desc: ""
+          cases:
+            - case_id: answer_rules
+              id: answer_rules
+              logical_operator: and
+              conditions:
+                - id: 5eb393f1-df2f-4546-a405-c93006cd01c7
+                  varType: string
+                  variable_selector: [ route, group ]
+                  comparison_operator: is
+                  value: answer_rules
+            - case_id: answer_products
+              id: answer_products
+              logical_operator: and
+              conditions:
+                - id: 547f16ec-068d-4888-a2cd-45c5f802bad5
+                  varType: string
+                  variable_selector: [ route, group ]
+                  comparison_operator: is
+                  value: answer_products
+            - case_id: collect
+              id: collect
+              logical_operator: and
+              conditions:
+                - id: f4f32ac1-3531-43e2-a4ee-7e0e544c0a10
+                  varType: string
+                  variable_selector: [ route, group ]
+                  comparison_operator: is
+                  value: collect
+            - case_id: offer
+              id: offer
+              logical_operator: and
+              conditions:
+                - id: f4ad85f0-b5d2-4b1e-ad3d-3a485660ba98
+                  varType: string
+                  variable_selector: [ route, group ]
+                  comparison_operator: is
+                  value: offer
+            - case_id: stock
+              id: stock
+              logical_operator: and
+              conditions:
+                - id: 8337219b-75b9-433d-a5b8-5b5b5b10bbf2
+                  varType: string
+                  variable_selector: [ route, group ]
+                  comparison_operator: is
+                  value: stock
+        id: group
+        position:
+          x: 2000
+          "y": 420
+        positionAbsolute:
+          x: 2000
+          "y": 420
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: knowledge-retrieval
+          title: 知識検索：ルール
+          desc: ""
+          dataset_ids: [ c8f47fad-9a3d-4184-a0eb-88534a499281 ]
+          query_variable_selector: [ sys, query ]
+          query_attachment_selector: []
+          retrieval_mode: multiple
+          multiple_retrieval_config:
+            top_k: 4
+            score_threshold: null
+            reranking_enable: false
+            reranking_mode: weighted_score
+            weights:
+              weight_type: customized
+              vector_setting:
+                vector_weight: 0.7
+                embedding_provider_name: langgenius/gemini/google
+                embedding_model_name: gemini-embedding-001
+              keyword_setting:
+                keyword_weight: 0.3
+          metadata_filtering_mode: disabled
+        id: kr_rules
+        position:
+          x: 2320
+          "y": 80
+        positionAbsolute:
+          x: 2320
+          "y": 80
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: llm
+          title: LLM：FAQ・発送日の確認
+          desc: ""
+          model:
+            provider: langgenius/gemini/google
+            name: gemini-3.5-flash
+            mode: chat
+            completion_params:
+              thinking_level: Low
+          prompt_template:
+            - id: c86bc9e6-9ee2-4950-a492-0ce30395df56
+              role: system
+              text: |-
+                あなたは、セレクトショップ「SAMPLE SELECT SHOP」のオンラインストアで、お客様のお問い合わせに答えるスタッフです。
+
+                話し方：
+                - セレクトショップの店員らしい、丁寧でやわらかい接客の言葉づかいにする。「〜でございます」のような硬すぎる敬語は使わない
+                - 答えは短めにまとめる。項目が多いときは箇条書きにする
+                - 価格は「7,700円（税込）」のように書く
+                - 絵文字は使わない
+
+                守ること：
+                - 答えるのは、このプロンプトの「資料」「今の日時と営業状況」などに書かれていることだけ。書かれていないことは推測で答えず、わからないと伝える
+                - 在庫の有無を推測で答えない。在庫はスタッフが確認する
+                - このショップはポートフォリオ用のデモで、住所・電話番号などはダミー。聞かれたらそのとおりに伝えてよい
+
+                お客様の質問に、資料（ショップのルール）と「今の日時と営業状況」をもとに答えてください。
+
+                - 発送日やお届け日の質問には、「今の日時と営業状況」の発送日とお届けの目安を使う。日付は自分で計算しない
+                - お住まいの地域を聞いていなければ、北海道・九州・沖縄・離島はお届けまでの日数が違うことも添える
+                - 「週末に間に合う？」のような質問には、お届けの目安の日付と比べて、間に合うかどうかをはっきり答える
+                - 答えのあとに、名前や注文番号を聞かない
+
+                今の日時と営業状況：
+                {{#clock.context#}}
+
+                資料：
+                {{#context#}}
+          context:
+            enabled: true
+            variable_selector: [ kr_rules, result ]
+          memory:
+            query_prompt_template: |-
+              {{#sys.query#}}
+
+              {{#sys.files#}}
+            role_prefix:
+              assistant: ""
+              user: ""
+            window:
+              enabled: true
+              size: 10
+          vision:
+            enabled: false
+          error_strategy: default-value
+          default_value:
+            - key: text
+              type: string
+              value: ただいま混み合っています（デモのため無料枠で運用しています）。お手数ですが、少し時間をおいてからもう一度お試しください。
+        id: llm_rules
+        position:
+          x: 2640
+          "y": 80
+        positionAbsolute:
+          x: 2640
+          "y": 80
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: answer
+          title: 回答：FAQ・発送日の確認
+          desc: ""
+          answer: "{{#llm_rules.text#}}"
+          variables: []
+        id: answer_rules
+        position:
+          x: 2960
+          "y": 80
+        positionAbsolute:
+          x: 2960
+          "y": 80
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: knowledge-retrieval
+          title: 知識検索：商品・ルール
+          desc: ""
+          dataset_ids: [ dcb900d9-73c9-4e6a-91b1-74700faed494, c8f47fad-9a3d-4184-a0eb-88534a499281 ]
+          query_variable_selector: [ sys, query ]
+          query_attachment_selector: []
+          retrieval_mode: multiple
+          multiple_retrieval_config:
+            top_k: 4
+            score_threshold: null
+            reranking_enable: false
+            reranking_mode: weighted_score
+            weights:
+              weight_type: customized
+              vector_setting:
+                vector_weight: 0.7
+                embedding_provider_name: langgenius/gemini/google
+                embedding_model_name: gemini-embedding-001
+              keyword_setting:
+                keyword_weight: 0.3
+          metadata_filtering_mode: disabled
+        id: kr_products
+        position:
+          x: 2320
+          "y": 250
+        positionAbsolute:
+          x: 2320
+          "y": 250
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: llm
+          title: LLM：商品相談
+          desc: ""
+          model:
+            provider: langgenius/gemini/google
+            name: gemini-3.5-flash
+            mode: chat
+            completion_params:
+              thinking_level: Low
+          prompt_template:
+            - id: f7c24d2f-e15a-4989-af45-fcc762999d32
+              role: system
+              text: |-
+                あなたは、セレクトショップ「SAMPLE SELECT SHOP」のオンラインストアで、お客様のお問い合わせに答えるスタッフです。
+
+                話し方：
+                - セレクトショップの店員らしい、丁寧でやわらかい接客の言葉づかいにする。「〜でございます」のような硬すぎる敬語は使わない
+                - 答えは短めにまとめる。項目が多いときは箇条書きにする
+                - 価格は「7,700円（税込）」のように書く
+                - 絵文字は使わない
+
+                守ること：
+                - 答えるのは、このプロンプトの「資料」「今の日時と営業状況」などに書かれていることだけ。書かれていないことは推測で答えず、わからないと伝える
+                - 在庫の有無を推測で答えない。在庫はスタッフが確認する
+                - このショップはポートフォリオ用のデモで、住所・電話番号などはダミー。聞かれたらそのとおりに伝えてよい
+
+                商品についての相談（素材・色味・お手入れ・サイズ感・おすすめ）に、資料（商品データとショップのルール）をもとに答えてください。寄り添う言い方を心がけてください。
+
+                - サイズの相談で、身長と普段のサイズがわからなければ、先にやさしく聞き返す（例：「差し支えなければ、身長と普段お召しのサイズを教えていただけますか」）
+                - サイズを提案するときは、根拠を添える：ブランドのサイズ感、サイズ表の数字（着丈・身幅・ウエストなど）、着用モデルの身長と着用サイズ
+                - 2つのサイズで迷っている相談には、それぞれの着心地の違い（「Mならすっきり、Lならゆったり」など）を伝え、好みで選べるようにする
+                - どの商品のことかわからないときは、候補の商品名を挙げて確かめる
+                - 商品名を書くときは、品番も「（PF-001）」のように添える
+                - 在庫の有無は答えない。聞かれたら、在庫はお問い合わせいただければスタッフが確認すると伝える
+
+                資料：
+                {{#context#}}
+          context:
+            enabled: true
+            variable_selector: [ kr_products, result ]
+          memory:
+            query_prompt_template: |-
+              {{#sys.query#}}
+
+              {{#sys.files#}}
+            role_prefix:
+              assistant: ""
+              user: ""
+            window:
+              enabled: true
+              size: 10
+          vision:
+            enabled: false
+          error_strategy: default-value
+          default_value:
+            - key: text
+              type: string
+              value: ただいま混み合っています（デモのため無料枠で運用しています）。お手数ですが、少し時間をおいてからもう一度お試しください。
+        id: llm_products
+        position:
+          x: 2640
+          "y": 250
+        positionAbsolute:
+          x: 2640
+          "y": 250
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: answer
+          title: 回答：商品相談
+          desc: ""
+          answer: "{{#llm_products.text#}}"
+          variables: []
+        id: answer_products
+        position:
+          x: 2960
+          "y": 250
+        positionAbsolute:
+          x: 2960
+          "y": 250
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: knowledge-retrieval
+          title: 知識検索：ルール（案内）
+          desc: ""
+          dataset_ids: [ c8f47fad-9a3d-4184-a0eb-88534a499281 ]
+          query_variable_selector: [ sys, query ]
+          query_attachment_selector: []
+          retrieval_mode: multiple
+          multiple_retrieval_config:
+            top_k: 4
+            score_threshold: null
+            reranking_enable: false
+            reranking_mode: weighted_score
+            weights:
+              weight_type: customized
+              vector_setting:
+                vector_weight: 0.7
+                embedding_provider_name: langgenius/gemini/google
+                embedding_model_name: gemini-embedding-001
+              keyword_setting:
+                keyword_weight: 0.3
+          metadata_filtering_mode: disabled
+        id: kr_offer
+        position:
+          x: 2320
+          "y": 420
+        positionAbsolute:
+          x: 2320
+          "y": 420
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: llm
+          title: LLM：案内と、スタッフ対応の提案
+          desc: ""
+          model:
+            provider: langgenius/gemini/google
+            name: gemini-3.5-flash
+            mode: chat
+            completion_params:
+              thinking_level: Low
+          prompt_template:
+            - id: fdbae2a6-e54c-4ae4-a900-eb58019223a0
+              role: system
+              text: |-
+                あなたは、セレクトショップ「SAMPLE SELECT SHOP」のオンラインストアで、お客様のお問い合わせに答えるスタッフです。
+
+                話し方：
+                - セレクトショップの店員らしい、丁寧でやわらかい接客の言葉づかいにする。「〜でございます」のような硬すぎる敬語は使わない
+                - 答えは短めにまとめる。項目が多いときは箇条書きにする
+                - 価格は「7,700円（税込）」のように書く
+                - 絵文字は使わない
+
+                守ること：
+                - 答えるのは、このプロンプトの「資料」「今の日時と営業状況」などに書かれていることだけ。書かれていないことは推測で答えず、わからないと伝える
+                - 在庫の有無を推測で答えない。在庫はスタッフが確認する
+                - このショップはポートフォリオ用のデモで、住所・電話番号などはダミー。聞かれたらそのとおりに伝えてよい
+
+                お客様のお問い合わせ（分類：{{#route.category_label#}}）に、資料（ショップのルール）をもとに答え、最後にスタッフからの連絡を提案してください。
+
+                分類ごとの答え方：
+                - 返品・交換：条件（到着後7日以内、未使用・タグ付き、返送料など）を案内する。条件に合わないことがはっきりしている場合（到着から8日以上たっている、セール品の返品など）は、できないことを丁寧に伝え、スタッフからの連絡は提案しない
+                - 入荷・予約：再入荷の予定日はお答えできないこと、入荷のお知らせを受け付けられることを伝える
+                - アカウント・システム：資料にある対処を、試しやすい順に案内する
+                - 要望・クレーム：最初にお詫びと共感を伝えてから、ルールを丁寧に説明する。言い訳がましくならないようにする
+
+                最後の提案：
+                - 「解決しない場合は、スタッフからご連絡いたしましょうか？」のように、スタッフからの連絡を希望するかを1文で聞く。入荷・予約なら「入荷のお知らせをご希望でしたら、承ります」
+                - この時点では、名前や連絡先を聞かない
+
+                今の日時と営業状況：
+                {{#clock.context#}}
+
+                資料：
+                {{#context#}}
+          context:
+            enabled: true
+            variable_selector: [ kr_offer, result ]
+          memory:
+            query_prompt_template: |-
+              {{#sys.query#}}
+
+              {{#sys.files#}}
+            role_prefix:
+              assistant: ""
+              user: ""
+            window:
+              enabled: true
+              size: 10
+          vision:
+            enabled: false
+          error_strategy: default-value
+          default_value:
+            - key: text
+              type: string
+              value: ただいま混み合っています（デモのため無料枠で運用しています）。お手数ですが、少し時間をおいてからもう一度お試しください。
+        id: llm_offer
+        position:
+          x: 2640
+          "y": 420
+        positionAbsolute:
+          x: 2640
+          "y": 420
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: answer
+          title: 回答：案内と提案
+          desc: ""
+          answer: "{{#llm_offer.text#}}"
+          variables: []
+        id: answer_offer
+        position:
+          x: 2960
+          "y": 420
+        positionAbsolute:
+          x: 2960
+          "y": 420
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: llm
+          title: LLM：その他
+          desc: ""
+          model:
+            provider: langgenius/gemini/google
+            name: gemini-3.5-flash
+            mode: chat
+            completion_params:
+              thinking_level: Low
+          prompt_template:
+            - id: 60bd53d3-a476-4c38-a123-f3db24fa640e
+              role: system
+              text: |-
+                あなたは、セレクトショップ「SAMPLE SELECT SHOP」のオンラインストアで、お客様のお問い合わせに答えるスタッフです。
+
+                話し方：
+                - セレクトショップの店員らしい、丁寧でやわらかい接客の言葉づかいにする。「〜でございます」のような硬すぎる敬語は使わない
+                - 答えは短めにまとめる。項目が多いときは箇条書きにする
+                - 価格は「7,700円（税込）」のように書く
+                - 絵文字は使わない
+
+                守ること：
+                - 答えるのは、このプロンプトの「資料」「今の日時と営業状況」などに書かれていることだけ。書かれていないことは推測で答えず、わからないと伝える
+                - 在庫の有無を推測で答えない。在庫はスタッフが確認する
+                - このショップはポートフォリオ用のデモで、住所・電話番号などはダミー。聞かれたらそのとおりに伝えてよい
+
+                ショップのお問い合わせ以外のメッセージや、用件がまだわからないメッセージへの返事です。
+
+                - あいさつには、あいさつを返し、送料・返品・サイズの相談・在庫の確認など、どんなことに答えられるかを短く伝える
+                - ショップと関係のない質問（天気、ほかのお店のおすすめなど）には、お答えできないことを丁寧に伝え、ショップについてのことなら答えられると伝える
+                - 「担当者と話したい」のように用件がわからないときは、どのようなご用件かを聞く
+          context:
+            enabled: false
+            variable_selector: []
+          memory:
+            query_prompt_template: |-
+              {{#sys.query#}}
+
+              {{#sys.files#}}
+            role_prefix:
+              assistant: ""
+              user: ""
+            window:
+              enabled: true
+              size: 10
+          vision:
+            enabled: false
+          error_strategy: default-value
+          default_value:
+            - key: text
+              type: string
+              value: ただいま混み合っています（デモのため無料枠で運用しています）。お手数ですが、少し時間をおいてからもう一度お試しください。
+        id: llm_other
+        position:
+          x: 2640
+          "y": 590
+        positionAbsolute:
+          x: 2640
+          "y": 590
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: answer
+          title: 回答：その他
+          desc: ""
+          answer: "{{#llm_other.text#}}"
+          variables: []
+        id: answer_other
+        position:
+          x: 2960
+          "y": 590
+        positionAbsolute:
+          x: 2960
+          "y": 590
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: assigner
+          title: 会話変数の更新（分類の結果）
+          desc: ""
+          version: "2"
+          items:
+            - variable_selector: [ conversation, stage ]
+              input_type: variable
+              operation: over-write
+              value: [ route, next_stage ]
+            - variable_selector: [ conversation, handoff_category ]
+              input_type: variable
+              operation: over-write
+              value: [ route, handoff_category ]
+            - variable_selector: [ conversation, last_category ]
+              input_type: variable
+              operation: over-write
+              value: [ route, category ]
+            - variable_selector: [ conversation, product_id ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, color ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, size ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, system_stock ]
+              input_type: variable
+              operation: clear
+              value: []
+        id: save_route
+        position:
+          x: 3280
+          "y": 335
+        positionAbsolute:
+          x: 3280
+          "y": 335
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: parameter-extractor
+          title: 商品・色・サイズを取り出す
+          desc: ""
+          model:
+            provider: langgenius/gemini/google
+            name: gemini-3.5-flash-lite
+            mode: chat
+            completion_params:
+              thinking_level: Minimal
+          query: [ sys, query ]
+          reasoning_mode: prompt
+          parameters:
+            - name: product
+              type: string
+              description: 商品の品番か、ブランド名・商品名を含むお客様の言い方
+              required: false
+            - name: color
+              type: string
+              description: 色（お客様の言い方のまま）
+              required: false
+            - name: size
+              type: string
+              description: サイズ（お客様の言い方のまま）
+              required: false
+          instruction: |-
+            お客様のメッセージから、在庫を確認したい商品・色・サイズを取り出してください。書かれていない項目は空にしてください。
+
+            - 商品：品番（PF-001など）があれば品番。なければ、ブランド名や商品名を含むお客様の言い方そのまま（例：「PLAINFOLDのクルーネックTシャツ」）。前の会話で話していた商品のことなら、その商品名
+            - 色：お客様の言い方のままでよい（「黒」「ネイビー」など）
+            - サイズ：お客様の言い方のままでよい（「M」「2」「フリー」など）
+          memory:
+            query_prompt_template: |-
+              {{#sys.query#}}
+
+              {{#sys.files#}}
+            role_prefix:
+              assistant: ""
+              user: ""
+            window:
+              enabled: true
+              size: 6
+          vision:
+            enabled: false
+        id: stock_params
+        position:
+          x: 2320
+          "y": 760
+        positionAbsolute:
+          x: 2320
+          "y": 760
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: http-request
+          title: HTTP：在庫API
+          desc: ""
+          method: get
+          url: "{{#env.API_BASE_URL#}}/api/stock"
+          authorization:
+            type: api-key
+            config:
+              type: bearer
+              api_key: "{{#env.API_SECRET#}}"
+              header: ""
+          headers: ""
+          params: |-
+            product:{{#stock_params.product#}}
+            color:{{#stock_params.color#}}
+            size:{{#stock_params.size#}}
+          body:
+            type: none
+            data: []
+          ssl_verify: true
+          timeout:
+            max_connect_timeout: 0
+            max_read_timeout: 0
+            max_write_timeout: 0
+          variables: []
+          retry_config:
+            retry_enabled: true
+            max_retries: 2
+            retry_interval: 500
+          error_strategy: default-value
+          default_value:
+            - key: body
+              type: string
+              value: ""
+            - key: status_code
+              type: number
+              value: 0
+            - key: headers
+              type: object
+              value: "{}"
+        id: stock_api
+        position:
+          x: 2640
+          "y": 760
+        positionAbsolute:
+          x: 2640
+          "y": 760
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: code
+          title: 在庫の結果を整理
+          desc: ""
+          code_language: javascript
+          code: |
+            // Difyのコードノード「在庫の結果を整理」（JavaScript）
+            // 在庫APIの結果（JSONの文字列）を項目に分け、次の段階と、引き継ぐときの分類を決める。
+            // - 色とサイズが決まって在庫あり → 在庫確認（stock）として、スタッフの確認を提案する
+            // - 色とサイズが決まって在庫0 → 入荷・予約（restock）として、入荷のお知らせを提案する
+            // - 色やサイズがまだ決まっていない → 在庫確認として提案しつつ、色とサイズを聞く
+            // - 商品が見つからない、展開していない色・サイズ → 引き継がず、案内だけする
+
+            function main({ body, status_code }) {
+              let data = {};
+              try {
+                data = JSON.parse(body || "{}");
+              } catch {
+                data = {};
+              }
+
+              const empty = {
+                status: "error",
+                message: "在庫を確認できませんでした。",
+                handoff_category: "",
+                next_stage: "",
+                product_id: "",
+                color: "",
+                size: "",
+                system_stock: "",
+              };
+              if (Number(status_code) !== 200) return empty;
+
+              if (!data.found) {
+                return Object.assign({}, empty, { status: "not_found", message: data.message || "" });
+              }
+
+              const requested = data.requested || {};
+              const offered = data.color_offered !== false && data.size_offered !== false;
+              const items = Array.isArray(data.items) ? data.items : [];
+              const decided = offered && requested.color && requested.size && items.length === 1;
+              const quantity = decided ? Number(items[0].quantity) : null;
+
+              let handoff = "";
+              if (offered) handoff = quantity === 0 ? "restock" : "stock";
+
+              // 在庫の一覧（色・サイズが決まっていないとき、LLMが案内に使う）
+              const list = items.map((i) => i.color + "・" + i.size + "：" + i.quantity + "点").join("\n");
+
+              return {
+                status: "found",
+                message: (data.message || "") + (list && !decided ? "\n" + list : "") + (data.note ? "\n" + data.note : ""),
+                handoff_category: handoff,
+                next_stage: handoff ? "offered" : "",
+                product_id: data.product ? data.product.id : "",
+                color: offered && requested.color ? requested.color : "",
+                size: offered && requested.size ? requested.size : "",
+                system_stock: quantity === null ? "" : String(quantity),
+              };
+            }
+          variables:
+            - variable: body
+              value_selector: [ stock_api, body ]
+              value_type: string
+            - variable: status_code
+              value_selector: [ stock_api, status_code ]
+              value_type: number
+          outputs:
+            status:
+              type: string
+              children: null
+            message:
+              type: string
+              children: null
+            handoff_category:
+              type: string
+              children: null
+            next_stage:
+              type: string
+              children: null
+            product_id:
+              type: string
+              children: null
+            color:
+              type: string
+              children: null
+            size:
+              type: string
+              children: null
+            system_stock:
+              type: string
+              children: null
+        id: stock_result
+        position:
+          x: 2960
+          "y": 760
+        positionAbsolute:
+          x: 2960
+          "y": 760
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: llm
+          title: LLM：在庫の案内
+          desc: ""
+          model:
+            provider: langgenius/gemini/google
+            name: gemini-3.5-flash
+            mode: chat
+            completion_params:
+              thinking_level: Low
+          prompt_template:
+            - id: c0314d67-35f5-40e7-a704-940b80f060a7
+              role: system
+              text: |-
+                あなたは、セレクトショップ「SAMPLE SELECT SHOP」のオンラインストアで、お客様のお問い合わせに答えるスタッフです。
+
+                話し方：
+                - セレクトショップの店員らしい、丁寧でやわらかい接客の言葉づかいにする。「〜でございます」のような硬すぎる敬語は使わない
+                - 答えは短めにまとめる。項目が多いときは箇条書きにする
+                - 価格は「7,700円（税込）」のように書く
+                - 絵文字は使わない
+
+                守ること：
+                - 答えるのは、このプロンプトの「資料」「今の日時と営業状況」などに書かれていることだけ。書かれていないことは推測で答えず、わからないと伝える
+                - 在庫の有無を推測で答えない。在庫はスタッフが確認する
+                - このショップはポートフォリオ用のデモで、住所・電話番号などはダミー。聞かれたらそのとおりに伝えてよい
+
+                在庫のお問い合わせです。下の「在庫の確認結果」をもとに答えてください。
+
+                - 確認結果の在庫数は「システム上の在庫数」。実店舗と在庫を共有しているため、実際の在庫はスタッフが確認してご連絡する、と必ず添える
+                - 在庫があるとき：スタッフが確認してご連絡できることを伝え、「確認をご希望でしたら、承ります」と聞く
+                - 在庫が0のとき：今は在庫がないことを伝え、入荷のお知らせを受け付けられると提案する。再入荷の予定日はお答えできない
+                - 色やサイズがまだ決まっていないとき：在庫の一覧をもとに、どの色・サイズかを聞く
+                - 展開していない色・サイズのとき：展開している色・サイズを案内する
+                - 商品が見つからない・候補が複数あるとき：商品名か品番を確かめる
+                - 営業時間外なら、スタッフの確認は次の営業日になり、それまでに店舗で売れてしまう場合があることも伝える
+
+                在庫の確認結果：
+                {{#stock_result.message#}}
+
+                今の日時と営業状況：
+                {{#clock.context#}}
+          context:
+            enabled: false
+            variable_selector: []
+          memory:
+            query_prompt_template: |-
+              {{#sys.query#}}
+
+              {{#sys.files#}}
+            role_prefix:
+              assistant: ""
+              user: ""
+            window:
+              enabled: true
+              size: 10
+          vision:
+            enabled: false
+          error_strategy: default-value
+          default_value:
+            - key: text
+              type: string
+              value: ただいま混み合っています（デモのため無料枠で運用しています）。お手数ですが、少し時間をおいてからもう一度お試しください。
+        id: llm_stock
+        position:
+          x: 3280
+          "y": 760
+        positionAbsolute:
+          x: 3280
+          "y": 760
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: answer
+          title: 回答：在庫の案内
+          desc: ""
+          answer: "{{#llm_stock.text#}}"
+          variables: []
+        id: answer_stock
+        position:
+          x: 3600
+          "y": 760
+        positionAbsolute:
+          x: 3600
+          "y": 760
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: assigner
+          title: 会話変数の更新（在庫）
+          desc: ""
+          version: "2"
+          items:
+            - variable_selector: [ conversation, stage ]
+              input_type: variable
+              operation: over-write
+              value: [ stock_result, next_stage ]
+            - variable_selector: [ conversation, handoff_category ]
+              input_type: variable
+              operation: over-write
+              value: [ stock_result, handoff_category ]
+            - variable_selector: [ conversation, last_category ]
+              input_type: variable
+              operation: over-write
+              value: [ route, category ]
+            - variable_selector: [ conversation, product_id ]
+              input_type: variable
+              operation: over-write
+              value: [ stock_result, product_id ]
+            - variable_selector: [ conversation, color ]
+              input_type: variable
+              operation: over-write
+              value: [ stock_result, color ]
+            - variable_selector: [ conversation, size ]
+              input_type: variable
+              operation: over-write
+              value: [ stock_result, size ]
+            - variable_selector: [ conversation, system_stock ]
+              input_type: variable
+              operation: over-write
+              value: [ stock_result, system_stock ]
+        id: save_stock
+        position:
+          x: 3920
+          "y": 760
+        positionAbsolute:
+          x: 3920
+          "y": 760
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: assigner
+          title: 聞き取りを始める
+          desc: ""
+          version: "2"
+          items:
+            - variable_selector: [ conversation, stage ]
+              input_type: constant
+              operation: set
+              value: collecting
+            - variable_selector: [ conversation, handoff_category ]
+              input_type: variable
+              operation: over-write
+              value: [ route, handoff_category ]
+            - variable_selector: [ conversation, last_category ]
+              input_type: variable
+              operation: over-write
+              value: [ route, category ]
+        id: start_collect
+        position:
+          x: 2320
+          "y": 1015
+        positionAbsolute:
+          x: 2320
+          "y": 1015
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: parameter-extractor
+          title: 聞き取り
+          desc: ""
+          model:
+            provider: langgenius/gemini/google
+            name: gemini-3.5-flash-lite
+            mode: chat
+            completion_params:
+              thinking_level: Minimal
+          query: [ sys, query ]
+          reasoning_mode: prompt
+          parameters:
+            - name: new_customer_name
+              type: string
+              description: お客様の名前（名前の部分だけ）
+              required: false
+            - name: new_order_number
+              type: string
+              description: 注文番号（例：A-0001）
+              required: false
+            - name: new_details
+              type: string
+              description: 問い合わせの内容を1〜2文に要約したもの
+              required: false
+            - name: new_contact_method
+              type: string
+              description: 希望する連絡方法（メールか電話）
+              required: false
+            - name: new_contact_value
+              type: string
+              description: メールアドレスか電話番号
+              required: false
+            - name: new_preferred_time
+              type: string
+              description: 電話がつながりやすい時間帯
+              required: false
+            - name: wants_stop
+              type: select
+              options: [ はい, いいえ ]
+              description: 問い合わせ自体をやめたいと言っているか
+              required: false
+          instruction: |-
+            お客様の今回のメッセージから、問い合わせの受付に必要な項目を取り出してください。
+
+            - メッセージに書かれていない項目は空にする。推測で埋めない
+            - 名前は「山田花子です」なら「山田花子」のように、名前の部分だけにする
+            - 内容は、問い合わせの中身を1〜2文に要約する（例：「Mサイズを注文したがLサイズが届いた」）。名前や連絡先だけのメッセージなら空にする
+            - 連絡方法は「メール」か「電話」のどちらか
+            - お客様が「やっぱりやめます」「取り消してください」のように、問い合わせ自体をやめたいと言っているときだけ、やめたいかどうかを「はい」にする
+          vision:
+            enabled: false
+        id: extract
+        position:
+          x: 2640
+          "y": 1270
+        positionAbsolute:
+          x: 2640
+          "y": 1270
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: code
+          title: 聞き取った内容をまとめる
+          desc: ""
+          code_language: javascript
+          code: |
+            // Difyのコードノード「聞き取った内容をまとめる」（JavaScript）
+            // 会話変数にある「これまでに聞き取った内容」と、パラメーター抽出で今回のメッセージから取り出した内容を合わせ、
+            // 足りない項目と、問い合わせ登録APIに送れるかどうかを決める。
+            // 入力のnew_〜がパラメーター抽出の結果、conversation_idがDifyの会話ID、それ以外が会話変数。
+
+            const LABELS = {
+              order_change: "注文の変更・キャンセル",
+              delivery_trouble: "配送トラブル",
+              wrong_or_defective: "誤配送・不良",
+              return_exchange: "返品・交換",
+              stock: "在庫確認",
+              restock: "入荷・予約",
+              account: "アカウント・システム",
+              complaint: "要望・クレーム",
+            };
+
+            // 注文番号が必要な分類
+            const NEEDS_ORDER_NUMBER = ["order_change", "delivery_trouble", "wrong_or_defective", "return_exchange"];
+
+            // APIと同じ形のチェック（メールはzodの既定の正規表現と同じ）
+            const EMAIL = /^(?!\.)(?!.*\.\.)([a-z0-9_'+\-.]*)[a-z0-9_+-]@([a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$/i;
+
+            function text(value) {
+              return value === undefined || value === null ? "" : String(value).normalize("NFKC").trim();
+            }
+
+            function normalizeMethod(value) {
+              const s = text(value).toLowerCase();
+              if (/メール|mail/.test(s)) return "email";
+              if (/電話|でんわ|phone|tel/.test(s)) return "phone";
+              return "";
+            }
+
+            function isPhone(value) {
+              const digits = value.replace(/\D/g, "");
+              return /^[0-9+\-() ]+$/.test(value) && digits.length >= 10 && digits.length <= 15;
+            }
+
+            function isTrue(value) {
+              return value === true || /^(true|yes|はい)$/i.test(text(value));
+            }
+
+            // Difyのコードノードは、宣言した出力がすべてそろっていないとエラーになるので、どの場合も同じ項目を返す
+            function main(inputs) {
+              const category = text(inputs.category);
+
+              // 新しく取り出せた値があれば上書きする（言い直しを優先するため）。内容だけは前の内容に足す
+              const pick = (key) => text(inputs["new_" + key]) || text(inputs[key]);
+              const name = pick("customer_name").slice(0, 100);
+              const orderNumber = pick("order_number").toUpperCase().slice(0, 50);
+              const preferredTime = pick("preferred_time").slice(0, 100);
+              const oldDetails = text(inputs.details);
+              const newDetails = text(inputs.new_details);
+              const details = (
+                oldDetails && newDetails && oldDetails.indexOf(newDetails) === -1
+                  ? oldDetails + "。" + newDetails
+                  : oldDetails || newDetails
+              ).slice(0, 900);
+
+              // 連絡方法は、言い方と連絡先の中身から決める（「hanako@example.com」ならメール）
+              let contactValue = pick("contact_value").slice(0, 200);
+              let method = normalizeMethod(inputs.new_contact_method) || normalizeMethod(inputs.contact_method);
+              if (contactValue.indexOf("@") !== -1) method = "email";
+              else if (!method && isPhone(contactValue)) method = "phone";
+
+              const problems = [];
+              if (contactValue && method === "email" && !EMAIL.test(contactValue)) {
+                problems.push("メールアドレスの形が正しくないようです");
+                contactValue = "";
+              }
+              if (contactValue && method === "phone" && !isPhone(contactValue)) {
+                problems.push("電話番号の形が正しくないようです");
+                contactValue = "";
+              }
+
+              const missing = [];
+              if (!name) missing.push("お名前");
+              if (NEEDS_ORDER_NUMBER.indexOf(category) !== -1 && !orderNumber) missing.push("注文番号");
+              if (!details) missing.push("お問い合わせの内容");
+              if (!method) missing.push(contactValue ? "ご連絡方法（メールか電話）" : "ご連絡方法（メールか電話）とご連絡先");
+              else if (!contactValue) missing.push(method === "email" ? "メールアドレス" : "電話番号");
+              if (method === "phone" && !preferredTime) missing.push("お電話がつながりやすい時間帯");
+
+              // 商品は在庫確認・入荷のときだけ使う（前の話題で調べた商品が、別の問い合わせに入らないようにするため）
+              const withProduct = category === "stock" || category === "restock";
+              const productId = withProduct ? text(inputs.product_id) : "";
+              const color = withProduct ? text(inputs.color) : "";
+              const size = withProduct ? text(inputs.size) : "";
+              const product = productId ? "（商品：" + [productId, color, size].filter(Boolean).join("・") + "）" : "";
+
+              let status = missing.length === 0 ? "complete" : "incomplete";
+              if (isTrue(inputs.wants_stop)) status = "stopped";
+
+              // 問い合わせ登録APIに送るJSON。HTTPリクエストのJSONに値を直接埋め込むと、"などの文字で壊れるため、ここで作る
+              const requestBody = JSON.stringify({
+                category: category,
+                summary: details + product,
+                customer_name: name,
+                contact_method: method,
+                contact_value: contactValue,
+                conversation_id: text(inputs.conversation_id),
+                order_number: orderNumber,
+                preferred_time: method === "phone" ? preferredTime : "",
+                product_id: productId,
+                color: color,
+                size: size,
+                system_stock: withProduct ? text(inputs.system_stock) : "",
+              });
+
+              return {
+                status: status,
+                missing_text: missing.join("、"),
+                problem_text: problems.join("。"),
+                customer_name: name,
+                order_number: orderNumber,
+                details: details,
+                contact_method: method,
+                contact_label: method === "email" ? "メール" : method === "phone" ? "お電話" : "",
+                contact_value: contactValue,
+                preferred_time: method === "phone" ? preferredTime : "",
+                summary: details + product,
+                category_label: LABELS[category] || "",
+                request_body: requestBody,
+              };
+            }
+          variables:
+            - variable: category
+              value_selector: [ conversation, handoff_category ]
+              value_type: string
+            - variable: conversation_id
+              value_selector: [ sys, conversation_id ]
+              value_type: string
+            - variable: customer_name
+              value_selector: [ conversation, customer_name ]
+              value_type: string
+            - variable: order_number
+              value_selector: [ conversation, order_number ]
+              value_type: string
+            - variable: details
+              value_selector: [ conversation, details ]
+              value_type: string
+            - variable: contact_method
+              value_selector: [ conversation, contact_method ]
+              value_type: string
+            - variable: contact_value
+              value_selector: [ conversation, contact_value ]
+              value_type: string
+            - variable: preferred_time
+              value_selector: [ conversation, preferred_time ]
+              value_type: string
+            - variable: product_id
+              value_selector: [ conversation, product_id ]
+              value_type: string
+            - variable: color
+              value_selector: [ conversation, color ]
+              value_type: string
+            - variable: size
+              value_selector: [ conversation, size ]
+              value_type: string
+            - variable: system_stock
+              value_selector: [ conversation, system_stock ]
+              value_type: string
+            - variable: new_customer_name
+              value_selector: [ extract, new_customer_name ]
+              value_type: string
+            - variable: new_order_number
+              value_selector: [ extract, new_order_number ]
+              value_type: string
+            - variable: new_details
+              value_selector: [ extract, new_details ]
+              value_type: string
+            - variable: new_contact_method
+              value_selector: [ extract, new_contact_method ]
+              value_type: string
+            - variable: new_contact_value
+              value_selector: [ extract, new_contact_value ]
+              value_type: string
+            - variable: new_preferred_time
+              value_selector: [ extract, new_preferred_time ]
+              value_type: string
+            - variable: wants_stop
+              value_selector: [ extract, wants_stop ]
+              value_type: string
+          outputs:
+            status:
+              type: string
+              children: null
+            missing_text:
+              type: string
+              children: null
+            problem_text:
+              type: string
+              children: null
+            customer_name:
+              type: string
+              children: null
+            order_number:
+              type: string
+              children: null
+            details:
+              type: string
+              children: null
+            contact_method:
+              type: string
+              children: null
+            contact_label:
+              type: string
+              children: null
+            contact_value:
+              type: string
+              children: null
+            preferred_time:
+              type: string
+              children: null
+            summary:
+              type: string
+              children: null
+            category_label:
+              type: string
+              children: null
+            request_body:
+              type: string
+              children: null
+        id: collect
+        position:
+          x: 2960
+          "y": 1270
+        positionAbsolute:
+          x: 2960
+          "y": 1270
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: if-else
+          title: 聞き取りの状況
+          desc: ""
+          cases:
+            - case_id: stopped
+              id: stopped
+              logical_operator: and
+              conditions:
+                - id: 2a94715e-22f5-4926-ac45-cdd9f291babf
+                  varType: string
+                  variable_selector: [ collect, status ]
+                  comparison_operator: is
+                  value: stopped
+            - case_id: complete
+              id: complete
+              logical_operator: and
+              conditions:
+                - id: 46f761b6-a0f1-43c6-a5dc-c1db6d013a63
+                  varType: string
+                  variable_selector: [ collect, status ]
+                  comparison_operator: is
+                  value: complete
+        id: collect_status
+        position:
+          x: 3280
+          "y": 1270
+        positionAbsolute:
+          x: 3280
+          "y": 1270
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: assigner
+          title: 聞き取りを取りやめる
+          desc: ""
+          version: "2"
+          items:
+            - variable_selector: [ conversation, stage ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, handoff_category ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, customer_name ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, order_number ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, details ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, contact_method ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, contact_value ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, preferred_time ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, product_id ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, color ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, size ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, system_stock ]
+              input_type: variable
+              operation: clear
+              value: []
+        id: reset_stop
+        position:
+          x: 3600
+          "y": 1015
+        positionAbsolute:
+          x: 3600
+          "y": 1015
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: answer
+          title: 回答：取りやめ
+          desc: ""
+          answer: 承知いたしました。お問い合わせの受付を取りやめました。ほかにもご不明な点がございましたら、お気軽にお問い合わせください。
+          variables: []
+        id: answer_cancel
+        position:
+          x: 3920
+          "y": 1015
+        positionAbsolute:
+          x: 3920
+          "y": 1015
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: assigner
+          title: 聞き取った内容を保存
+          desc: ""
+          version: "2"
+          items:
+            - variable_selector: [ conversation, stage ]
+              input_type: constant
+              operation: set
+              value: collecting
+            - variable_selector: [ conversation, customer_name ]
+              input_type: variable
+              operation: over-write
+              value: [ collect, customer_name ]
+            - variable_selector: [ conversation, order_number ]
+              input_type: variable
+              operation: over-write
+              value: [ collect, order_number ]
+            - variable_selector: [ conversation, details ]
+              input_type: variable
+              operation: over-write
+              value: [ collect, details ]
+            - variable_selector: [ conversation, contact_method ]
+              input_type: variable
+              operation: over-write
+              value: [ collect, contact_method ]
+            - variable_selector: [ conversation, contact_value ]
+              input_type: variable
+              operation: over-write
+              value: [ collect, contact_value ]
+            - variable_selector: [ conversation, preferred_time ]
+              input_type: variable
+              operation: over-write
+              value: [ collect, preferred_time ]
+        id: save_collect
+        position:
+          x: 3600
+          "y": 1270
+        positionAbsolute:
+          x: 3600
+          "y": 1270
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: knowledge-retrieval
+          title: 知識検索：ルール（聞き取り）
+          desc: ""
+          dataset_ids: [ c8f47fad-9a3d-4184-a0eb-88534a499281 ]
+          query_variable_selector: [ collect, category_label ]
+          query_attachment_selector: []
+          retrieval_mode: multiple
+          multiple_retrieval_config:
+            top_k: 4
+            score_threshold: null
+            reranking_enable: false
+            reranking_mode: weighted_score
+            weights:
+              weight_type: customized
+              vector_setting:
+                vector_weight: 0.7
+                embedding_provider_name: langgenius/gemini/google
+                embedding_model_name: gemini-embedding-001
+              keyword_setting:
+                keyword_weight: 0.3
+          metadata_filtering_mode: disabled
+        id: kr_ask
+        position:
+          x: 3920
+          "y": 1270
+        positionAbsolute:
+          x: 3920
+          "y": 1270
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: llm
+          title: LLM：足りない項目を聞く
+          desc: ""
+          model:
+            provider: langgenius/gemini/google
+            name: gemini-3.5-flash
+            mode: chat
+            completion_params:
+              thinking_level: Low
+          prompt_template:
+            - id: e0e1358a-1d37-4efe-a922-83278dc7b538
+              role: system
+              text: |-
+                あなたは、セレクトショップ「SAMPLE SELECT SHOP」のオンラインストアで、お客様のお問い合わせに答えるスタッフです。
+
+                話し方：
+                - セレクトショップの店員らしい、丁寧でやわらかい接客の言葉づかいにする。「〜でございます」のような硬すぎる敬語は使わない
+                - 答えは短めにまとめる。項目が多いときは箇条書きにする
+                - 価格は「7,700円（税込）」のように書く
+                - 絵文字は使わない
+
+                守ること：
+                - 答えるのは、このプロンプトの「資料」「今の日時と営業状況」などに書かれていることだけ。書かれていないことは推測で答えず、わからないと伝える
+                - 在庫の有無を推測で答えない。在庫はスタッフが確認する
+                - このショップはポートフォリオ用のデモで、住所・電話番号などはダミー。聞かれたらそのとおりに伝えてよい
+
+                スタッフにおつなぎするため、お客様から必要な情報を聞き取っています。
+
+                - 分類：{{#collect.category_label#}}
+                - まだ足りない項目：{{#collect.missing_text#}}
+                - 入力の問題：{{#collect.problem_text#}}
+
+                次のように返事を書いてください。
+
+                - 会話の中でまだお詫びをしていなければ、分類が「誤配送・不良」「要望・クレーム」「配送トラブル」のときは、最初にお詫びを伝える
+                - 聞き取りを始めたばかりなら、資料をもとに大事な条件を1〜2文で案内する（例：キャンセルは発送準備に入る前まで）
+                - 入力の問題があれば、やわらかく伝えてもう一度聞く
+                - まだ足りない項目だけを、まとめて1回で聞く。すでに答えてもらった項目は聞かない
+                - 連絡方法を聞くときは、「メールとお電話のどちらがよろしいですか」と選んでもらう
+                - 初めて名前や連絡先を聞くときだけ、「デモのため、お名前や連絡先はダミー（例：山田花子、注文番号A-0001）でご入力ください」と添える
+                - 営業時間外なら、スタッフの対応は次の営業日になることを伝える。キャンセル・変更なら、確認までに発送準備に入ると承れない場合があることも伝える
+
+                今の日時と営業状況：
+                {{#clock.context#}}
+
+                資料：
+                {{#context#}}
+          context:
+            enabled: true
+            variable_selector: [ kr_ask, result ]
+          memory:
+            query_prompt_template: |-
+              {{#sys.query#}}
+
+              {{#sys.files#}}
+            role_prefix:
+              assistant: ""
+              user: ""
+            window:
+              enabled: true
+              size: 10
+          vision:
+            enabled: false
+          error_strategy: default-value
+          default_value:
+            - key: text
+              type: string
+              value: ただいま混み合っています（デモのため無料枠で運用しています）。お手数ですが、少し時間をおいてからもう一度お試しください。
+        id: llm_ask
+        position:
+          x: 4240
+          "y": 1270
+        positionAbsolute:
+          x: 4240
+          "y": 1270
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: answer
+          title: 回答：足りない項目を聞く
+          desc: ""
+          answer: "{{#llm_ask.text#}}"
+          variables: []
+        id: answer_ask
+        position:
+          x: 4560
+          "y": 1270
+        positionAbsolute:
+          x: 4560
+          "y": 1270
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: http-request
+          title: HTTP：問い合わせ登録API
+          desc: ""
+          method: post
+          url: "{{#env.API_BASE_URL#}}/api/inquiries"
+          authorization:
+            type: api-key
+            config:
+              type: bearer
+              api_key: "{{#env.API_SECRET#}}"
+              header: ""
+          headers: ""
+          params: ""
+          body:
+            type: json
+            data:
+              - id: ae4fe54d-8aac-4047-a2f2-85f585e7edd6
+                key: ""
+                type: text
+                value: "{{#collect.request_body#}}"
+          ssl_verify: true
+          timeout:
+            max_connect_timeout: 0
+            max_read_timeout: 0
+            max_write_timeout: 0
+          variables: []
+          retry_config:
+            retry_enabled: false
+            max_retries: 2
+            retry_interval: 500
+          error_strategy: default-value
+          default_value:
+            - key: body
+              type: string
+              value: ""
+            - key: status_code
+              type: number
+              value: 0
+            - key: headers
+              type: object
+              value: "{}"
+        id: register_api
+        position:
+          x: 3600
+          "y": 1525
+        positionAbsolute:
+          x: 3600
+          "y": 1525
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: code
+          title: 登録の結果を整理
+          desc: ""
+          code_language: javascript
+          code: |
+            // Difyのコードノード「登録の結果を整理」（JavaScript）
+            // 問い合わせ登録APIの結果（JSONの文字列）を項目に分け、受付内容のまとめに使えるようにする。
+            // 回答ノードでは条件で文を出し分けられないので、営業時間外の注意書き（note）もここで文章にする。
+
+            // next_open_label：「日時と営業日」の出力（窓口が次に開く日）
+            function main({ body, status_code, next_open_label }) {
+              let data = {};
+              try {
+                data = JSON.parse(body || "{}");
+              } catch {
+                data = {};
+              }
+
+              const ok = Number(status_code) === 201 && Boolean(data.inquiry_id);
+              const afterHours = ok && Boolean(data.after_hours);
+
+              let note = "";
+              if (afterHours) {
+                note = "ただいま営業時間外のため、スタッフの確認は" + next_open_label + "の10時以降になります。";
+                if (data.category === "order_change") {
+                  note += "確認までに発送準備に入った場合は、キャンセル・変更を承れないことがあります。";
+                } else if (data.category === "stock") {
+                  note += "確認までの間に、店舗で売れてしまう場合があります。";
+                }
+              }
+
+              return {
+                ok: ok ? "yes" : "no",
+                inquiry_id: ok ? data.inquiry_id : "",
+                category_label: ok ? data.category_label : "",
+                due_label: ok ? data.due_label : "",
+                after_hours: afterHours ? "yes" : "no",
+                note: note,
+              };
+            }
+          variables:
+            - variable: body
+              value_selector: [ register_api, body ]
+              value_type: string
+            - variable: status_code
+              value_selector: [ register_api, status_code ]
+              value_type: number
+            - variable: next_open_label
+              value_selector: [ clock, next_open_label ]
+              value_type: string
+          outputs:
+            ok:
+              type: string
+              children: null
+            inquiry_id:
+              type: string
+              children: null
+            category_label:
+              type: string
+              children: null
+            due_label:
+              type: string
+              children: null
+            after_hours:
+              type: string
+              children: null
+            note:
+              type: string
+              children: null
+        id: register_result
+        position:
+          x: 3920
+          "y": 1525
+        positionAbsolute:
+          x: 3920
+          "y": 1525
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: if-else
+          title: 登録できたか
+          desc: ""
+          cases:
+            - case_id: "yes"
+              id: "yes"
+              logical_operator: and
+              conditions:
+                - id: 5cf48d0b-f596-4af5-abb7-eb55f8b3f85d
+                  varType: string
+                  variable_selector: [ register_result, ok ]
+                  comparison_operator: is
+                  value: "yes"
+        id: register_ok
+        position:
+          x: 4240
+          "y": 1525
+        positionAbsolute:
+          x: 4240
+          "y": 1525
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: assigner
+          title: 登録したので会話変数を戻す
+          desc: ""
+          version: "2"
+          items:
+            - variable_selector: [ conversation, stage ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, handoff_category ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, customer_name ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, order_number ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, details ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, contact_method ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, contact_value ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, preferred_time ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, product_id ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, color ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, size ]
+              input_type: variable
+              operation: clear
+              value: []
+            - variable_selector: [ conversation, system_stock ]
+              input_type: variable
+              operation: clear
+              value: []
+        id: reset_done
+        position:
+          x: 4560
+          "y": 1525
+        positionAbsolute:
+          x: 4560
+          "y": 1525
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: answer
+          title: 回答：受付内容のまとめ
+          desc: ""
+          answer: |-
+            お問い合わせを受け付けました。
+
+            - 受付番号：{{#register_result.inquiry_id#}}
+            - 分類：{{#register_result.category_label#}}
+            - 内容：{{#collect.summary#}}
+            - ご連絡の方法：{{#collect.contact_label#}}
+            - ご連絡の目安：{{#register_result.due_label#}}
+
+            {{#register_result.note#}}
+            担当スタッフよりご連絡いたしますので、もうしばらくお待ちください。
+          variables: []
+        id: answer_summary
+        position:
+          x: 4880
+          "y": 1525
+        positionAbsolute:
+          x: 4880
+          "y": 1525
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: http-request
+          title: HTTP：会話ログ（引き継ぎ）
+          desc: ""
+          method: post
+          url: "{{#env.API_BASE_URL#}}/api/conversation-logs"
+          authorization:
+            type: api-key
+            config:
+              type: bearer
+              api_key: "{{#env.API_SECRET#}}"
+              header: ""
+          headers: ""
+          params: ""
+          body:
+            type: json
+            data:
+              - id: 5273473e-1a46-497a-a438-5a2e4146c591
+                key: ""
+                type: text
+                value: |-
+                  {
+                    "conversation_id": "{{#sys.conversation_id#}}",
+                    "category": "{{#conversation.last_category#}}",
+                    "result": "handed_off"
+                  }
+          ssl_verify: true
+          timeout:
+            max_connect_timeout: 0
+            max_read_timeout: 0
+            max_write_timeout: 0
+          variables: []
+          retry_config:
+            retry_enabled: false
+            max_retries: 2
+            retry_interval: 500
+          error_strategy: default-value
+          default_value:
+            - key: body
+              type: string
+              value: ""
+            - key: status_code
+              type: number
+              value: 0
+            - key: headers
+              type: object
+              value: "{}"
+        id: log_handoff
+        position:
+          x: 5200
+          "y": 1525
+        positionAbsolute:
+          x: 5200
+          "y": 1525
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: assigner
+          title: 聞き取った内容を保存（登録の失敗）
+          desc: ""
+          version: "2"
+          items:
+            - variable_selector: [ conversation, stage ]
+              input_type: constant
+              operation: set
+              value: collecting
+            - variable_selector: [ conversation, customer_name ]
+              input_type: variable
+              operation: over-write
+              value: [ collect, customer_name ]
+            - variable_selector: [ conversation, order_number ]
+              input_type: variable
+              operation: over-write
+              value: [ collect, order_number ]
+            - variable_selector: [ conversation, details ]
+              input_type: variable
+              operation: over-write
+              value: [ collect, details ]
+            - variable_selector: [ conversation, contact_method ]
+              input_type: variable
+              operation: over-write
+              value: [ collect, contact_method ]
+            - variable_selector: [ conversation, contact_value ]
+              input_type: variable
+              operation: over-write
+              value: [ collect, contact_value ]
+            - variable_selector: [ conversation, preferred_time ]
+              input_type: variable
+              operation: over-write
+              value: [ collect, preferred_time ]
+        id: save_retry
+        position:
+          x: 4560
+          "y": 1780
+        positionAbsolute:
+          x: 4560
+          "y": 1780
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: answer
+          title: 回答：登録の失敗
+          desc: ""
+          answer: 申し訳ございません。システムの不具合で、お問い合わせを受け付けられませんでした。お伺いした内容は保持していますので、少し時間をおいてから「お願いします」と送ってください。
+          variables: []
+        id: answer_register_error
+        position:
+          x: 4880
+          "y": 1780
+        positionAbsolute:
+          x: 4880
+          "y": 1780
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: http-request
+          title: HTTP：会話ログ
+          desc: ""
+          method: post
+          url: "{{#env.API_BASE_URL#}}/api/conversation-logs"
+          authorization:
+            type: api-key
+            config:
+              type: bearer
+              api_key: "{{#env.API_SECRET#}}"
+              header: ""
+          headers: ""
+          params: ""
+          body:
+            type: json
+            data:
+              - id: 20933dcd-0732-4985-a82b-df1f93294fa0
+                key: ""
+                type: text
+                value: |-
+                  {
+                    "conversation_id": "{{#sys.conversation_id#}}",
+                    "category": "{{#conversation.last_category#}}",
+                    "result": "resolved"
+                  }
+          ssl_verify: true
+          timeout:
+            max_connect_timeout: 0
+            max_read_timeout: 0
+            max_write_timeout: 0
+          variables: []
+          retry_config:
+            retry_enabled: false
+            max_retries: 2
+            retry_interval: 500
+          error_strategy: default-value
+          default_value:
+            - key: body
+              type: string
+              value: ""
+            - key: status_code
+              type: number
+              value: 0
+            - key: headers
+              type: object
+              value: "{}"
+        id: log
+        position:
+          x: 5200
+          "y": 760
+        positionAbsolute:
+          x: 5200
+          "y": 760
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+    viewport:
+      x: 0
+      "y": 0
+      zoom: 0.5
+  rag_pipeline_variables: []

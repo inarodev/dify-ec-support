@@ -2,3 +2,4 @@
 cloudflare-env.d.ts linguist-generated=true
 knowledge/products.md linguist-generated=true
 db/seed/products.sql linguist-generated=true
+dify/inquiry-bot.yml linguist-generated=true

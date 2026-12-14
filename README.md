@@ -43,6 +43,10 @@ flowchart LR
 
 | パス | 内容 |
 | --- | --- |
+| `dify/inquiry-bot.yml` | Difyのチャットフロー（DSL）。Difyに読み込む（`npm run build:dify`で生成） |
+| `dify/prompts/` | チャットフローの各ノードのプロンプト |
+| `dify/code/` | チャットフローのコードノード（JavaScript）とテスト |
+| `dify/dsl.ts` | プロンプトとコードノードから、DSLを組み立てる |
 | `src/app/api/` | Difyから呼ぶAPI（在庫確認・問い合わせ登録・会話ログ登録） |
 | `src/lib/` | 営業日の計算、商品の探し方、分類などの共通の処理 |
 | `data/products.json` | 商品データの元（4ブランド・20点）。価格・サイズ表・在庫数などをここで管理する |
@@ -55,6 +59,8 @@ flowchart LR
 | `wrangler.jsonc` | Cloudflare Workersの設定 |
 | `docs/specification.md` | 仕様書 |
 | `docs/api.md` | APIの仕様 |
+| `docs/chatflow-design.md` | チャットフローの設計 |
+| `docs/dify-setup.md` | Difyの画面での設定手順（ナレッジの作成、DSLの読み込み） |
 | `docs/test-questions.md` | ボットの動作確認に使う質問と、期待する答え |
 
 ## 開発
@@ -71,11 +77,12 @@ npm run dev                      # http://localhost:3000
 
 | コマンド | 内容 |
 | --- | --- |
-| `npm test` | 営業日の計算と商品の探し方のテスト |
+| `npm test` | 営業日の計算・商品の探し方・コードノード・DSLのテスト |
 | `npm run typecheck`・`npm run lint` | 型チェックとESLint |
 | `npm run preview` | Cloudflare Workersと同じ環境でローカル実行する |
 | `npm run deploy` | Cloudflare Workersにデプロイする |
 | `npm run generate:products` | `data/products.json`からナレッジとシードSQLを作り直す |
+| `npm run build:dify` | プロンプトとコードノードから、DifyのDSL（`dify/inquiry-bot.yml`）を作り直す |
 | `npm run smoke` | デプロイしたAPIの動作確認（`BASE_URL`と`API_SECRET`を指定） |
 
 ## ダミーデータについて
