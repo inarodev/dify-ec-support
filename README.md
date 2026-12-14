@@ -1,0 +1,67 @@
+# SAMPLE SELECT SHOPの問い合わせボット
+
+架空のアパレルセレクトショップ「SAMPLE SELECT SHOP」の問い合わせ対応を、Difyのチャットボットで自動化するポートフォリオ用のデモです。
+
+> 制作中です。デモページと管理画面は、公開したらここにリンクします。
+
+## できること（予定）
+
+- Difyのチャットボットが24時間問い合わせを受け付け、送料や返品のルール、商品のサイズ感などにその場で答える
+- キャンセルや誤配送など人の対応が必要な問い合わせは、分類と聞き取りをしてから管理画面とSlackに引き継ぐ
+- スタッフは管理画面で対応し、ボットだけで解決できた割合などをダッシュボードのグラフで見る
+
+## 作った背景
+
+EC担当だったころ、メールや電話の問い合わせ対応に時間を取られ、ほかの業務が圧迫されていました。一次対応をAIに任せれば、人はほかの業務に時間を使えると考えて作っています。
+
+## 構成
+
+```mermaid
+flowchart LR
+  customer["お客さん<br/>24時間問い合わせ"] --> demo["デモページ<br/>Next.js・noindex<br/>チャットを埋め込み"]
+  demo -- 埋め込み --> dify["Difyチャットフロー<br/>分類・RAG・聞き取り<br/>Gemini Flash／Lite"]
+  dify -- HTTPリクエスト --> api["Next.js API<br/>Cloudflare Workers<br/>在庫・問い合わせ・会話ログ"]
+  api -- 通知 --> slack["Slack<br/>デモ用ワークスペース"]
+  api -- 保存 --> d1[("Cloudflare D1<br/>問い合わせ・会話ログ<br/>商品・在庫")]
+  slack -- 通知を確認 --> staff["スタッフ<br/>営業時間内に対応"]
+  staff --> admin["管理画面<br/>一覧・ステータス・グラフ"]
+  admin -- 読み書き --> d1
+```
+
+| 要素 | 使うもの |
+| --- | --- |
+| ボット | Dify（チャットフロー） |
+| LLM | Gemini 3.5 Flash、Gemini 3.5 Flash-Lite |
+| 画面・API | Next.js（App Router、TypeScript） |
+| デプロイ | Cloudflare Workers |
+| DB | Cloudflare D1 |
+| 通知 | Slack |
+
+詳しくは[仕様書](docs/specification.md)を見てください。
+
+## ファイル構成
+
+| パス | 内容 |
+| --- | --- |
+| `data/products.json` | 商品データの元（4ブランド・20点）。価格・サイズ表・在庫数などをここで管理する |
+| `data/holidays.json` | EC窓口と発送の休業日（祝日・年末年始） |
+| `knowledge/rules.md` | ショップのルール。Difyのナレッジに登録する |
+| `knowledge/products.md` | 商品データ。Difyのナレッジに登録する（`data/products.json`から生成） |
+| `db/seed/products.sql` | D1に入れる商品と在庫（`data/products.json`から生成） |
+| `scripts/generate-products.ts` | 上の2つを生成するスクリプト |
+| `docs/specification.md` | 仕様書 |
+| `docs/test-questions.md` | ボットの動作確認に使う質問と、期待する答え |
+
+商品データを変えたら、次のコマンドでナレッジとSQLを作り直します（Node.js 24以上）。
+
+```sh
+node scripts/generate-products.ts
+```
+
+## ダミーデータについて
+
+ショップ名・ブランド名・商品・住所・電話番号・メールアドレスは、すべて架空のダミーです。実在の地名や連絡先は使っていません（住所は「東京都XXX」、メールは例示用のドメイン`example.com`）。
+
+---
+
+制作：inaro.dev
