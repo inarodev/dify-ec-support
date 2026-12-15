@@ -4,6 +4,6 @@ NEXTJS_ENV=development
 # DifyからAPIを呼ぶときの共有シークレット。ローカルでは適当な文字列でよい
 API_SECRET=local-dev-secret
 
-# Slack通知（手順7で使う）
+# Slack通知（使うときだけ。手順はdocs/slack-setup.md）
 SLACK_NOTIFY=off
 SLACK_WEBHOOK_URL=

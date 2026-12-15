@@ -1,6 +1,6 @@
 // 問い合わせ登録API（Difyから呼ぶ）
 // POST /api/inquiries
-// 人に引き継ぐ問い合わせをD1に保存し、受付番号と返答期限を返す。Slackにも通知する（手順7）。
+// 人に引き継ぐ問い合わせをD1に保存し、受付番号と返答期限を返す。Slack通知をオンにしていれば、Slackにも通知する。
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { z } from "zod";
 import { authorize, errorResponse, issuesOf, optionalText, readJson } from "@/lib/api";
@@ -86,7 +86,15 @@ export async function POST(request: Request) {
 
   // waitUntilで、レスポンスを返したあとも通知を最後まで送る（Difyを待たせないため）
   ctx.waitUntil(
-    notifyNewInquiry(env, { id, category: body.category, priority, summary: body.summary, dueLabel: due.label }),
+    notifyNewInquiry(env, {
+      id,
+      category: body.category,
+      priority,
+      summary: body.summary,
+      dueLabel: due.label,
+      // 管理画面の詳細ページ。届いたリクエストと同じドメインにする（本番でも手元でも正しいURLになる）
+      adminUrl: new URL(`/admin/inquiries/${id}`, request.url).toString(),
+    }),
   );
 
   const contact = body.contact_method === "email" ? "メールで" : "お電話で";

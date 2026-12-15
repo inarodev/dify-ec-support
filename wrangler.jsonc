@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // OpenNextがビルドしたWorker。Cronを足す手順7で、自前のエントリーファイルに差し替える
-  "main": ".open-next/worker.js",
+  // OpenNextが作るWorkerに、Cron Triggersの処理を足した入口（worker.ts）
+  "main": "worker.ts",
   "name": "dify-ec-support",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -26,7 +26,12 @@
   ],
   // 公開してよい設定値。シークレット（API_SECRET、SLACK_WEBHOOK_URL）はここに書かず、wrangler secret putで登録する
   "vars": {
+    // Slack通知のオン・オフ。デモでは使わないのでoff。使うときはWebhook URLをシークレットに登録してonにする（docs/slack-setup.md）
     "SLACK_NOTIFY": "off"
+  },
+  // 毎日、日本時間の5時（UTCの20時）にデモのデータを初期状態に戻す。Cronの時刻はUTCで書く
+  "triggers": {
+    "crons": ["0 20 * * *"]
   },
   "observability": {
     "enabled": true
