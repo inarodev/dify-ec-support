@@ -32,23 +32,26 @@ function main({ body, status_code }) {
   const requested = data.requested || {};
   const offered = data.color_offered !== false && data.size_offered !== false;
   const items = Array.isArray(data.items) ? data.items : [];
-  const decided = offered && requested.color && requested.size && items.length === 1;
-  const quantity = decided ? Number(items[0].quantity) : null;
+  // 1つに絞れたら決まり（サイズがFREEだけの小物は、色を聞いただけで決まる）
+  const decided = offered && items.length === 1;
+  const item = decided ? items[0] : null;
+  const quantity = item ? Number(item.quantity) : null;
 
   let handoff = "";
   if (offered) handoff = quantity === 0 ? "restock" : "stock";
 
-  // 在庫の一覧（色・サイズが決まっていないとき、LLMが案内に使う）
+  // 在庫の一覧（LLMが案内に使う）。APIの文に在庫数が入るのは、色とサイズを両方指定したときだけなので、それ以外は一覧を添える
   const list = items.map((i) => i.color + "・" + i.size + "：" + i.quantity + "点").join("\n");
+  const stated = requested.color && requested.size && items.length === 1;
 
   return {
     status: "found",
-    message: (data.message || "") + (list && !decided ? "\n" + list : "") + (data.note ? "\n" + data.note : ""),
+    message: (data.message || "") + (list && !stated ? "\n" + list : "") + (data.note ? "\n" + data.note : ""),
     handoff_category: handoff,
     next_stage: handoff ? "offered" : "",
     product_id: data.product ? data.product.id : "",
-    color: offered && requested.color ? requested.color : "",
-    size: offered && requested.size ? requested.size : "",
+    color: item ? item.color : offered && requested.color ? requested.color : "",
+    size: item ? item.size : offered && requested.size ? requested.size : "",
     system_stock: quantity === null ? "" : String(quantity),
   };
 }

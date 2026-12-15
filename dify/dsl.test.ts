@@ -165,13 +165,25 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
     }
   });
 
-  it("新しい話題に移るときは、前の内容と注文番号を消し、名前と連絡先は残す", () => {
+  it("新しい話題に移るときは、前の注文番号を消し、名前と連絡先は残す", () => {
     for (const id of ["save_route", "save_stock", "start_collect"]) {
       const items = byId.get(id)!.data.items as { variable_selector: string[]; operation: string }[];
       const cleared = items.filter((i) => i.operation === "clear").map((i) => i.variable_selector[1]);
-      assert.ok(cleared.includes("details") && cleared.includes("order_number"), id);
+      assert.ok(cleared.includes("order_number"), id);
       assert.ok(!cleared.includes("customer_name") && !cleared.includes("contact_value"), id);
     }
+  });
+
+  it("提案のあとの聞き取りで内容を聞き直さないよう、回答のあとは今回の質問を内容にする", () => {
+    for (const id of ["save_route", "save_stock"]) {
+      const items = byId.get(id)!.data.items as { variable_selector: string[]; operation: string; value: unknown }[];
+      const details = items.find((i) => i.variable_selector[1] === "details");
+      assert.equal(details?.operation, "over-write", id);
+      assert.deepEqual(details?.value, ["sys", "query"], id);
+    }
+    // すぐ聞き取るときは、抽出のLLMが今回のメッセージから内容を取り出すので消しておく
+    const start = byId.get("start_collect")!.data.items as { variable_selector: string[]; operation: string }[];
+    assert.equal(start.find((i) => i.variable_selector[1] === "details")?.operation, "clear");
   });
 
   it("シークレットの値は入っていない", () => {

@@ -457,7 +457,8 @@ function buildGraph() {
   link("group", "llm_other", "false");
   chain("llm_other", "answer_other", "save_route");
 
-  // 上の4つの回答のあと：分類の結果で会話変数を更新する。新しい話題なので、前の内容・注文番号と調べた商品は消す
+  // 上の4つの回答のあと：分類の結果で会話変数を更新する。新しい話題なので、前の注文番号と調べた商品は消す。
+  // 内容は今回の質問にしておく（スタッフ対応の提案に「お願いします」と名前だけ返されても、内容を聞き直さないため）
   add(
     "save_route",
     10,
@@ -466,7 +467,8 @@ function buildGraph() {
       overwrite("stage", ["route", "next_stage"]),
       overwrite("handoff_category", ["route", "handoff_category"]),
       overwrite("last_category", ["route", "category"]),
-      ...TOPIC.map(clear),
+      overwrite("details", QUERY),
+      clear("order_number"),
       ...PRODUCT.map(clear),
     ]),
   );
@@ -517,7 +519,8 @@ function buildGraph() {
       overwrite("stage", ["stock_result", "next_stage"]),
       overwrite("handoff_category", ["stock_result", "handoff_category"]),
       overwrite("last_category", ["route", "category"]),
-      ...TOPIC.map(clear),
+      overwrite("details", QUERY), // 分類の結果と同じく、今回の質問を内容にする
+      clear("order_number"),
       ...PRODUCT.map((name) => overwrite(name, ["stock_result", name])),
     ]),
   );

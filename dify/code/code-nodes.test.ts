@@ -287,6 +287,25 @@ describe("在庫の結果を整理（docs/test-questions.mdの在庫確認）", 
     assert.equal(out.size, "2");
   });
 
+  it("Z-4：サイズがFREEだけの小物は、色だけで決まり、在庫数とサイズを引き継ぐ", () => {
+    const out = stockResult(
+      response({
+        found: true,
+        product: { ...product, id: "RW-005" },
+        requested: { color: "ブラック", size: null },
+        color_offered: true,
+        size_offered: true,
+        items: [{ color: "ブラック", size: "FREE", quantity: 1 }],
+        message: "（略）の在庫の一覧です。",
+      }),
+    );
+    assert.equal(out.handoff_category, "stock");
+    assert.equal(out.system_stock, "1");
+    assert.equal(out.color, "ブラック");
+    assert.equal(out.size, "FREE");
+    assert.match(String(out.message), /ブラック・FREE：1点/); // APIの文に在庫数がないので、一覧で伝える
+  });
+
   it("色とサイズが決まっていなければ、在庫の一覧を案内に入れる", () => {
     const out = stockResult(
       response({
