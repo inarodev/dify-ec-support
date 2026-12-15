@@ -100,7 +100,8 @@ export default function Home() {
                   className="size-full p-[12%]"
                 />
               </div>
-              <p className="mt-3 text-xs text-ink-soft">
+              {/* ブランド名は折り返せない英単語なので、文字を大きくしたときだけ途中で折り返し、カードからはみ出さないようにする */}
+              <p className="mt-3 text-xs text-ink-soft [overflow-wrap:anywhere]">
                 <BrandLogo brandId={p.brandId} name={brandName(p.brandId)} />
                 <span className="ml-2">{p.id}</span>
               </p>
