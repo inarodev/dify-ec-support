@@ -9,7 +9,10 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test \"src/**/*.test.ts\" \"dify/**/*.test.ts\"",
+    "test": "node --import ./tests/setup/module-hooks.ts --test \"src/**/*.test.ts\" \"dify/**/*.test.ts\"",
+    "test:api": "node --env-file=.dev.vars --test \"tests/api/**/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "test:coverage": "node --import ./tests/setup/module-hooks.ts --test --experimental-test-coverage \"src/**/*.test.ts\" \"dify/**/*.test.ts\"",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
@@ -34,6 +37,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "^4.3.5",
     "@types/node": "^24.19.5",
     "@types/react": "^19",

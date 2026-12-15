@@ -71,9 +71,14 @@ describe("色とサイズ", () => {
   it("サイズは全角・小文字・「サイズ」付きでも合わせる", () => {
     assert.equal(matchSize(["S", "M", "L", "XL"], "ｍ"), "M");
     assert.equal(matchSize(["S", "M", "L", "XL"], "Lサイズ"), "L");
+    assert.equal(matchSize(["1", "2", "3"], "サイズ2"), "2");
+    assert.equal(matchSize(["S", "M", "L", "XL"], "size L"), "L");
     assert.equal(matchSize(["1", "2", "3"], "２"), "2");
     assert.equal(matchSize(["FREE"], "フリー"), "FREE");
     assert.equal(matchSize(["S", "M", "L", "XL"], "XXL"), null);
+    // 展開していないサイズを、文字の一部が同じ別のサイズと取り違えない
+    assert.equal(matchSize(["S", "M", "L", "XL"], "XS"), null);
+    assert.equal(matchSize(["S", "M", "L"], "XL"), null);
   });
 
   it("サイズを小さい順に並べる", () => {

@@ -17,6 +17,9 @@ const eslintConfig = defineConfig([
     // OpenNextとwranglerのビルド成果物・ローカルの状態
     ".open-next/**",
     ".wrangler/**",
+    // Playwrightの実行結果とレポート（自動で作られるファイル）
+    "test-results/**",
+    "playwright-report/**",
   ]),
   {
     // Difyのコードノードは、main関数を定義すればDifyが呼ぶ。ファイルの中では使わないので警告しない

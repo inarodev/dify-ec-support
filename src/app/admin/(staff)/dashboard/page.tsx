@@ -25,7 +25,13 @@ function Panel(props: {
       <div className="mt-4">{props.children}</div>
       <details className="mt-3 text-sm">
         <summary className="cursor-pointer text-indigo">表で見る</summary>
-        <div className="mt-2 max-h-72 overflow-auto">
+        {/* 表が長いと枠の中でスクロールする。キーボードでもスクロールできるよう、枠にフォーカスできるようにして名前を付ける */}
+        <div
+          className="mt-2 max-h-72 overflow-auto"
+          tabIndex={0}
+          role="region"
+          aria-label={`${props.title}の表`}
+        >
           <table className="tabular w-full text-left">
             <thead className="sticky top-0 bg-surface text-ink-soft">
               <tr>

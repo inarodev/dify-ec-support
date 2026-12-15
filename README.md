@@ -84,7 +84,7 @@ npm run dev                      # http://localhost:3000
 
 | コマンド | 内容 |
 | --- | --- |
-| `npm test` | 営業日の計算・商品の探し方・ログインのクッキー・ダッシュボードの集計・ダミーデータ・コードノード・DSLのテスト |
+| `npm test` | ユニットのテスト（下の「テスト」） |
 | `npm run typecheck`・`npm run lint` | 型チェックとESLint |
 | `npm run preview` | Cloudflare Workersと同じ環境でローカル実行する |
 | `npm run deploy` | Cloudflare Workersにデプロイする |
@@ -92,6 +92,22 @@ npm run dev                      # http://localhost:3000
 | `npm run build:dify` | プロンプトとコードノードから、DifyのDSL（`dify/inquiry-bot.yml`）を作り直す |
 | `npm run db:dummy:local`・`npm run db:dummy:remote` | 今日を基準に、直近30日分のダミーの会話ログと問い合わせを作って入れる（今ある問い合わせと会話ログは消える） |
 | `npm run smoke` | デプロイしたAPIの動作確認（`BASE_URL`と`API_SECRET`を指定） |
+
+## テスト
+
+| 種類 | コマンド | ツール | 確かめていること |
+| --- | --- | --- | --- |
+| 静的解析 | `npm run typecheck`・`npm run lint` | TypeScript、ESLint | 型エラーと書き方のルール |
+| ユニット | `npm test` | Node.jsのテストランナー（`node --test`） | 営業日と返答期限の計算、商品の探し方、分類、受付番号の採番、ログインのクッキー、ダッシュボードの集計、ダミーデータ、色見本、DifyのコードノードとDSL |
+| カバレッジ | `npm run test:coverage` | Node.jsのカバレッジ機能 | ユニットのテストが通った行・分岐の割合 |
+| API結合 | `npm run test:api` | Node.jsのテストランナー＋開発サーバー＋ローカルのD1 | 3つのAPIの認証（401）、入力チェック（400）、在庫の検索、問い合わせと会話ログがD1に保存されること |
+| E2E・アクセシビリティ | `npm run test:e2e` | Playwright、axe | ショップのページ（PCとスマホの幅）とチャットの開き方、管理画面のログイン・一覧・詳細の保存・ダッシュボード、各画面のアクセシビリティ（WCAG 2のAとAA） |
+
+- `npm test`は、`tests/setup/module-hooks.ts`で`@/`の別名などを解決してから動かします。
+- API結合とE2Eは、開発サーバー（`npm run dev`）が動いている状態で実行します。API結合は`.dev.vars`の`API_SECRET`を使います。
+- E2Eを初めて動かすときは、`npx playwright install chromium`でブラウザを入れます。
+- API結合とE2EはローカルのD1に書き込むので、終わったら`npm run db:dummy:local`でダミーデータに戻します。
+- GitHubにpushすると、GitHub Actions（`.github/workflows/ci.yml`）で静的解析とユニットのテストが動きます。
 
 ## ダミーデータについて
 

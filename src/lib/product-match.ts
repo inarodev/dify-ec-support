@@ -54,13 +54,19 @@ const COLOR_ALIASES: Record<string, string> = {
 };
 const SIZE_ALIASES: Record<string, string> = { フリー: "FREE", フリーサイズ: "FREE", f: "FREE" };
 
-function matchOption(options: string[], query: string, aliases: Record<string, string>): string | null {
+function matchOption(
+  options: string[],
+  query: string,
+  aliases: Record<string, string>,
+  allowPartial: boolean,
+): string | null {
   let q = normalizeText(query);
   if (!q) return null;
   if (aliases[q]) q = normalizeText(aliases[q]);
 
   const exact = options.find((o) => normalizeText(o) === q);
   if (exact) return exact;
+  if (!allowPartial) return null;
   // 「ブラック系」「レッド」のように、片方がもう片方を含むもの。1つに決まるときだけ採用する
   const partial = options.filter((o) => {
     const n = normalizeText(o);
@@ -71,12 +77,17 @@ function matchOption(options: string[], query: string, aliases: Record<string, s
 
 /** 展開している色のうち、問い合わせに合うもの。なければnull */
 export function matchColor(colors: string[], query: string): string | null {
-  return matchOption(colors, query, COLOR_ALIASES);
+  return matchOption(colors, query, COLOR_ALIASES, true);
 }
 
-/** 展開しているサイズのうち、問い合わせに合うもの。なければnull */
+/**
+ * 展開しているサイズのうち、問い合わせに合うもの。なければnull。
+ * サイズは部分一致にしない（「XS」に「S」、「XL」に「L」が含まれ、展開していないサイズを別のサイズと取り違えるため）
+ */
 export function matchSize(sizes: string[], query: string): string | null {
-  return matchOption(sizes, query.replace(/サイズ$/, ""), SIZE_ALIASES);
+  // 「Mサイズ」「サイズ2」「size L」のように前後に付いた言葉は外してから比べる
+  const bare = query.trim().replace(/^(サイズ|size)\s*|\s*(サイズ|size)$/gi, "");
+  return matchOption(sizes, bare, SIZE_ALIASES, false);
 }
 
 const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "1", "2", "3", "FREE"];

@@ -37,3 +37,9 @@ next-env.d.ts
 # Difyからエクスポートしたパッケージ（ZIP）と参考用のサンプル。DSLはdify/*.ymlで管理する
 *.ifpkg
 dify/samples/
+
+# テストのレポート（コミットしない）
+reports/
+# Playwrightの実行結果
+test-results/
+playwright-report/
