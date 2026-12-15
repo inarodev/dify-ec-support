@@ -21,13 +21,16 @@
   --color-ochre-deep: #7a5410;
   --color-ochre-pale: #f6ecd6;
   --color-ecru: #ebe6da;
+  /* 商品のイラストの背景（撮影用の背景紙のような、少し青みのあるグレー） */
+  --color-studio: #e8ecf0;
 
-  /* グラフの2系列（ボットで解決／人に引き継ぎ）。色覚の違いでも見分けられることを検証済み（dataviz の validate_palette） */
+  /* グラフの2系列（ボットで解決／人に引き継ぎ）。色覚の違いでも見分けられることを検証済み（datavizのvalidate_palette） */
   --color-series-bot: #3a5ba8;
   --color-series-staff: #2a9d8f;
 
   --font-sans: var(--font-zen-kaku), "Hiragino Sans", "Yu Gothic", sans-serif;
-  --font-mincho: var(--font-shippori), "Hiragino Mincho ProN", "Yu Mincho", serif;
+  /* ロゴ・ブランド名・価格の欧文。日本語の部分はゴシック体で表示する */
+  --font-display: var(--font-archivo), var(--font-zen-kaku), "Hiragino Sans", sans-serif;
 }
 
 html {
@@ -71,31 +74,16 @@ html {
   height: min(40rem, calc(100dvh - 6rem)) !important;
 }
 
-/* 下げ札：上に穴のあいた札。チャットで聞けることの例を入れる */
-.hang-tag {
-  position: relative;
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  border-radius: 6px;
-  padding-top: 2.75rem;
-}
-.hang-tag::before {
-  content: "";
-  position: absolute;
-  top: 1rem;
-  left: 50%;
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-  border-radius: 50%;
-  background: var(--color-paper);
-  box-shadow: inset 0 0 0 2px var(--color-line);
+/* ショップのロゴ */
+.logotype {
+  font-family: var(--font-display);
+  font-variation-settings: "wght" 800;
+  letter-spacing: 0.18em;
 }
 
-/* 見出しの縦書き（広い画面だけ。狭い画面では横書きに戻す） */
-@media (min-width: 64rem) {
-  .vertical-heading {
-    writing-mode: vertical-rl;
-    text-orientation: mixed;
-  }
+/* 価格。数字の幅をそろえる */
+.price {
+  font-family: var(--font-display);
+  font-variation-settings: "wght" 600;
+  font-variant-numeric: tabular-nums;
 }

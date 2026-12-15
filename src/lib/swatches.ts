@@ -27,6 +27,22 @@ const CHECKS: Record<string, [string, string]> = {
   グリーンチェック: ["#3e5a3f", "#23292a"],
 };
 
+/** イラスト（SVG）を塗る色。チェック柄は、地の色と格子の色の2つを返す */
+export function swatchFill(color: string): { base: string; check?: string } {
+  const check = CHECKS[color];
+  if (check) return { base: check[0], check: check[1] };
+  return { base: SOLID[color] ?? "#c9cdd3" };
+}
+
+/** 暗い色か。暗い服には、縫い目の線を明るい色で重ねる（暗い線だと見えないため） */
+export function isDark(hex: string): boolean {
+  const n = Number.parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return 0.299 * r + 0.587 * g + 0.114 * b < 110;
+}
+
 /** CSSのbackgroundに入れる値。知らない色はグレーにする */
 export function swatchBackground(color: string): string {
   const check = CHECKS[color];

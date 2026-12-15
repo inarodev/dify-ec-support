@@ -15,7 +15,7 @@ export default async function LoginPage() {
     <div className="min-h-dvh">
       <div className="selvedge" aria-hidden />
       <main className="mx-auto max-w-sm px-5 py-14">
-        <p className="font-mincho text-lg font-extrabold tracking-wide">SAMPLE SELECT SHOP</p>
+        <p className="logotype">SAMPLE SELECT SHOP</p>
         <h1 className="mt-1 text-2xl font-bold">スタッフ画面にログイン</h1>
         <p className="mt-3 text-sm text-ink-soft">
           ボットが引き継いだ問い合わせの対応と、ダッシュボードを見られます。

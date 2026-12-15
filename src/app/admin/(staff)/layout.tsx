@@ -15,7 +15,7 @@ export default async function StaffLayout({ children }: LayoutProps<"/admin">) {
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 px-5">
           <Link href="/admin/inquiries" className="py-3">
-            <span className="font-mincho font-extrabold tracking-wide">SAMPLE SELECT SHOP</span>
+            <span className="logotype text-sm">SAMPLE SELECT SHOP</span>
             <span className="ml-2 text-sm text-ink-soft">スタッフ画面</span>
           </Link>
           <nav className="flex gap-6" aria-label="スタッフ画面のメニュー">
