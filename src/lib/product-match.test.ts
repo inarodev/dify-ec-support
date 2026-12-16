@@ -1,21 +1,14 @@
 // 実行：npm test
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, it } from "node:test";
+import { brandName, products as catalogProducts } from "./catalog.ts";
 import { compareSizes, findProducts, matchColor, matchSize } from "./product-match.ts";
 
-// data/products.jsonから、DBのproductsテーブルと同じ形の一覧を作る
-type Catalog = {
-  brands: { id: string; name: string }[];
-  products: { id: string; brandId: string; name: string; itemType: string }[];
-};
-const catalog = JSON.parse(readFileSync(join(import.meta.dirname, "../../data/products.json"), "utf8")) as Catalog;
-const brandName = new Map(catalog.brands.map((b) => [b.id, b.name]));
-const products = catalog.products.map((p) => ({
+// data/products.jsonの商品から、DBのproductsテーブルと同じ形の一覧を作る
+const products = catalogProducts.map((p) => ({
   id: p.id,
   name: p.name,
-  brand: brandName.get(p.brandId)!,
+  brand: brandName(p.brandId),
   item_type: p.itemType,
 }));
 

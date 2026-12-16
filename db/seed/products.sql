@@ -1,5 +1,4 @@
 -- このファイルはdata/products.jsonから自動で生成しています。直接編集しないでください。
--- 列名は仮。手順2でD1のテーブルを作るときに合わせる。
 DELETE FROM stocks;
 DELETE FROM products;
 

@@ -34,7 +34,7 @@ export function OpenChatButton({ className, children }: { className?: string; ch
  * 質問の文をコピーして、チャットを開く。
  * Difyの埋め込みには、入力欄に文を入れておく仕組みがないので、貼り付けて送ってもらう
  */
-export function useAskInChat() {
+function useAskInChat() {
   const [message, setMessage] = useState("");
 
   async function ask(question: string) {

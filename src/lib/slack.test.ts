@@ -7,7 +7,7 @@ const notice: InquiryNotice = {
   category: "wrong_or_defective",
   priority: "high",
   summary: "Mを注文したのにLが届いた。\n交換したい",
-  dueLabel: "翌営業日（12月16日（水））中",
+  dueLabel: "翌営業日の12月16日（水）中",
   adminUrl: "https://example.com/admin/inquiries/Q-261215-001",
 };
 
@@ -29,7 +29,7 @@ describe("buildSlackMessage", () => {
     assert.match(text, /Q-261215-001/);
     assert.match(text, /誤配送・不良/);
     assert.match(text, /\*優先度\*\\n高/);
-    assert.match(text, /翌営業日（12月16日（水））中/);
+    assert.match(text, /翌営業日の12月16日（水）中/);
     assert.match(text, /<https:\/\/example.com\/admin\/inquiries\/Q-261215-001\|管理画面で開く>/);
   });
 

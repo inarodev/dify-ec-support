@@ -1,4 +1,4 @@
-// format.tsは "@/lib/business-days" の別名でimportしている。
+// format.tsは`@/lib/business-days`の別名でimportしている。
 // Node.jsだけでは読めないので、tests/setup/module-hooks.tsの解決フックで`src/`に読み替えて動かす
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";

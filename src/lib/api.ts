@@ -1,6 +1,7 @@
 // Route Handlerで共通に使う処理（認証、JSONの読み取り、エラーの返し方）
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { z } from "zod";
+import { type CategoryCode, toCategoryCode } from "./categories";
 
 /**
  * 省略できる文字列の項目。Difyは空の項目を空文字（""）で送ってくることがあるので、
@@ -13,6 +14,21 @@ export function optionalText(max: number) {
     .max(max)
     .nullish()
     .transform((value) => (value ? value : undefined));
+}
+
+/**
+ * 問い合わせの分類の項目。コード（order_change）でも日本語の名前（注文の変更・キャンセル）でも受け付け、コードにそろえる。
+ * acceptで、受け付ける分類をさらに絞れる（例：人に引き継ぐ分類だけ）
+ */
+export function categoryCode(message: string, accept: (code: CategoryCode) => boolean = () => true) {
+  return z
+    .string()
+    .refine((value) => {
+      const code = toCategoryCode(value);
+      return code !== null && accept(code);
+    }, message)
+    // refineを通った値なので、toCategoryCodeはnullにならない（!でnullではないと伝える）
+    .transform((value) => toCategoryCode(value)!);
 }
 
 export function errorResponse(status: number, error: string, details?: unknown): Response {

@@ -12,8 +12,8 @@ import {
   YAxis,
   type TooltipContentProps,
 } from "recharts";
-
-type Split = { resolved: number; handedOff: number };
+import { CLOSE_HOUR, OPEN_HOUR } from "@/lib/business-days";
+import { SERIES_LABELS, type Split } from "@/lib/dashboard";
 
 // 色はCSSの変数から使う（globals.cssで1か所にまとめるため）
 const BOT = "var(--color-series-bot)";
@@ -22,9 +22,10 @@ const INK_SOFT = "var(--color-ink-soft)";
 const GRID = "var(--color-line)";
 const SURFACE = "var(--color-surface)";
 
-export const SERIES = [
-  { key: "resolved", label: "ボットで解決", color: BOT },
-  { key: "handedOff", label: "人に引き継ぎ", color: STAFF },
+// 積み上げる順（下から）。名前はダッシュボードの表と同じものを使う
+const SERIES = [
+  { key: "resolved", label: SERIES_LABELS.resolved, color: BOT },
+  { key: "handedOff", label: SERIES_LABELS.handedOff, color: STAFF },
 ] as const;
 
 export function Legend() {
@@ -64,16 +65,24 @@ function SplitTooltip({ active, payload, label, unit }: TooltipContentProps & { 
   );
 }
 
-// 積み上げの間に2pxのすき間を空け、いちばん上の端だけ4px丸める
-const barProps = (key: "resolved" | "handedOff", top: boolean, vertical = false) => ({
-  dataKey: key,
-  stackId: "total",
-  fill: key === "resolved" ? BOT : STAFF,
-  stroke: SURFACE,
-  strokeWidth: 2,
-  radius: top ? (vertical ? ([0, 4, 4, 0] as [number, number, number, number]) : ([4, 4, 0, 0] as [number, number, number, number])) : 0,
-  isAnimationActive: false,
-});
+// 2系列の棒を積み上げる。間に2pxのすき間を空け、いちばん上（最後の系列）の端だけ4px丸める。
+// 棒を横に伸ばすグラフ（layout="vertical"）では、右の端を丸める
+function stackedBars(vertical = false) {
+  const topRadius: [number, number, number, number] = vertical ? [0, 4, 4, 0] : [4, 4, 0, 0];
+  return SERIES.map((s, i) => (
+    <Bar
+      key={s.key}
+      dataKey={s.key}
+      name={s.label}
+      stackId="total"
+      fill={s.color}
+      stroke={SURFACE}
+      strokeWidth={2}
+      radius={i === SERIES.length - 1 ? topRadius : 0}
+      isAnimationActive={false}
+    />
+  ));
+}
 
 const axisTick = { fill: INK_SOFT, fontSize: 11 };
 
@@ -85,8 +94,7 @@ export function DailyChart({ data }: { data: ({ label: string } & Split)[] }) {
         <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={{ stroke: GRID }} interval={4} />
         <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} />
         <Tooltip content={(props) => <SplitTooltip {...props} />} cursor={{ fill: "var(--color-chambray)", opacity: 0.5 }} />
-        <Bar {...barProps("resolved", false)} name="ボットで解決" />
-        <Bar {...barProps("handedOff", true)} name="人に引き継ぎ" />
+        {stackedBars()}
       </BarChart>
     </ResponsiveContainer>
   );
@@ -96,20 +104,26 @@ export function HourlyChart({ data }: { data: ({ hour: number } & Split)[] }) {
   return (
     <ResponsiveContainer width="100%" height={240}>
       <BarChart data={data} margin={{ top: 24, right: 8, bottom: 0, left: -16 }} barCategoryGap={2}>
-        {/* 窓口の営業時間（平日10時〜18時）に薄い色を敷く。それ以外は営業時間外 */}
+        {/* 窓口の営業時間に薄い色を敷く。それ以外は営業時間外。
+            横軸は「何時台」なので、終わりは閉まる時刻の1つ前の時台（18時に閉まるなら17時台）まで */}
         <ReferenceArea
-          x1={10}
-          x2={17}
+          x1={OPEN_HOUR}
+          x2={CLOSE_HOUR - 1}
           fill="var(--color-chambray)"
           fillOpacity={0.7}
-          label={{ value: "窓口の営業時間（平日10〜18時）", position: "insideTop", fill: INK_SOFT, fontSize: 11, dy: -20 }}
+          label={{
+            value: `窓口の営業時間（平日${OPEN_HOUR}〜${CLOSE_HOUR}時）`,
+            position: "insideTop",
+            fill: INK_SOFT,
+            fontSize: 11,
+            dy: -20,
+          }}
         />
         <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="2 4" />
         <XAxis dataKey="hour" tick={axisTick} tickLine={false} axisLine={{ stroke: GRID }} interval={2} />
         <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} />
         <Tooltip content={(props) => <SplitTooltip {...props} unit="時台" />} cursor={{ fill: "var(--color-chambray)", opacity: 0.5 }} />
-        <Bar {...barProps("resolved", false)} name="ボットで解決" />
-        <Bar {...barProps("handedOff", true)} name="人に引き継ぎ" />
+        {stackedBars()}
       </BarChart>
     </ResponsiveContainer>
   );
@@ -123,8 +137,7 @@ export function CategoryChart({ data }: { data: ({ label: string } & Split)[] })
         <XAxis type="number" tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} />
         <YAxis type="category" dataKey="label" tick={{ ...axisTick, fill: "var(--color-ink)" }} tickLine={false} axisLine={false} width={132} />
         <Tooltip content={(props) => <SplitTooltip {...props} />} cursor={{ fill: "var(--color-chambray)", opacity: 0.5 }} />
-        <Bar {...barProps("resolved", false, true)} name="ボットで解決" />
-        <Bar {...barProps("handedOff", true, true)} name="人に引き継ぎ" />
+        {stackedBars(true)}
       </BarChart>
     </ResponsiveContainer>
   );

@@ -1,3 +1,4 @@
+import { CLOSE_HOUR, OPEN_HOUR } from "@/lib/business-days";
 import { brandName, brands, products, sizeRange, yen } from "@/lib/catalog";
 import { swatchBackground } from "@/lib/swatches";
 import { BrandLogo } from "./brand-logo";
@@ -21,11 +22,15 @@ const SAMPLES = [
   { id: "RW-001", color: "レッドチェック" },
 ];
 
+// 窓口の営業時間は、返答期限の計算（business-days.ts）と同じ値を使う
 const GUIDE = [
   ["送料", "全国一律660円（税込）。商品代金の合計が10,000円（税込）以上で無料です。"],
   ["発送", "平日13時までのご注文は当日発送します。それ以降と休業日のご注文は、翌営業日の発送です。"],
   ["返品・交換", "商品の到着後7日以内に、チャットかメールでご連絡ください。未使用・タグ付きのものに限ります。"],
-  ["お問い合わせ", "チャットは24時間受け付けます。スタッフの確認が必要なご相談は、平日10時〜18時にご連絡します。"],
+  [
+    "お問い合わせ",
+    `チャットは24時間受け付けます。スタッフの確認が必要なご相談は、平日${OPEN_HOUR}時〜${CLOSE_HOUR}時にご連絡します。`,
+  ],
   ["実店舗", "東京都XXX（YYY駅より徒歩5分）。毎日11時〜20時（1月1日のみ休業）。"],
 ] as const;
 
@@ -121,7 +126,7 @@ export default function Home() {
                 ))}
               </ul>
               <p className="mt-1 text-xs text-ink-soft">
-                {p.gender}　サイズ {sizeRange(p.sizes)}
+                {p.gender}　サイズ{sizeRange(p.sizes)}
               </p>
             </li>
           ))}

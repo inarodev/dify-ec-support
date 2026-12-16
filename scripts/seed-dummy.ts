@@ -5,11 +5,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createCalendar } from "../src/lib/business-days.ts";
-import { generateDummyData, toReplaceSql } from "../src/lib/dummy-data.ts";
+import { DEMO_DAYS, generateDummyData, toReplaceSql } from "../src/lib/dummy-data.ts";
 
 const target = process.argv[2];
 if (target !== "--local" && target !== "--remote") {
-  console.error("使い方：node scripts/seed-dummy.ts --local か --remote");
+  console.error("使い方：node scripts/seed-dummy.tsに「--local」か「--remote」を付けて実行する");
   process.exit(1);
 }
 
@@ -22,9 +22,9 @@ const catalog = readJson<{ products: { id: string; name: string; colors: string[
 
 const data = generateDummyData({
   now: new Date(),
-  days: 30,
+  days: DEMO_DAYS,
   calendar: createCalendar(holidays.closedDays.map((d) => d.date)),
-  products: catalog.products.map(({ id, name, colors, sizes }) => ({ id, name, colors, sizes })),
+  products: catalog.products,
 });
 
 // wranglerにはファイルで渡す（コマンドラインに収まらない長さになるため）

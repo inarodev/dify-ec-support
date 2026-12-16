@@ -5,7 +5,7 @@ import { currentStaff } from "@/lib/admin/auth";
 import { DEMO_PASSWORD, DEMO_USER } from "@/lib/admin/demo-account";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "ログイン | SAMPLE SELECT SHOP スタッフ画面" };
+export const metadata: Metadata = { title: "ログイン" };
 
 export default async function LoginPage() {
   // ログイン済みなら、そのまま一覧へ

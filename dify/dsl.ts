@@ -1,5 +1,5 @@
 // DifyのチャットフローのDSL（dify/inquiry-bot.yml）を組み立てる。
-// ノードの形は、Difyのソースコード（web/app/components/workflow/nodes/*/default.ts と graphon）に合わせている。
+// ノードの形は、Difyのソースコード（web/app/components/workflow/nodes/*/default.tsとgraphon）に合わせている。
 // 流れはdocs/chatflow-design.md、プロンプトはdify/prompts/、コードノードはdify/code/が元。
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -9,7 +9,7 @@ import { codeNodeSource, loadCodeNode } from "./code/source.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 
-export const APP_NAME = "SAMPLE SELECT SHOPチャットサポート";
+const APP_NAME = "SAMPLE SELECT SHOPチャットサポート";
 const API_BASE_URL = "https://dify-ec-support.inaro.workers.dev";
 
 // Difyで作ったナレッジのID（docs/dify-setup.md）
@@ -37,13 +37,13 @@ type NodeSpec = { id: string; col: number; row: number; data: Data };
 type EdgeSpec = { source: string; sourceHandle: string; target: string };
 
 /** 同じ名前からは毎回同じIDを作る（DSLを作り直しても差分が出ないようにするため） */
-export function stableId(name: string): string {
+function stableId(name: string): string {
   const h = createHash("sha256").update(`dify-ec-support:${name}`).digest("hex");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
 /** dify/prompts/のファイルを読み、{{> tone}}を_tone.mdの中身に置き換える */
-export function prompt(fileName: string): string {
+function prompt(fileName: string): string {
   const read = (name: string) => readFileSync(join(ROOT, "dify/prompts", name), "utf8").trim();
   return read(fileName).replace("{{> tone}}", read("_tone.md"));
 }
@@ -210,7 +210,7 @@ function answer(title: string, text: string) {
   return { type: "answer", title, desc: "", answer: text, variables: [] };
 }
 
-// 会話変数の更新（変数代入ノード v2）
+// 会話変数の更新（変数代入ノードv2）
 const overwrite = (name: string, from: Selector) => ({
   variable_selector: conversation(name),
   input_type: "variable",
@@ -294,11 +294,12 @@ export const CONVERSATION_VARIABLES: [string, string][] = [
 ];
 
 const COLLECTED = ["customer_name", "order_number", "details", "contact_method", "contact_value", "preferred_time"];
-// 問い合わせごとの項目。新しい話題になったら消す（名前と連絡先は、次の問い合わせでも使えるよう残す）
+// すぐ聞き取るとき（start_collect）に消す、問い合わせごとの項目。名前と連絡先は、次の問い合わせでも使えるよう残す。
+// 回答のあとの更新（save_route・save_stock）は、内容を今回の質問で上書きするので、これを使わずそれぞれに書く
 const TOPIC = ["details", "order_number"];
 const PRODUCT = ["product_id", "color", "size", "system_stock"];
 
-// 質問の分類。LLMは名前を1つ選んで返す。名前はroute.jsのCLASSESと同じにする（テストで確かめる）
+// 質問の分類。LLMは名前を1つ選んで返す。名前はroute.jsのCLASSESと、アプリの分類（src/lib/categories.ts）と同じにする（テストで確かめる）
 export const CLASSIFY_CLASSES = [
   { id: "faq", name: "FAQ" },
   { id: "product", name: "商品相談" },
@@ -761,7 +762,7 @@ export function buildDsl() {
 /** dify/inquiry-bot.ymlの中身 */
 export function renderDsl(): string {
   const header = [
-    "# SAMPLE SELECT SHOPチャットサポート（Difyのチャットフロー）",
+    `# ${APP_NAME}（Difyのチャットフロー）`,
     "# scripts/build-dify-dsl.tsで生成するファイル。直接編集せず、dify/prompts/・dify/code/・dify/dsl.tsを直して作り直す",
     "",
   ].join("\n");

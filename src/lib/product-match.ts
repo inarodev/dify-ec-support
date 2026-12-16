@@ -1,5 +1,4 @@
 // 在庫APIで、お客さんの言い方（品番・商品名・色・サイズ）からDBの商品を探す。
-// どこからもimportしない（Node.jsのテストからそのまま読み込めるようにするため）。
 
 export type ProductForMatch = { id: string; name: string; brand: string; item_type: string };
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
+import type { InquiryUpdate } from "@/lib/inquiry-row";
 import {
   CONTACT_RECORDS,
   HOLD_REASONS,
@@ -16,14 +17,8 @@ import { saveInquiry, type SaveState } from "../../actions";
 type Props = {
   id: string;
   withStock: boolean;
-  initial: {
-    status: Status;
-    hold_reason: HoldReason | null;
-    hold_note: string | null;
-    contact_record: ContactRecord | null;
-    stock_result: StockResult | null;
-    staff_memo: string | null;
-  };
+  /** 保存してある対応の記録（フォームの最初の値） */
+  initial: InquiryUpdate;
 };
 
 const initialState: SaveState = {};

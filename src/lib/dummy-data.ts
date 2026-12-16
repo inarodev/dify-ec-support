@@ -1,10 +1,15 @@
 // デモ用のダミーの会話ログと問い合わせを、実行した日を基準に作る。
 // 固定の日付で作ると、日がたつにつれてグラフが空いていくため、毎回「今日までの直近の日数分」を作る。
-// 同じ日に作れば同じ中身になる（乱数の種を日付から作るため）。手順7のCronでも、この関数でデータを戻す。
-// importは拡張子.tsまで書く（Node.jsのテストでも、Next.jsのビルドでも読めるようにするため）
-import { type Calendar, replyDue, toJst } from "./business-days.ts";
-import { type CategoryCode, priorityOf } from "./categories.ts";
-import type { ContactRecord, HoldReason, Status, StockResult } from "./inquiry-status.ts";
+// 同じ日に作れば同じ中身になる（乱数の種を日付から作るため）。worker.tsのCron（demo-reset.ts）でも、この関数でデータを戻す。
+// scripts/seed-dummy.tsがNode.jsで直接読み込むので、importは拡張子.tsまで書く（tsconfigの@/の別名も使えない）。
+// ここからimportするファイルも同じ書き方にする
+import { addDays, type Calendar, isWeekend, jstToIso, replyDue, toJst } from "./business-days.ts";
+import { type CategoryCode, hasProduct, priorityOf } from "./categories.ts";
+import { formatInquiryId, type InquiryRow } from "./inquiry-row.ts";
+import type { HoldReason, Status } from "./inquiry-status.ts";
+
+/** デモのデータを作る日数。ダッシュボードもこの日数分を集計する（グラフに空いた日が出ないように） */
+export const DEMO_DAYS = 30;
 
 export type DummyProduct = { id: string; name: string; colors: string[]; sizes: string[] };
 
@@ -14,32 +19,6 @@ export type DummyLog = {
   result: "resolved" | "handed_off";
   turns: number;
   started_at: string;
-  updated_at: string;
-};
-
-export type DummyInquiry = {
-  id: string;
-  conversation_id: string;
-  category: CategoryCode;
-  priority: "high" | "normal";
-  summary: string;
-  order_number: string | null;
-  customer_name: string;
-  contact_method: "email" | "phone";
-  contact_value: string;
-  preferred_time: string | null;
-  product_id: string | null;
-  color: string | null;
-  size: string | null;
-  system_stock: number | null;
-  received_at: string;
-  due_at: string;
-  status: Status;
-  hold_reason: HoldReason | null;
-  hold_note: string | null;
-  contact_record: ContactRecord | null;
-  stock_result: StockResult | null;
-  staff_memo: string | null;
   updated_at: string;
 };
 
@@ -137,12 +116,6 @@ const MEMOS = ["お客さまと電話で確認済み", "倉庫に確認のうえ
 
 const HOUR = 60 * 60 * 1000;
 
-function addDays(dateKey: string, days: number): string {
-  const d = new Date(`${dateKey}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
 /**
  * 期限と今の時刻から、それらしいステータスを決める。
  * 期限から2日以上たったものはすべて対応済み（古いものが残っていると、対応していないショップに見えるため）。
@@ -175,18 +148,17 @@ export function generateDummyData(options: {
   days: number;
   calendar: Calendar;
   products: DummyProduct[];
-}): { logs: DummyLog[]; inquiries: DummyInquiry[] } {
+}): { logs: DummyLog[]; inquiries: InquiryRow[] } {
   const { now, days, calendar, products } = options;
   const today = toJst(now).dateKey;
   const random = randomFrom(seedOf(today));
   const logs: DummyLog[] = [];
-  const pending: Omit<DummyInquiry, "id">[] = [];
+  const pending: Omit<InquiryRow, "id">[] = [];
 
   for (let offset = days - 1; offset >= 0; offset--) {
     const dateKey = addDays(today, -offset);
-    const weekday = new Date(`${dateKey}T00:00:00Z`).getUTCDay();
     // 土日は少し多め
-    const count = weekday === 0 || weekday === 6 ? 18 + Math.floor(random() * 11) : 12 + Math.floor(random() * 11);
+    const count = isWeekend(dateKey) ? 18 + Math.floor(random() * 11) : 12 + Math.floor(random() * 11);
 
     for (let n = 1; n <= count; n++) {
       const hour = pick(
@@ -194,8 +166,7 @@ export function generateDummyData(options: {
         HOUR_WEIGHTS.map((w, h) => [h, w] as const),
       );
       const minute = Math.floor(random() * 60);
-      // 日本時間のdateKeyのhour時minute分を、UTCの時刻にする
-      const startedAt = Date.parse(`${dateKey}T00:00:00Z`) + (hour - 9) * HOUR + minute * 60 * 1000;
+      const startedAt = Date.parse(jstToIso(dateKey, hour, minute));
       if (startedAt > now.getTime()) continue;
 
       const [category, , handoffRate] = pick(
@@ -232,7 +203,7 @@ function makeInquiry(
     calendar: Calendar;
     products: DummyProduct[];
   },
-): Omit<DummyInquiry, "id"> {
+): Omit<InquiryRow, "id"> {
   const { category, conversationId, receivedAt, now, calendar, products } = input;
   const due = replyDue(calendar, new Date(receivedAt));
   const dueAt = Date.parse(due.dueAt);
@@ -246,8 +217,7 @@ function makeInquiry(
       : `090-0000-${String(Math.floor(random() * 9000) + 1000)}`;
 
   // 在庫確認・入荷は商品を決め、要約にも入れる
-  const withProduct = category === "stock" || category === "restock";
-  const product = withProduct ? pickOne(random, products) : null;
+  const product = hasProduct(category) ? pickOne(random, products) : null;
   const color = product ? pickOne(random, product.colors) : null;
   const size = product ? pickOne(random, product.sizes) : null;
   const summary = product
@@ -303,14 +273,14 @@ function makeInquiry(
 }
 
 /** 受付番号を、受付日（日本時間）ごとに受け付けた順で振る（例：Q-261216-001） */
-function numberInquiries(items: Omit<DummyInquiry, "id">[]): DummyInquiry[] {
+function numberInquiries(items: Omit<InquiryRow, "id">[]): InquiryRow[] {
   const sorted = [...items].sort((a, b) => a.received_at.localeCompare(b.received_at));
   const counters = new Map<string, number>();
   return sorted.map((item) => {
-    const day = toJst(new Date(item.received_at)).dateKey.slice(2).replaceAll("-", "");
+    const day = toJst(new Date(item.received_at)).dateKey;
     const next = (counters.get(day) ?? 0) + 1;
     counters.set(day, next);
-    return { id: `Q-${day}-${String(next).padStart(3, "0")}`, ...item };
+    return { id: formatInquiryId(day, next), ...item };
   });
 }
 
@@ -328,7 +298,7 @@ function insertSql(table: string, rows: Record<string, string | number | null>[]
  * 問い合わせと会話ログを、すべて消してからダミーデータに入れ替えるSQL。
  * デモは毎日この状態に戻す（閲覧者が書き込んだ内容や、テストで入った問い合わせも消える）
  */
-export function toReplaceSql(data: { logs: DummyLog[]; inquiries: DummyInquiry[] }): string[] {
+export function toReplaceSql(data: { logs: DummyLog[]; inquiries: InquiryRow[] }): string[] {
   return [
     "DELETE FROM inquiries;",
     "DELETE FROM conversation_logs;",

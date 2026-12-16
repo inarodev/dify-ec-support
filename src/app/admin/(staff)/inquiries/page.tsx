@@ -4,11 +4,11 @@ import { formatDateTime } from "@/lib/admin/format";
 import { listInquiries } from "@/lib/admin/inquiry-store";
 import { requireStaff } from "@/lib/admin/auth";
 import { categoryLabel } from "@/lib/categories";
-import { compareForList, STATUSES, type Status, urgencyOf } from "@/lib/inquiry-status";
+import { compareForList, CONTACT_METHODS, STATUSES, type Status, urgencyOf } from "@/lib/inquiry-status";
 import { DueLabel } from "../due-label";
 import { StatusBadge } from "../status-badge";
 
-export const metadata: Metadata = { title: "問い合わせ | SAMPLE SELECT SHOP スタッフ画面" };
+export const metadata: Metadata = { title: "問い合わせ" };
 
 // 絞り込みのタブ。最初は「対応が必要なもの」（対応済み以外）を出す
 const FILTERS = [
@@ -117,7 +117,7 @@ export default async function InquiriesPage({ searchParams }: PageProps<"/admin/
                   </td>
                   <td className="px-4 py-3 align-top whitespace-nowrap">
                     {q.customer_name}
-                    <span className="mt-0.5 block text-xs text-ink-soft">{q.contact_method === "email" ? "メール" : "電話"}</span>
+                    <span className="mt-0.5 block text-xs text-ink-soft">{CONTACT_METHODS[q.contact_method]}</span>
                   </td>
                   <td className="px-4 py-3 align-top">
                     <StatusBadge status={q.status} />

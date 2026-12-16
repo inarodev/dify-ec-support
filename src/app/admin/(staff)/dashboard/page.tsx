@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { requireStaff } from "@/lib/admin/auth";
 import { loadDashboard } from "@/lib/admin/inquiry-store";
 import { formatDateJa } from "@/lib/business-days";
+import { SERIES_LABELS, type Split } from "@/lib/dashboard";
+import { DEMO_DAYS } from "@/lib/dummy-data";
 import { CategoryChart, DailyChart, HourlyChart, Legend } from "./charts";
 
-export const metadata: Metadata = { title: "ダッシュボード | SAMPLE SELECT SHOP スタッフ画面" };
+export const metadata: Metadata = { title: "ダッシュボード" };
 
 const percent = (n: number, total: number) => (total === 0 ? 0 : Math.round((n / total) * 100));
 
@@ -64,19 +66,14 @@ export default async function DashboardPage() {
   await requireStaff();
   const d = await loadDashboard(new Date());
   const botRate = percent(d.resolved, d.total);
-  const splitRow = (label: string | number, s: { resolved: number; handedOff: number }) => [
-    label,
-    s.resolved,
-    s.handedOff,
-    s.resolved + s.handedOff,
-  ];
-  const head = ["", "ボットで解決", "人に引き継ぎ", "合計"];
+  const splitRow = (label: string | number, s: Split) => [label, s.resolved, s.handedOff, s.resolved + s.handedOff];
+  const head = ["", SERIES_LABELS.resolved, SERIES_LABELS.handedOff, "合計"];
 
   return (
     <>
       <h1 className="text-2xl font-bold">ダッシュボード</h1>
       <p className="mt-1 text-sm text-ink-soft">
-        直近30日（{formatDateJa(d.from)}〜{formatDateJa(d.to)}）のボットの会話 <span className="tabular">{d.total}</span>件
+        直近{DEMO_DAYS}日（{formatDateJa(d.from)}〜{formatDateJa(d.to)}）のボットの会話<span className="tabular">{d.total}</span>件
       </p>
 
       {/* いちばん見せたい数字：ボットだけで解決できた割合。2つに分けた帯で、引き継ぎとの比も見せる */}
@@ -99,14 +96,14 @@ export default async function DashboardPage() {
             <dl className="tabular mt-3 flex flex-wrap gap-x-8 gap-y-1 text-sm">
               <div className="flex items-center gap-2">
                 <span className="inline-block size-2.5 rounded-sm bg-series-bot" aria-hidden />
-                <dt className="text-ink-soft">ボットで解決</dt>
+                <dt className="text-ink-soft">{SERIES_LABELS.resolved}</dt>
                 <dd className="font-medium">
                   {d.resolved}件（{botRate}%）
                 </dd>
               </div>
               <div className="flex items-center gap-2">
                 <span className="inline-block size-2.5 rounded-sm bg-series-staff" aria-hidden />
-                <dt className="text-ink-soft">人に引き継ぎ</dt>
+                <dt className="text-ink-soft">{SERIES_LABELS.handedOff}</dt>
                 <dd className="font-medium">
                   {d.handedOff}件（{100 - botRate}%）
                 </dd>

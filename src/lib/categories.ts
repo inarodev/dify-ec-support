@@ -1,4 +1,5 @@
 // 問い合わせの分類。DBには英字のコードで保存し、画面やSlackには日本語の名前を出す
+// 何もimportしない（Node.jsで直接動くscripts/seed-dummy.tsからも読み込まれるため）
 // handoff：人に引き継ぐことがある分類かどうか（問い合わせ登録APIで受け付ける分類）
 export const CATEGORIES = {
   faq: { label: "FAQ", handoff: false },
@@ -36,7 +37,14 @@ export function canHandOff(code: CategoryCode): boolean {
   return CATEGORIES[code].handoff;
 }
 
+/** 商品（品番・色・サイズ）を記録する分類か。在庫確認と入荷・予約は、店舗で商品を確かめるため */
+export function hasProduct(code: CategoryCode): boolean {
+  return code === "stock" || code === "restock";
+}
+
+export type Priority = "high" | "normal";
+
 /** 誤配送・不良はお客さんに実害があるため、優先度を高くする */
-export function priorityOf(code: CategoryCode): "high" | "normal" {
+export function priorityOf(code: CategoryCode): Priority {
   return code === "wrong_or_defective" ? "high" : "normal";
 }

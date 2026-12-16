@@ -5,9 +5,9 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Override default ignores of eslint-config-next.
+  // チェックしないファイル
   globalIgnores([
-    // Default ignores of eslint-config-next:
+    // Next.jsのビルド成果物と、自動で作られる型定義（eslint-config-nextでも除外しているが、ここにも並べて一覧で見えるようにする）
     ".next/**",
     "out/**",
     "build/**",

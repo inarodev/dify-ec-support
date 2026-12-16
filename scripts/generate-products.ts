@@ -118,6 +118,7 @@ function validate(catalog: Catalog): string[] {
   return errors;
 }
 
+// src/lib/catalog.tsのyenと同じ。catalog.tsはJSONをimport属性なしで読むので、Node.jsで直接動くこのスクリプトからは読み込めない
 const yen = (n: number) => `${n.toLocaleString("ja-JP")}円`;
 
 function table(header: string[], rows: (string | number)[][]): string {
@@ -215,7 +216,6 @@ function buildSeed(catalog: Catalog): string {
   const values = (rows: string[]) => rows.map((r) => `  (${r})`).join(",\n");
   return [
     "-- このファイルはdata/products.jsonから自動で生成しています。直接編集しないでください。",
-    "-- 列名は仮。手順2でD1のテーブルを作るときに合わせる。",
     "DELETE FROM stocks;",
     "DELETE FROM products;",
     "",

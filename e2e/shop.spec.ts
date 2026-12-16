@@ -1,19 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
+import { waitForDifyBubble } from "./support/dify";
 
 // ショップのページ（/）のE2Eテスト。PCの幅（desktop）とスマホの幅（mobile、390px）の両方で動く。
 // チャットにメッセージは送らない（LLMの無料枠を使うため）。窓を開くところまで
 
 // 質問の例のボタンはクリップボードにコピーするので、読み書きの権限をブラウザに与えておく
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
-
-// Difyのバブルは外部のスクリプト（udify.app）が作るので、読み込みに時間がかかることがある
-const DIFY_TIMEOUT = 30_000;
-
-/** Difyのスクリプトが読み込まれ、右下のバブルが出るまで待つ */
-async function waitForDifyBubble(page: Page) {
-  // Difyが作る要素にはroleや文字がないので、IDで探す
-  await expect(page.locator("#dify-chatbot-bubble-button")).toBeVisible({ timeout: DIFY_TIMEOUT });
-}
 
 /**
  * Difyのチャットの窓（iframe）。アプリ（chat-actions.tsxのgetElementById）と同じく、同じIDの最初の1つを見る。

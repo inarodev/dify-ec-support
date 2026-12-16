@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { deleteSession, requireStaff } from "@/lib/admin/auth";
 import { getInquiry, updateInquiry } from "@/lib/admin/inquiry-store";
+import { hasProduct } from "@/lib/categories";
 import { CONTACT_RECORDS, HOLD_REASONS, STATUSES, STOCK_RESULTS } from "@/lib/inquiry-status";
 
 export async function logout() {
@@ -12,7 +13,7 @@ export async function logout() {
   redirect("/admin/login");
 }
 
-export type SaveState = { ok?: boolean; error?: string; savedAt?: number };
+export type SaveState = { ok?: boolean; error?: string };
 
 // z.enumは、選べる値の一覧から作る（Object.keysの結果は型がstring[]になるので、型を付け直す）
 const keysOf = <T extends Record<string, string>>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
@@ -45,7 +46,7 @@ export async function saveInquiry(id: string, _prev: SaveState, formData: FormDa
   const f = parsed.data;
 
   const onHold = f.status === "on_hold";
-  const withStock = inquiry.category === "stock" || inquiry.category === "restock";
+  const withStock = hasProduct(inquiry.category);
   await updateInquiry(id, {
     status: f.status,
     // 保留でなくなったら、保留の理由は消す
@@ -58,5 +59,5 @@ export async function saveInquiry(id: string, _prev: SaveState, formData: FormDa
 
   revalidatePath("/admin/inquiries");
   revalidatePath(`/admin/inquiries/${id}`);
-  return { ok: true, savedAt: Date.now() };
+  return { ok: true };
 }

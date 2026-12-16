@@ -1,12 +1,19 @@
 // ダッシュボードのグラフ用に、会話ログを集計する。
-// DBから読んだ行を受け取って数えるだけにする（Node.jsのテストから読み込めるようにするため）。
-// importは拡張子.tsまで書く（Node.jsのテストでも、Next.jsのビルドでも読めるようにするため）
-import { type Calendar, isBusinessHours, toJst } from "./business-days.ts";
-import { CATEGORIES, type CategoryCode } from "./categories.ts";
+// DBから読んだ行を受け取って数えるだけにする（DBなしでテストできるようにするため）。
+// グラフ（クライアントコンポーネント）からも系列名を読むので、サーバー専用のものはimportしない
+import { addDays, type Calendar, isBusinessHours, toJst } from "./business-days";
+import { CATEGORIES, type CategoryCode } from "./categories";
 
 export type LogRow = { category: string; result: "resolved" | "handed_off"; started_at: string };
 
-type Split = { resolved: number; handedOff: number };
+/** 2系列（ボットで解決／人に引き継ぎ）の件数 */
+export type Split = { resolved: number; handedOff: number };
+
+/** 系列の名前。グラフ・凡例・表で同じ名前を使う */
+export const SERIES_LABELS: Record<keyof Split, string> = {
+  resolved: "ボットで解決",
+  handedOff: "人に引き継ぎ",
+};
 
 export type Dashboard = {
   /** 集計した期間（日本時間のYYYY-MM-DD） */
@@ -23,12 +30,6 @@ export type Dashboard = {
   daily: ({ dateKey: string; label: string } & Split)[];
   hourly: ({ hour: number } & Split)[];
 };
-
-function addDays(dateKey: string, days: number): string {
-  const d = new Date(`${dateKey}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
 
 /** 今日を含む直近days日分（日本時間）を集計する。期間外の行は数えない */
 export function summarize(rows: LogRow[], now: Date, days: number, calendar: Calendar): Dashboard {

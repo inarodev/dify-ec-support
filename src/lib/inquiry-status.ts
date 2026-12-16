@@ -1,5 +1,5 @@
-// 問い合わせのステータスと、管理画面で目立たせる条件。
-// 何もimportしない（Node.jsのテストからそのまま読み込めるようにするため）。
+// 問い合わせのステータスなどの値と表示名、管理画面で目立たせる条件。
+// 何もimportしない（Node.jsで直接動くscripts/seed-dummy.tsや、ブラウザで動く入力フォームからも読み込めるようにするため）。
 
 export const STATUSES = {
   open: "未対応",
@@ -16,6 +16,13 @@ export const HOLD_REASONS = {
   other: "その他",
 } as const;
 export type HoldReason = keyof typeof HOLD_REASONS;
+
+/** お客さまへの連絡方法 */
+export const CONTACT_METHODS = {
+  email: "メール",
+  phone: "電話",
+} as const;
+export type ContactMethod = keyof typeof CONTACT_METHODS;
 
 export const CONTACT_RECORDS = {
   emailed: "メール送信済み",

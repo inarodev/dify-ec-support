@@ -3,10 +3,11 @@
 // 人に引き継ぐ問い合わせをD1に保存し、受付番号と返答期限を返す。Slack通知をオンにしていれば、Slackにも通知する。
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { z } from "zod";
-import { authorize, errorResponse, issuesOf, optionalText, readJson } from "@/lib/api";
+import { authorize, categoryCode, errorResponse, issuesOf, optionalText, readJson } from "@/lib/api";
 import { replyDue } from "@/lib/business-days";
-import { canHandOff, categoryLabel, priorityOf, toCategoryCode } from "@/lib/categories";
+import { canHandOff, categoryLabel, priorityOf } from "@/lib/categories";
 import { insertInquiry } from "@/lib/inquiries";
+import { CONTACT_METHODS, type ContactMethod } from "@/lib/inquiry-status";
 import { shopCalendar } from "@/lib/shop-calendar";
 import { notifyNewInquiry } from "@/lib/slack";
 
@@ -14,20 +15,14 @@ const Body = z
   .object({
     conversation_id: optionalText(200),
     // 分類はコード（order_change）でも日本語の名前（注文の変更・キャンセル）でも受け付ける
-    category: z
-      .string()
-      .refine((value) => {
-        const code = toCategoryCode(value);
-        return code !== null && canHandOff(code);
-      }, "人に引き継ぐ分類ではありません")
-      .transform((value) => toCategoryCode(value)!),
+    category: categoryCode("人に引き継ぐ分類ではありません", canHandOff),
     summary: z.string().trim().min(1).max(1000),
     order_number: optionalText(50),
     customer_name: z.string().trim().min(1).max(100),
-    // 「メール」「電話」と日本語で来ても受け付ける
+    // 「メール」「電話」と日本語で来ても受け付ける（表示名からコードに戻す）
     contact_method: z.preprocess(
-      (value) => (value === "メール" ? "email" : value === "電話" ? "phone" : value),
-      z.enum(["email", "phone"]),
+      (value) => Object.entries(CONTACT_METHODS).find(([, label]) => label === value)?.[0] ?? value,
+      z.enum(Object.keys(CONTACT_METHODS) as [ContactMethod, ...ContactMethod[]]),
     ),
     contact_value: z.string().trim().min(1).max(200),
     preferred_time: optionalText(100),

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { CATEGORIES } from "../src/lib/categories.ts";
 import { loadCodeNode } from "./code/source.ts";
 import { buildDsl, CLASSIFY_CLASSES, CONVERSATION_VARIABLES, renderDsl } from "./dsl.ts";
 
@@ -144,6 +145,23 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
       const out = route({ class_name: c.name, last_category: "stock" });
       assert.equal(out.category, c.id === "staff" ? "stock" : c.id, c.name);
     }
+  });
+
+  it("分類のLLMが選べる分類は、アプリの分類（src/lib/categories.ts）に「スタッフ対応の希望」を足したもの", () => {
+    // コード→名前のオブジェクトにして比べる（オブジェクトの比較はキーの順番を見ないため）
+    const classes = Object.fromEntries(CLASSIFY_CLASSES.filter((c) => c.id !== "staff").map((c) => [c.id, c.name]));
+    const app = Object.fromEntries(Object.entries(CATEGORIES).map(([code, c]) => [code, c.label]));
+    assert.deepEqual(classes, app);
+  });
+
+  it("分類のプロンプト（classify.md）は、選べる名前をすべて説明し、例の答えも選べる名前にしている", () => {
+    const names = CLASSIFY_CLASSES.map((c) => c.name);
+    // DSLに入ったプロンプトの文で確かめる（Difyで実際に使う文のため）
+    const text = (byId.get("classify")!.data.prompt_template as { text: string }[])[0]!.text;
+    // 「- 名前：説明」の行。例の行（- 「…」→ 名前）は「で始まるので当たらない
+    const described = [...text.matchAll(/^- ([^：「\n]+)：/gm)].map((m) => m[1]!);
+    assert.deepEqual(described.sort(), [...names].sort());
+    for (const m of text.matchAll(/→\s*(.+)$/gm)) assert.ok(names.includes(m[1]!.trim()), `例の答え「${m[1]}」`);
   });
 
   it("判定で分けるIF/ELSEは、選べる名前をすべて扱い、残りの1つ（ELSE）で今の流れを続ける", () => {

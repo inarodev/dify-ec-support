@@ -8,15 +8,15 @@ const now = new Date("2026-12-16T03:00:00Z"); // 12月16日（水）12時（日�
 
 describe("ダッシュボードの集計", () => {
   const rows = [
-    { category: "faq", result: "resolved" as const, started_at: "2026-12-16T01:30:00Z" }, // 16日10:30 営業時間内
-    { category: "faq", result: "resolved" as const, started_at: "2026-12-15T12:00:00Z" }, // 15日21:00 時間外
+    { category: "faq", result: "resolved" as const, started_at: "2026-12-16T01:30:00Z" }, // 16日10:30（営業時間内）
+    { category: "faq", result: "resolved" as const, started_at: "2026-12-15T12:00:00Z" }, // 15日21:00（時間外）
     { category: "order_change", result: "handed_off" as const, started_at: "2026-12-14T02:00:00Z" }, // 休業日の11時
     { category: "stock", result: "handed_off" as const, started_at: "2026-12-10T02:00:00Z" }, // 期間外
     { category: "unknown", result: "resolved" as const, started_at: "2026-12-16T01:00:00Z" }, // 分類が不明
   ];
   const d = summarize(rows, now, 3, calendar);
 
-  it("期間内だけ数え、解決の割合を出す", () => {
+  it("期間外の行と分類が不明な行は数えず、解決の割合を出す", () => {
     assert.equal(d.from, "2026-12-14");
     assert.equal(d.to, "2026-12-16");
     assert.deepEqual([d.total, d.resolved, d.handedOff], [3, 2, 1]);

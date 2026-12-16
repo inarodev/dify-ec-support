@@ -4,15 +4,15 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/admin/auth";
 import { formatDateTime, mailtoHref } from "@/lib/admin/format";
 import { getInquiry } from "@/lib/admin/inquiry-store";
-import { categoryLabel } from "@/lib/categories";
-import { HOLD_REASONS, STOCK_RESULTS, urgencyOf } from "@/lib/inquiry-status";
+import { categoryLabel, hasProduct } from "@/lib/categories";
+import { CONTACT_METHODS, HOLD_REASONS, STOCK_RESULTS, urgencyOf } from "@/lib/inquiry-status";
 import { DueLabel } from "../../due-label";
 import { StatusBadge } from "../../status-badge";
 import { UpdateForm } from "./update-form";
 
 export async function generateMetadata({ params }: PageProps<"/admin/inquiries/[id]">): Promise<Metadata> {
   const { id } = await params;
-  return { title: `${id} | SAMPLE SELECT SHOP スタッフ画面` };
+  return { title: id };
 }
 
 /** 項目名と値の1行。値がないときは「なし」 */
@@ -32,7 +32,7 @@ export default async function InquiryPage({ params }: PageProps<"/admin/inquirie
   if (!q) notFound();
 
   const urgency = urgencyOf(q, new Date());
-  const withStock = q.category === "stock" || q.category === "restock";
+  const withStock = hasProduct(q.category);
 
   return (
     <>
@@ -72,7 +72,7 @@ export default async function InquiryPage({ params }: PageProps<"/admin/inquirie
                 </span>
               ) : (
                 <span>
-                  電話 <span className="tabular">{q.contact_value}</span>
+                  {CONTACT_METHODS.phone} <span className="tabular">{q.contact_value}</span>
                   {q.preferred_time && <span className="ml-2 text-sm text-ink-soft">つながりやすい時間：{q.preferred_time}</span>}
                 </span>
               )}
@@ -113,6 +113,7 @@ export default async function InquiryPage({ params }: PageProps<"/admin/inquirie
           <h2 id="record-heading" className="mb-5 text-lg font-bold">
             対応の記録
           </h2>
+          {/* qをそのまま渡すと、フォームで使わない項目（お客さまの連絡先など）までブラウザに送るので、使う項目だけにする */}
           <UpdateForm
             id={q.id}
             withStock={withStock}

@@ -1,6 +1,7 @@
 // コードノードのテスト。実行：npm test
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { CATEGORIES, type CategoryCode, canHandOff, categoryLabel } from "../../src/lib/categories.ts";
 import { loadCodeNode } from "./source.ts";
 
 const clock = loadCodeNode("clock.js");
@@ -94,6 +95,37 @@ describe("分類を整理", () => {
   it("直前の用件がわからないスタッフ対応の希望と、知らないクラス名は「その他」", () => {
     assert.equal(route({ class_name: "スタッフ対応の希望", last_category: "faq" }).group, "other");
     assert.equal(route({ class_name: "知らないクラス", last_category: "" }).category, "other");
+  });
+});
+
+// コードノードの中の分類の名前と「引き継げる分類」は、アプリの分類と別に書いてあるので、ずれていないか確かめる
+describe("分類の名前と引き継ぎが、アプリ（src/lib/categories.ts）と同じ", () => {
+  // Object.keysの結果はstring[]の型になるので、分類のコードの型に直す
+  const codes = Object.keys(CATEGORIES) as CategoryCode[];
+
+  it("分類を整理：どの分類も、名前・コード・引き継ぐかがアプリと同じになる", () => {
+    for (const code of codes) {
+      const out = route({ class_name: categoryLabel(code), last_category: "" });
+      assert.equal(out.category, code, code);
+      assert.equal(out.category_label, categoryLabel(code), code);
+      // 引き継げる分類だけ、handoff_categoryにコードが入る
+      assert.equal(out.handoff_category, canHandOff(code) ? code : "", code);
+    }
+  });
+
+  it("分類を整理：「スタッフ対応の希望」で聞き取りを始めるのは、アプリで引き継げる分類のときだけ", () => {
+    for (const code of codes) {
+      const out = route({ class_name: "スタッフ対応の希望", last_category: code });
+      assert.equal(out.group, canHandOff(code) ? "collect" : "other", code);
+      if (canHandOff(code)) assert.equal(out.category_label, categoryLabel(code), code);
+    }
+  });
+
+  it("聞き取った内容をまとめる：引き継げる分類の名前がアプリと同じ（ほかの分類は聞き取らないので名前を持たない）", () => {
+    for (const code of codes) {
+      const out = collect({ category: code });
+      assert.equal(out.category_label, canHandOff(code) ? categoryLabel(code) : "", code);
+    }
   });
 });
 

@@ -20,7 +20,7 @@
     {
       "binding": "DB",
       "database_name": "dify-ec-support",
-      // database_idは書かない。初回のデプロイで自動作成され、ここに書き込まれる
+      // database_idは書かない。初回のデプロイでdatabase_nameの名前のD1が自動で作られ、以降も名前で同じD1につながる
       "migrations_dir": "db/migrations"
     }
   ],

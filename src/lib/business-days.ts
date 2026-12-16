@@ -1,5 +1,6 @@
 // 営業日と返答期限の計算。
-// 休業日の一覧は引数で受け取り、このファイルは何もimportしない（Node.jsのテストからそのまま読み込めるようにするため）。
+// 休業日の一覧は引数で受け取り、このファイルは何もimportしない
+// （Node.jsで直接動くscripts/seed-dummy.tsや、ブラウザで動くダッシュボードのグラフからも読み込めるようにするため）。
 // サーバー（Workers）の時計はUTCなので、日本時間に直してから判定する。
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -8,7 +9,7 @@ const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"] as const;
 /** EC窓口の営業時間（平日10時〜18時） */
 export const OPEN_HOUR = 10;
 export const CLOSE_HOUR = 18;
-/** 営業日のこの時刻より前に受け付けた問い合わせは、その日のうちに返答する（仮のルール。手順3で確定） */
+/** 営業日のこの時刻より前に受け付けた問い合わせは、その日のうちに返答する */
 export const SAME_DAY_CUTOFF_HOUR = 16;
 
 export type Calendar = { closedDates: ReadonlySet<string> };
@@ -24,24 +25,35 @@ export function toJst(at: Date): { dateKey: string; hour: number; minute: number
   return { dateKey: jst.toISOString().slice(0, 10), hour: jst.getUTCHours(), minute: jst.getUTCMinutes() };
 }
 
+// 日付（YYYY-MM-DD）だけを扱うときは、UTCの0時として計算する（時差で日付がずれないように）
 function weekdayOf(dateKey: string): number {
   return new Date(`${dateKey}T00:00:00Z`).getUTCDay();
 }
 
-function addDays(dateKey: string, days: number): string {
+/** 曜日の1文字（日〜土） */
+export function weekdayJa(dateKey: string): string {
+  return WEEKDAYS[weekdayOf(dateKey)];
+}
+
+export function isWeekend(dateKey: string): boolean {
+  const weekday = weekdayOf(dateKey);
+  return weekday === 0 || weekday === 6;
+}
+
+/** days日後（負の数なら前）の日付 */
+export function addDays(dateKey: string, days: number): string {
   const d = new Date(`${dateKey}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
 
-/** 日本時間のその日のhour時ちょうどを、UTCのISO文字列にする */
-export function jstToIso(dateKey: string, hour: number): string {
-  return new Date(Date.parse(`${dateKey}T00:00:00Z`) + hour * 60 * 60 * 1000 - JST_OFFSET_MS).toISOString();
+/** 日本時間のその日のhour時minute分を、UTCのISO文字列にする */
+export function jstToIso(dateKey: string, hour: number, minute = 0): string {
+  return new Date(Date.parse(`${dateKey}T00:00:00Z`) + (hour * 60 + minute) * 60 * 1000 - JST_OFFSET_MS).toISOString();
 }
 
 export function isBusinessDay(calendar: Calendar, dateKey: string): boolean {
-  const weekday = weekdayOf(dateKey);
-  return weekday !== 0 && weekday !== 6 && !calendar.closedDates.has(dateKey);
+  return !isWeekend(dateKey) && !calendar.closedDates.has(dateKey);
 }
 
 /** dateKeyより後で、いちばん近い営業日 */
@@ -59,7 +71,7 @@ export function isBusinessHours(calendar: Calendar, at: Date): boolean {
 /** 「12月21日（月）」の形にする */
 export function formatDateJa(dateKey: string): string {
   const [, month, day] = dateKey.split("-").map(Number);
-  return `${month}月${day}日（${WEEKDAYS[weekdayOf(dateKey)]}）`;
+  return `${month}月${day}日（${weekdayJa(dateKey)}）`;
 }
 
 export type ReplyDue = {

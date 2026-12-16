@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { requireStaff } from "@/lib/admin/auth";
 import { logout } from "./actions";
 import { NavLink } from "./nav-link";
-
-export const metadata: Metadata = { title: "SAMPLE SELECT SHOP スタッフ画面" };
 
 export default async function StaffLayout({ children }: LayoutProps<"/admin">) {
   const staff = await requireStaff();

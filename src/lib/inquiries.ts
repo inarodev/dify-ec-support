@@ -1,15 +1,17 @@
 // 問い合わせ（inquiries）の保存
 import { toJst } from "./business-days";
-import type { CategoryCode } from "./categories";
+import type { CategoryCode, Priority } from "./categories";
+import { formatInquiryId, inquiryIdPrefix } from "./inquiry-row";
+import type { ContactMethod } from "./inquiry-status";
 
 export type NewInquiry = {
   conversationId?: string;
   category: CategoryCode;
-  priority: "high" | "normal";
+  priority: Priority;
   summary: string;
   orderNumber?: string;
   customerName: string;
-  contactMethod: "email" | "phone";
+  contactMethod: ContactMethod;
   contactValue: string;
   preferredTime?: string;
   productId?: string;
@@ -29,12 +31,12 @@ const INSERT_SQL = `
 `;
 
 /**
- * 受付番号を採番して保存し、受付番号を返す。
- * 受付番号は「Q-受付日（日本時間のYYMMDD）-その日の連番3桁」（例：Q-261216-001）。
+ * 受付番号（例：Q-261216-001。形はinquiry-row.tsのformatInquiryId）を採番して保存し、受付番号を返す。
  * 同時に受け付けて番号がぶつかったときは、番号を取り直して最大3回まで試す。
  */
 export async function insertInquiry(db: D1Database, inquiry: NewInquiry): Promise<string> {
-  const prefix = `Q-${toJst(new Date(inquiry.receivedAt)).dateKey.slice(2).replaceAll("-", "")}-`;
+  const dateKey = toJst(new Date(inquiry.receivedAt)).dateKey;
+  const prefix = inquiryIdPrefix(dateKey);
 
   for (let attempt = 1; ; attempt++) {
     const last = await db
@@ -42,7 +44,7 @@ export async function insertInquiry(db: D1Database, inquiry: NewInquiry): Promis
       .bind(`${prefix}%`)
       .first<{ id: string }>();
     const next = last ? Number(last.id.slice(prefix.length)) + 1 : 1;
-    const id = `${prefix}${String(next).padStart(3, "0")}`;
+    const id = formatInquiryId(dateKey, next);
 
     try {
       // D1はundefinedを受け付けないので、値がない項目はnullにして渡す（?? nullの部分）

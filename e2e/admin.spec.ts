@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { DEMO_USER } from "@/lib/admin/demo-account";
 import { chooseStatus, login, NO_LOGIN, openFirstInquiry, STAFF_AUTH_FILE, submitLogin } from "./support/staff";
 
 // 管理画面（/admin）のE2Eテスト。
@@ -25,7 +26,7 @@ test.describe("ログイン", () => {
     await expect(page.getByRole("alert").filter({ hasText: "IDかパスワードが違います" })).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/login$/);
     // 入れたIDは残り、パスワードだけ入れ直せばよい
-    await expect(page.getByLabel("ID", { exact: true })).toHaveValue("staff");
+    await expect(page.getByLabel("ID", { exact: true })).toHaveValue(DEMO_USER);
 
     // ログインできていないので、一覧を開くとログイン画面に戻る
     await page.goto("/admin/inquiries");

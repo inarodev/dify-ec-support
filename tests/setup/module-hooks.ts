@@ -1,5 +1,5 @@
 // ユニットテスト（npm test）で、アプリのコード（src/）をNode.jsでそのまま読み込めるようにする設定。
-// package.jsonのtestスクリプトで、node --import ./tests/setup/module-hooks.ts --test ... として読み込む。
+// package.jsonのtestスクリプトで、`node --import ./tests/setup/module-hooks.ts --test ...`として読み込む。
 //
 // アプリのコードはNext.js（バンドラー）向けの書き方で、Node.jsだけでは次の3つが読み込めない。
 // アプリのコードは変えずに、テストのときだけNode.jsの読み込み方を足して解決する。
@@ -16,7 +16,7 @@ const srcUrl = new URL("../../src/", import.meta.url);
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    // 1. "@/" で始まる別名を、src/のファイルのURLに置き換える
+    // 1. "@/"で始まる別名を、src/のファイルのURLに置き換える
     const target = specifier.startsWith("@/") ? new URL(specifier.slice(2), srcUrl).href : specifier;
 
     let resolved;

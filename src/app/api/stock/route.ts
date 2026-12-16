@@ -6,9 +6,6 @@ import { z } from "zod";
 import { authorize, errorResponse, issuesOf, optionalText } from "@/lib/api";
 import { compareSizes, findProducts, matchColor, matchSize } from "@/lib/product-match";
 
-// 毎回D1を読むので、ビルド時に作り置きしない
-export const dynamic = "force-dynamic";
-
 const STOCK_NOTE =
   "システム上の在庫数です。実店舗と在庫を共有しているため、実際の在庫はスタッフが確認してご連絡します。";
 
