@@ -21,4 +21,4 @@
 | `ask.md` | LLM：足りない項目を聞く | システムプロンプト |
 | `extract.md` | 抽出：聞き取り | システムプロンプト（分類・抽出） |
 | `stock-params.md` | 抽出：商品・色・サイズ | システムプロンプト（分類・抽出） |
-| `answer-*.md` | 回答ノード（LLMを使わない定型文） | 回答 |
+| `answer-busy.md`・`answer-cancel.md`・`answer-decline.md`・`answer-register-error.md`・`answer-summary.md` | 回答ノード（LLMを使わない定型文） | 回答 |

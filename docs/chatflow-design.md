@@ -33,14 +33,14 @@ flowchart TD
   route --> group{動きのグループ}
   group -->|答える：FAQ・発送日の確認| rules1[知識検索：ルール] --> faq[LLM：回答]
   group -->|答える：商品相談| products[知識検索：商品・ルール] --> product[LLM：サイズの提案・聞き返し]
-  group -->|すぐ聞き取る：注文の変更・配送トラブル・誤配送| rules2[知識検索：ルール] --> extract
+  group -->|すぐ聞き取る：注文の変更・配送トラブル・誤配送| extract
   group -->|提案する：返品・入荷・アカウント・クレーム| rules3[知識検索：ルール] --> offer[LLM：案内と、スタッフ対応の提案]
   group -->|在庫を調べる| stockParams[抽出：商品・色・サイズ] --> stockApi[HTTP：在庫API] --> stockResult[コード：在庫の結果を整理] --> stock[LLM：在庫の案内と、スタッフ確認の提案]
   group -->|スタッフ対応の希望| extract
   group -->|その他| other[LLM：ショップのこと以外は答えられないと伝える]
 
   extract --> merge[コード：聞き取った内容をまとめる]
-  merge -->|足りない項目あり| ask[LLM：条件の案内と、足りない項目だけ聞く]
+  merge -->|足りない項目あり| rules2[知識検索：ルール] --> ask[LLM：条件の案内と、足りない項目だけ聞く]
   merge -->|そろった| register[HTTP：問い合わせ登録API] --> registerResult[コード：登録の結果を整理] --> summary[回答：受付内容のまとめ]
 ```
 

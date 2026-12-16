@@ -45,7 +45,11 @@ DifyのチャットフローからHTTPリクエストで呼ぶAPIです。実装
 ```json
 {
   "found": false,
-  "candidates": [{ "id": "PF-001", "name": "スビンコットン クルーネックTシャツ", "brand": "PLAINFOLD" }],
+  "candidates": [
+    { "id": "PF-001", "name": "スビンコットン クルーネックTシャツ", "brand": "PLAINFOLD" },
+    { "id": "LW-001", "name": "ヘビーウェイト ビッグTシャツ", "brand": "LOFTWIDE" },
+    { "id": "PT-001", "name": "コンパクト リブTシャツ", "brand": "PETALUNE" }
+  ],
   "message": "「Tシャツ」に当てはまる商品が3点あります。どの商品か確認してください。"
 }
 ```

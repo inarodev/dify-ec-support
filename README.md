@@ -67,9 +67,9 @@ AIのモデルは無料枠のものを使っているため、混雑時はエラ
 
 1. プロンプト（`dify/prompts/`）とコードノード（`dify/code/`）を書き、`npm test`でコードノードとDSLの形を確かめる
 2. `npm run build:dify`で、`dify/inquiry-bot.yml`を作る
-3. Difyの「DSLファイルをインポート」で読み込み、ナレッジの選び直しと、APIのシークレットの設定をして公開する（手順は`docs/dify-setup.md`）
+3. Difyの「DSLファイルをインポート」で読み込み、APIのシークレットを設定して公開する（手順は[Difyの設定手順](docs/dify-setup.md)）
 
-ナレッジの商品データ（`knowledge/products.md`）とD1の商品・在庫も、`data/products.json`から作っています。チャットフローの流れは`docs/chatflow-design.md`にまとめています。
+ナレッジの商品データ（`knowledge/products.md`）とD1の商品・在庫も、`data/products.json`から作っています。チャットフローの流れは[チャットフローの設計](docs/chatflow-design.md)にまとめています。
 
 ## ファイル構成
 
@@ -112,7 +112,7 @@ npm run db:dummy:local           # ダッシュボード用のダミーの会話
 npm run dev                      # http://localhost:3000
 ```
 
-管理画面は http://localhost:3000/admin です。デモ用のIDとパスワードは、ログイン画面に表示しています（`src/lib/admin/demo-account.ts`）。ログイン状態は署名付きのクッキーで持ち、署名の鍵は`API_SECRET`から作ります。
+管理画面は`http://localhost:3000/admin`です。デモ用のIDとパスワードは、ログイン画面に表示しています（`src/lib/admin/demo-account.ts`）。ログイン状態は署名付きのクッキーで持ち、署名の鍵は`API_SECRET`から作ります。
 
 | コマンド | 内容 |
 | --- | --- |
@@ -144,7 +144,3 @@ npm run dev                      # http://localhost:3000
 ## ダミーデータについて
 
 ショップ名・ブランド名・商品・住所・電話番号・メールアドレスは、すべて架空のダミーです。実在の地名や連絡先は使っていません（住所は「東京都XXX」、メールは例示用のドメイン`example.com`）。
-
----
-
-制作：inaro.dev
