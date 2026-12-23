@@ -2,7 +2,7 @@
 // 期待値の根拠：docs/api.md、data/products.json、db/seed/products.sql（在庫数）
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertBadRequest, getApi } from "./helpers.ts";
+import { assertBadRequest, getApi } from "@/tests/api/helpers";
 
 type Item = { color: string; size: string; quantity: number };
 type Found = {

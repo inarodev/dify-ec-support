@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { brandName, brands, products, sizeRange, yen } from "./catalog.ts";
+import { brandName, brands, products, sizeRange, yen } from "@/lib/catalog";
 
 describe("sizeRange：サイズの範囲の表示", () => {
   it("2つ以上なら「最初〜最後」", () => {

@@ -3,10 +3,10 @@
 // 同じ日に作れば同じ中身になる（乱数の種を日付から作るため）。worker.tsのCron（demo-reset.ts）でも、この関数でデータを戻す。
 // scripts/seed-dummy.tsがNode.jsで直接読み込むので、importは拡張子.tsまで書く（tsconfigの@/の別名も使えない）。
 // ここからimportするファイルも同じ書き方にする
-import { addDays, type Calendar, isWeekend, jstToIso, replyDue, toJst } from "./business-days.ts";
-import { type CategoryCode, hasProduct, priorityOf } from "./categories.ts";
-import { formatInquiryId, type InquiryRow } from "./inquiry-row.ts";
-import type { HoldReason, Status } from "./inquiry-status.ts";
+import { addDays, type Calendar, isWeekend, jstToIso, replyDue, toJst } from "@/lib/business-days";
+import { type CategoryCode, hasProduct, priorityOf } from "@/lib/categories";
+import { formatInquiryId, type InquiryRow } from "@/lib/inquiry-row";
+import type { HoldReason, Status } from "@/lib/inquiry-status";
 
 /** デモのデータを作る日数。ダッシュボードもこの日数分を集計する（グラフに空いた日が出ないように） */
 export const DEMO_DAYS = 30;

@@ -1,8 +1,8 @@
 // 問い合わせ（inquiries）の保存
-import { toJst } from "./business-days";
-import type { CategoryCode, Priority } from "./categories";
-import { formatInquiryId, inquiryIdPrefix } from "./inquiry-row";
-import type { ContactMethod } from "./inquiry-status";
+import { toJst } from "@/lib/business-days";
+import type { CategoryCode, Priority } from "@/lib/categories";
+import { formatInquiryId, inquiryIdPrefix } from "@/lib/inquiry-row";
+import type { ContactMethod } from "@/lib/inquiry-status";
 
 export type NewInquiry = {
   conversationId?: string;

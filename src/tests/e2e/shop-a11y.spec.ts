@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { findA11yViolations } from "./support/axe";
-import { waitForDifyBubble } from "./support/dify";
+import { findA11yViolations } from "@/tests/e2e/support/axe";
+import { waitForDifyBubble } from "@/tests/e2e/support/dify";
 
 // ショップのページのアクセシビリティ（axe、WCAG 2のA・AA）。PCの幅とスマホの幅の両方で動く
 

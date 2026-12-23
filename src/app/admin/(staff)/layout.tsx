@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/admin/auth";
-import { logout } from "./actions";
-import { NavLink } from "./nav-link";
+import { logout } from "@/app/admin/(staff)/actions";
+import { NavLink } from "@/app/admin/(staff)/nav-link";
 
 export default async function StaffLayout({ children }: LayoutProps<"/admin">) {
   const staff = await requireStaff();

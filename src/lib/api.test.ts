@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { z } from "zod";
-import { authorize, errorResponse, issuesOf, optionalText, readJson } from "./api.ts";
+import { authorize, errorResponse, issuesOf, optionalText, readJson } from "@/lib/api";
 
 describe("optionalText：省略できる文字列の項目", () => {
   const schema = optionalText(5);

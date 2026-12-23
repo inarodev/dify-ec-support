@@ -2,7 +2,7 @@
 // Node.jsだけでは読めないので、tests/setup/module-hooks.tsの解決フックで`src/`に読み替えて動かす
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatDateTime, mailtoHref } from "./format.ts";
+import { formatDateTime, mailtoHref } from "@/lib/admin/format";
 
 describe("formatDateTime：管理画面の日時（日本時間）", () => {
   it("UTCの日時を、日本時間の「月/日（曜日）時:分」にする", () => {

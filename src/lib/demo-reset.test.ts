@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { resetDemoData } from "./demo-reset.ts";
+import { resetDemoData } from "@/lib/demo-reset";
 
 // D1の偽物。resetDemoDataが使うprepareとbatchだけを持ち、送られたSQLを記録する
 function fakeD1() {

@@ -12,7 +12,7 @@ import {
   type Status,
   type StockResult,
 } from "@/lib/inquiry-status";
-import { saveInquiry, type SaveState } from "../../actions";
+import { saveInquiry, type SaveState } from "@/app/admin/(staff)/actions";
 
 type Props = {
   id: string;

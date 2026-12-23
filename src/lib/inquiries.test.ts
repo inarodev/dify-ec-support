@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { insertInquiry, type NewInquiry } from "./inquiries.ts";
+import { insertInquiry, type NewInquiry } from "@/lib/inquiries";
 
 // ---- D1の偽物 ----
 // 本物のD1Databaseはメソッドが多いが、insertInquiryが使うのは

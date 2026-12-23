@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { compareForList, remainingLabel, urgencyOf } from "./inquiry-status.ts";
+import { compareForList, remainingLabel, urgencyOf } from "@/lib/inquiry-status";
 
 const now = new Date("2026-12-15T03:00:00Z"); // 日本時間12時
 const hours = (h: number) => new Date(now.getTime() + h * 60 * 60 * 1000).toISOString();

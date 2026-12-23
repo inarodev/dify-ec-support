@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { login, type LoginState } from "./actions";
+import { login, type LoginState } from "@/app/admin/login/actions";
 
 const initialState: LoginState = {};
 

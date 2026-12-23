@@ -1,5 +1,5 @@
 // 商品データ（data/products.json）を、ショップの画面で使いやすい形で読み出す
-import catalog from "../../data/products.json";
+import catalog from "@/data/products.json";
 
 export const products = catalog.products;
 export const brands = catalog.brands;

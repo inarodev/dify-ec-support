@@ -4,8 +4,8 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createCalendar } from "../src/lib/business-days.ts";
-import { DEMO_DAYS, generateDummyData, toReplaceSql } from "../src/lib/dummy-data.ts";
+import { createCalendar } from "@/lib/business-days";
+import { DEMO_DAYS, generateDummyData, toReplaceSql } from "@/lib/dummy-data";
 
 const target = process.argv[2];
 if (target !== "--local" && target !== "--remote") {
@@ -13,11 +13,11 @@ if (target !== "--local" && target !== "--remote") {
   process.exit(1);
 }
 
-const root = join(import.meta.dirname, "..");
+const root = join(import.meta.dirname, "../..");
 const readJson = <T>(path: string) => JSON.parse(readFileSync(join(root, path), "utf8")) as T;
-const holidays = readJson<{ closedDays: { date: string }[] }>("data/holidays.json");
+const holidays = readJson<{ closedDays: { date: string }[] }>("src/data/holidays.json");
 const catalog = readJson<{ products: { id: string; name: string; colors: string[]; sizes: string[] }[] }>(
-  "data/products.json",
+  "src/data/products.json",
 );
 
 const data = generateDummyData({

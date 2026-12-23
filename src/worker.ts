@@ -2,8 +2,8 @@
 // wrangler.jsoncのmainでこのファイルを指定している
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- 下のファイルはビルドで作られるため、型を読めないことがある
 // @ts-ignore `.open-next/worker.js`は`opennextjs-cloudflare build`で作られる
-import { default as handler } from "./.open-next/worker.js";
-import { resetDemoData } from "./src/lib/demo-reset";
+import { default as handler } from "../.open-next/worker.js";
+import { resetDemoData } from "@/lib/demo-reset";
 
 export default {
   fetch: handler.fetch,

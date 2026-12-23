@@ -53,8 +53,8 @@ type Catalog = {
   products: Product[];
 };
 
-const ROOT = join(import.meta.dirname, "..");
-const INPUT = join(ROOT, "data/products.json");
+const ROOT = join(import.meta.dirname, "../..");
+const INPUT = join(ROOT, "src/data/products.json");
 const KNOWLEDGE_OUT = join(ROOT, "knowledge/products.md");
 const SEED_OUT = join(ROOT, "db/seed/products.sql");
 
@@ -185,7 +185,7 @@ function productChunk(p: Product, brand: Brand, models: Record<ModelKey, Model>)
 function buildKnowledge(catalog: Catalog): { markdown: string; chunks: string[] } {
   const brands = new Map(catalog.brands.map((b) => [b.id, b]));
   const intro = [
-    "<!-- このファイルはdata/products.jsonから自動で生成しています。直接編集せず、node scripts/generate-products.tsで作り直してください。 -->",
+    "<!-- このファイルはsrc/data/products.jsonから自動で生成しています。直接編集せず、npm run generate:productsで作り直してください。 -->",
     "",
     "# 商品データ",
     "",
@@ -215,7 +215,7 @@ function buildSeed(catalog: Catalog): string {
   );
   const values = (rows: string[]) => rows.map((r) => `  (${r})`).join(",\n");
   return [
-    "-- このファイルはdata/products.jsonから自動で生成しています。直接編集しないでください。",
+    "-- このファイルはsrc/data/products.jsonから自動で生成しています。直接編集しないでください。",
     "DELETE FROM stocks;",
     "DELETE FROM products;",
     "",

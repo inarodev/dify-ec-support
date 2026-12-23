@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { DEMO_USER } from "@/lib/admin/demo-account";
-import { chooseStatus, login, NO_LOGIN, openFirstInquiry, STAFF_AUTH_FILE, submitLogin } from "./support/staff";
+import { chooseStatus, login, NO_LOGIN, openFirstInquiry, STAFF_AUTH_FILE, submitLogin } from "@/tests/e2e/support/staff";
 
 // 管理画面（/admin）のE2Eテスト。
 // このファイルのテストは、auth.setup.tsで保存したログイン状態（クッキー）を読み込んで始める

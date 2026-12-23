@@ -1,5 +1,5 @@
 // Slack通知（Incoming Webhook）。人に引き継いだ問い合わせを、スタッフのチャンネルに知らせる
-import { type CategoryCode, categoryLabel, type Priority } from "./categories";
+import { type CategoryCode, categoryLabel, type Priority } from "@/lib/categories";
 
 export type InquiryNotice = {
   id: string;

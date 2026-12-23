@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { products } from "./catalog.ts";
-import { isDark, swatchBackground, swatchFill } from "./swatches.ts";
+import { products } from "@/lib/catalog";
+import { isDark, swatchBackground, swatchFill } from "@/lib/swatches";
 
 const UNKNOWN_GRAY = "#c9cdd3"; // 知らない色のときの灰色
 const HEX6 = /^#[0-9a-f]{6}$/;

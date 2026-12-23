@@ -1,7 +1,7 @@
 // 問い合わせ（inquiriesテーブル）の1行の型と、受付番号の形。
 // 管理画面とダミーデータの両方で使う。scripts/seed-dummy.tsがNode.jsで直接読み込むので、importは拡張子.tsまで書く
-import type { CategoryCode, Priority } from "./categories.ts";
-import type { ContactMethod, ContactRecord, HoldReason, Status, StockResult } from "./inquiry-status.ts";
+import type { CategoryCode, Priority } from "@/lib/categories";
+import type { ContactMethod, ContactRecord, HoldReason, Status, StockResult } from "@/lib/inquiry-status";
 
 export type InquiryRow = {
   id: string;

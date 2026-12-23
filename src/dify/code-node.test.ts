@@ -1,8 +1,8 @@
 // コードノードのテスト。実行：npm test
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CATEGORIES, type CategoryCode, canHandOff, categoryLabel } from "../../src/lib/categories.ts";
-import { loadCodeNode } from "./source.ts";
+import { CATEGORIES, type CategoryCode, canHandOff, categoryLabel } from "@/lib/categories";
+import { loadCodeNode } from "@/dify/code-node";
 
 const clock = loadCodeNode("clock.js");
 const route = loadCodeNode("route.js");

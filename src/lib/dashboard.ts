@@ -1,8 +1,8 @@
 // ダッシュボードのグラフ用に、会話ログを集計する。
 // DBから読んだ行を受け取って数えるだけにする（DBなしでテストできるようにするため）。
 // グラフ（クライアントコンポーネント）からも系列名を読むので、サーバー専用のものはimportしない
-import { addDays, type Calendar, isBusinessHours, toJst } from "./business-days";
-import { CATEGORIES, type CategoryCode } from "./categories";
+import { addDays, type Calendar, isBusinessHours, toJst } from "@/lib/business-days";
+import { CATEGORIES, type CategoryCode } from "@/lib/categories";
 
 export type LogRow = { category: string; result: "resolved" | "handed_off"; started_at: string };
 

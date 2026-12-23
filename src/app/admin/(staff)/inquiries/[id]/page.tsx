@@ -6,9 +6,9 @@ import { formatDateTime, mailtoHref } from "@/lib/admin/format";
 import { getInquiry } from "@/lib/admin/inquiry-store";
 import { categoryLabel, hasProduct } from "@/lib/categories";
 import { CONTACT_METHODS, HOLD_REASONS, STOCK_RESULTS, urgencyOf } from "@/lib/inquiry-status";
-import { DueLabel } from "../../due-label";
-import { StatusBadge } from "../../status-badge";
-import { UpdateForm } from "./update-form";
+import { DueLabel } from "@/app/admin/(staff)/due-label";
+import { StatusBadge } from "@/app/admin/(staff)/status-badge";
+import { UpdateForm } from "@/app/admin/(staff)/inquiries/[id]/update-form";
 
 export async function generateMetadata({ params }: PageProps<"/admin/inquiries/[id]">): Promise<Metadata> {
   const { id } = await params;

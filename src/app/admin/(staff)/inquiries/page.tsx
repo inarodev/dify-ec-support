@@ -5,8 +5,8 @@ import { listInquiries } from "@/lib/admin/inquiry-store";
 import { requireStaff } from "@/lib/admin/auth";
 import { categoryLabel } from "@/lib/categories";
 import { compareForList, CONTACT_METHODS, STATUSES, type Status, urgencyOf } from "@/lib/inquiry-status";
-import { DueLabel } from "../due-label";
-import { StatusBadge } from "../status-badge";
+import { DueLabel } from "@/app/admin/(staff)/due-label";
+import { StatusBadge } from "@/app/admin/(staff)/status-badge";
 
 export const metadata: Metadata = { title: "問い合わせ" };
 

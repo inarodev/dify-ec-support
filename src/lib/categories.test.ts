@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CATEGORIES, type CategoryCode, canHandOff, categoryLabel, priorityOf, toCategoryCode } from "./categories.ts";
+import { CATEGORIES, type CategoryCode, canHandOff, categoryLabel, priorityOf, toCategoryCode } from "@/lib/categories";
 
 // docs/api.mdの「分類のコード」の表。実装をコピーせず、仕様書から書き写して突き合わせる
 const SPEC: [code: CategoryCode, label: string, handoff: boolean][] = [

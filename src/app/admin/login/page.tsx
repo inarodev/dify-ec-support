@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentStaff } from "@/lib/admin/auth";
 import { DEMO_PASSWORD, DEMO_USER } from "@/lib/admin/demo-account";
-import { LoginForm } from "./login-form";
+import { LoginForm } from "@/app/admin/login/login-form";
 
 export const metadata: Metadata = { title: "ログイン" };
 

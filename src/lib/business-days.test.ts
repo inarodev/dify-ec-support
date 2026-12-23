@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { createCalendar, formatDateJa, isBusinessDay, isBusinessHours, replyDue, toJst } from "./business-days.ts";
+import { createCalendar, formatDateJa, isBusinessDay, isBusinessHours, replyDue, toJst } from "@/lib/business-days";
 
 type Holidays = { closedDays: { date: string; name: string }[] };
 const holidays = JSON.parse(
-  readFileSync(join(import.meta.dirname, "../../data/holidays.json"), "utf8"),
+  readFileSync(join(import.meta.dirname, "../data/holidays.json"), "utf8"),
 ) as Holidays;
 const calendar = createCalendar(holidays.closedDays.map((d) => d.date));
 

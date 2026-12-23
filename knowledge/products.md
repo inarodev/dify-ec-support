@@ -1,4 +1,4 @@
-<!-- このファイルはdata/products.jsonから自動で生成しています。直接編集せず、node scripts/generate-products.tsで作り直してください。 -->
+<!-- このファイルはsrc/data/products.jsonから自動で生成しています。直接編集せず、npm run generate:productsで作り直してください。 -->
 
 # 商品データ
 

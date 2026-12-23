@@ -1,7 +1,7 @@
 // Route Handlerで共通に使う処理（認証、JSONの読み取り、エラーの返し方）
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { z } from "zod";
-import { type CategoryCode, toCategoryCode } from "./categories";
+import { type CategoryCode, toCategoryCode } from "@/lib/categories";
 
 /**
  * 省略できる文字列の項目。Difyは空の項目を空文字（""）で送ってくることがあるので、

@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { CATEGORIES } from "../src/lib/categories.ts";
-import { loadCodeNode } from "./code/source.ts";
-import { buildDsl, CLASSIFY_CLASSES, CONVERSATION_VARIABLES, renderDsl } from "./dsl.ts";
+import { CATEGORIES } from "@/lib/categories";
+import { loadCodeNode } from "@/dify/code-node";
+import { buildDsl, CLASSIFY_CLASSES, CONVERSATION_VARIABLES, renderDsl } from "@/dify/dsl";
 
 type Node = { id: string; data: Record<string, unknown> & { type: string; title: string } };
 type Edge = { source: string; sourceHandle: string; target: string };
@@ -83,7 +83,7 @@ function dominators(): Map<string, Set<string>> {
 
 describe("DSL（dify/inquiry-bot.yml）", () => {
   it("ファイルが最新（npm run build:difyで作り直してある）", () => {
-    const file = readFileSync(join(import.meta.dirname, "inquiry-bot.yml"), "utf8");
+    const file = readFileSync(join(import.meta.dirname, "../../dify/inquiry-bot.yml"), "utf8");
     assert.equal(file, renderDsl());
   });
 

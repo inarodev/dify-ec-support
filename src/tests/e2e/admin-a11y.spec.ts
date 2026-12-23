@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { findA11yViolations } from "./support/axe";
-import { chooseStatus, NO_LOGIN, openFirstInquiry, STAFF_AUTH_FILE, submitLogin } from "./support/staff";
+import { findA11yViolations } from "@/tests/e2e/support/axe";
+import { chooseStatus, NO_LOGIN, openFirstInquiry, STAFF_AUTH_FILE, submitLogin } from "@/tests/e2e/support/staff";
 
 // 管理画面のアクセシビリティ（axe、WCAG 2のA・AA）。違反がないことを期待する
 test.use({ storageState: STAFF_AUTH_FILE });

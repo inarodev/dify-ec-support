@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-const ROOT = join(import.meta.dirname, "../..");
+const ROOT = join(import.meta.dirname, "../../..");
 
 export const BASE_URL = (process.env.BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
 
@@ -144,7 +144,7 @@ export function sqlString(value: string): string {
 
 // ---- 返答期限の期待値（docs/api.mdのルールから、実装とは別に計算する） ----
 
-const holidays = JSON.parse(readFileSync(join(ROOT, "data/holidays.json"), "utf8")) as {
+const holidays = JSON.parse(readFileSync(join(ROOT, "src/data/holidays.json"), "utf8")) as {
   closedDays: { date: string }[];
 };
 const closedDates = new Set(holidays.closedDays.map((d) => d.date));

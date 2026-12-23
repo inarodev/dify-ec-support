@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo, Zen_Kaku_Gothic_New } from "next/font/google";
-import "./globals.css";
+import "@/app/globals.css";
 
 // 日本語の文字は数が多いので、Googleフォントは文字の範囲ごとに分けたファイルを、使う分だけ読み込む。
 // subsetsのlatinは、最初に読み込んでおく（preload）英数字の分

@@ -1,4 +1,4 @@
--- このファイルはdata/products.jsonから自動で生成しています。直接編集しないでください。
+-- このファイルはsrc/data/products.jsonから自動で生成しています。直接編集しないでください。
 DELETE FROM stocks;
 DELETE FROM products;
 

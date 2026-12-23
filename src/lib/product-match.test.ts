@@ -1,8 +1,8 @@
 // 実行：npm test
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { brandName, products as catalogProducts } from "./catalog.ts";
-import { compareSizes, findProducts, matchColor, matchSize } from "./product-match.ts";
+import { brandName, products as catalogProducts } from "@/lib/catalog";
+import { compareSizes, findProducts, matchColor, matchSize } from "@/lib/product-match";
 
 // data/products.jsonの商品から、DBのproductsテーブルと同じ形の一覧を作る
 const products = catalogProducts.map((p) => ({

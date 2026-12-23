@@ -10,7 +10,7 @@ type Holidays = { closedDays: { date: string }[] };
 /** dify/code/のファイルを読み、休業日の一覧を差し込んだソースを返す */
 export function codeNodeSource(fileName: string): string {
   const source = readFileSync(join(ROOT, "dify/code", fileName), "utf8");
-  const holidays = JSON.parse(readFileSync(join(ROOT, "data/holidays.json"), "utf8")) as Holidays;
+  const holidays = JSON.parse(readFileSync(join(ROOT, "src/data/holidays.json"), "utf8")) as Holidays;
   return source.replace("/* @closed-dates */ []", JSON.stringify(holidays.closedDays.map((d) => d.date)));
 }
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createCalendar } from "./business-days.ts";
-import { summarize } from "./dashboard.ts";
+import { createCalendar } from "@/lib/business-days";
+import { summarize } from "@/lib/dashboard";
 
 const calendar = createCalendar(["2026-12-14"]); // 月曜を休業日にしておく
 const now = new Date("2026-12-16T03:00:00Z"); // 12月16日（水）12時（日本時間）

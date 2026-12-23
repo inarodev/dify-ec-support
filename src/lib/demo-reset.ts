@@ -1,8 +1,8 @@
 // デモのデータを、毎日決まった時間に初期状態（その日を基準にしたダミーの会話ログと問い合わせ）に戻す。
 // worker.tsのscheduled（Cron Triggers）から呼ぶ
-import { products } from "./catalog";
-import { DEMO_DAYS, generateDummyData, toReplaceSql } from "./dummy-data";
-import { shopCalendar } from "./shop-calendar";
+import { products } from "@/lib/catalog";
+import { DEMO_DAYS, generateDummyData, toReplaceSql } from "@/lib/dummy-data";
+import { shopCalendar } from "@/lib/shop-calendar";
 
 export async function resetDemoData(db: D1Database, now = new Date()) {
   const data = generateDummyData({ now, days: DEMO_DAYS, calendar: shopCalendar, products });

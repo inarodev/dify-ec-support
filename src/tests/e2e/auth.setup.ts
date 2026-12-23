@@ -1,5 +1,5 @@
 import { test as setup } from "@playwright/test";
-import { login, STAFF_AUTH_FILE } from "./support/staff";
+import { login, STAFF_AUTH_FILE } from "@/tests/e2e/support/staff";
 
 // 管理画面のテストの前に1回だけ動く（playwright.config.tsのsetupプロジェクト）。
 // ログインしたクッキーをファイルに保存し、各テストはtest.use({ storageState })で読み込む。

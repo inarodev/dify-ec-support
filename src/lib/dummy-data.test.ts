@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { createCalendar, replyDue, toJst } from "./business-days.ts";
-import { CATEGORIES } from "./categories.ts";
-import { generateDummyData, toReplaceSql } from "./dummy-data.ts";
+import { createCalendar, replyDue, toJst } from "@/lib/business-days";
+import { CATEGORIES } from "@/lib/categories";
+import { generateDummyData, toReplaceSql } from "@/lib/dummy-data";
 
 type Holidays = { closedDays: { date: string }[] };
-const holidays = JSON.parse(readFileSync(join(import.meta.dirname, "../../data/holidays.json"), "utf8")) as Holidays;
+const holidays = JSON.parse(readFileSync(join(import.meta.dirname, "../data/holidays.json"), "utf8")) as Holidays;
 const calendar = createCalendar(holidays.closedDays.map((d) => d.date));
 const products = [
   { id: "PF-001", name: "スビンコットン クルーネックTシャツ", colors: ["ホワイト", "ブラック"], sizes: ["S", "M"] },

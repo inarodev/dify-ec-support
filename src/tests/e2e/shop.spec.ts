@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { waitForDifyBubble } from "./support/dify";
+import { waitForDifyBubble } from "@/tests/e2e/support/dify";
 
 // ショップのページ（/）のE2Eテスト。PCの幅（desktop）とスマホの幅（mobile、390px）の両方で動く。
 // チャットにメッセージは送らない（LLMの無料枠を使うため）。窓を開くところまで

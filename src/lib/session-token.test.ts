@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { deriveSessionKey, signSession, verifySession } from "./session-token.ts";
+import { deriveSessionKey, signSession, verifySession } from "@/lib/session-token";
 
 describe("ログインのクッキー（署名付き）", async () => {
   const key = await deriveSessionKey("test-secret");

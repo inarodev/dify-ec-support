@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 // E2Eテストとアクセシビリティのテストの設定。実行：npm run test:e2e
 export default defineConfig({
-  testDir: "./e2e",
+  testDir: "./src/tests/e2e",
   // 手元のD1（問い合わせのデータ）をテストどうしで共有するので、1つずつ順に動かす
   fullyParallel: false,
   workers: 1,

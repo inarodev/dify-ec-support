@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // OpenNextが作るWorkerに、Cron Triggersの処理を足した入口（worker.ts）
-  "main": "worker.ts",
+  // OpenNextが作るWorkerに、Cron Triggersの処理を足した入口
+  "main": "src/worker.ts",
   "name": "dify-ec-support",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],

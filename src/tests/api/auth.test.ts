@@ -9,7 +9,7 @@ import {
   sqlString,
   testConversationId,
   type Auth,
-} from "./helpers.ts";
+} from "@/tests/api/helpers";
 
 // 認証さえ通れば受け付けられる、正しい入力にしておく（401の理由が認証だけになるように）
 const unauthInquiryId = testConversationId("auth-inquiry");

@@ -4,7 +4,7 @@ import { loadDashboard } from "@/lib/admin/inquiry-store";
 import { formatDateJa } from "@/lib/business-days";
 import { SERIES_LABELS, type Split } from "@/lib/dashboard";
 import { DEMO_DAYS } from "@/lib/dummy-data";
-import { CategoryChart, DailyChart, HourlyChart, Legend } from "./charts";
+import { CategoryChart, DailyChart, HourlyChart, Legend } from "@/app/admin/(staff)/dashboard/charts";
 
 export const metadata: Metadata = { title: "ダッシュボード" };
 

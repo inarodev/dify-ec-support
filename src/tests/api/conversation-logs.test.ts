@@ -11,7 +11,7 @@ import {
   RUN_ID,
   sqlString,
   testConversationId,
-} from "./helpers.ts";
+} from "@/tests/api/helpers";
 
 type Log = {
   conversation_id: string;

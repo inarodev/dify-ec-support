@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { OpenChatButton } from "./chat-actions";
-import { DifyChat } from "./dify-chat";
+import { OpenChatButton } from "@/app/(shop)/chat-actions";
+import { DifyChat } from "@/app/(shop)/dify-chat";
 
 // ショップのページに共通のヘッダーとフッター。チャットのバブルもここに置く
 const NAV = [

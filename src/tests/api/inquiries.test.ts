@@ -13,7 +13,7 @@ import {
   RUN_ID,
   sqlString,
   testConversationId,
-} from "./helpers.ts";
+} from "@/tests/api/helpers";
 
 type Created = {
   inquiry_id: string;

@@ -1,9 +1,9 @@
 import { CLOSE_HOUR, OPEN_HOUR } from "@/lib/business-days";
 import { brandName, brands, products, sizeRange, yen } from "@/lib/catalog";
 import { swatchBackground } from "@/lib/swatches";
-import { BrandLogo } from "./brand-logo";
-import { ExampleQuestions, OpenChatButton } from "./chat-actions";
-import { Garment } from "./garment";
+import { BrandLogo } from "@/app/(shop)/brand-logo";
+import { ExampleQuestions, OpenChatButton } from "@/app/(shop)/chat-actions";
+import { Garment } from "@/app/(shop)/garment";
 
 // チャットで試せる質問の例（docs/test-questions.mdから、ボットの得意なものを選んだ）
 const EXAMPLES = [

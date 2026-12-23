@@ -5,9 +5,9 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Document, isScalar, visit } from "yaml";
-import { codeNodeSource, loadCodeNode } from "./code/source.ts";
+import { codeNodeSource, loadCodeNode } from "@/dify/code-node";
 
-const ROOT = join(import.meta.dirname, "..");
+const ROOT = join(import.meta.dirname, "../..");
 
 const APP_NAME = "SAMPLE SELECT SHOPチャットサポート";
 const API_BASE_URL = "https://dify-ec-support.inaro.workers.dev";
@@ -763,7 +763,7 @@ export function buildDsl() {
 export function renderDsl(): string {
   const header = [
     `# ${APP_NAME}（Difyのチャットフロー）`,
-    "# scripts/build-dify-dsl.tsで生成するファイル。直接編集せず、dify/prompts/・dify/code/・dify/dsl.tsを直して作り直す",
+    "# src/scripts/build-dify-dsl.tsで生成するファイル。直接編集せず、dify/prompts/・dify/code/・src/dify/dsl.tsを直して作り直す",
     "",
   ].join("\n");
   const doc = new Document(buildDsl(), { aliasDuplicateObjects: false, version: "1.1" });
