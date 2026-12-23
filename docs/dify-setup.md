@@ -53,7 +53,7 @@ Difyの更新で画面の項目がこの表と違う場合（推論モデルや�
 
 ## 3. ナレッジのIDをDSLに書く
 
-それぞれのナレッジを開いたときのURL（`https://cloud.dify.ai/datasets/〈ID〉/documents`）の〈ID〉の部分を、`dify/dsl.ts`の`DATASETS`に書き、`npm run build:dify`でDSLを作り直します。IDが合っていれば、読み込んだあとにナレッジを選び直さずに済みます。
+それぞれのナレッジを開いたときのURL（`https://cloud.dify.ai/datasets/〈ID〉/documents`）の〈ID〉の部分を、`src/dify/graph.ts`の`DATASETS`に書き、`npm run build:dify`でDSLを作り直します。IDが合っていれば、読み込んだあとにナレッジを選び直さずに済みます。
 
 ## 4. チャットフローを読み込む
 
@@ -93,7 +93,7 @@ DSLは`dify/inquiry-bot.yml`です。プロンプトやコードを直したら�
 1. チャットフローの編集画面で、左上のアプリ名のメニューから「DSL をインポート」を選び、`dify/inquiry-bot.yml`を読み込む
    - 下書きが上書きされ、シークレット（`API_SECRET`）は空に戻る
 2. 環境変数`API_SECRET`に、シークレットを入れ直す
-3. 右上の「機能」→「会話の開始」をオンにし、あいさつ文と質問の例（3つ）を入れ直す。文は`dify/dsl.ts`の`opening_statement`と`suggested_questions`
+3. 右上の「機能」→「会話の開始」をオンにし、あいさつ文と質問の例（3つ）を入れ直す。文は`src/dify/dsl.ts`の`opening_statement`と`suggested_questions`
    - DSLにも入っているが、この方法で読み込み直すと消えるため
 4. 「プレビュー」で、会話をリセットしてから試す。前の会話の続きのままだと、聞き取りの途中などの段階が残っているため
 5. 問題がなければ「公開する」→「更新を公開」

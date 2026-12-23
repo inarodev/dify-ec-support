@@ -32,7 +32,7 @@ Webhook URLはシークレットです。リポジトリやチャットに貼ら
 
 毎日、日本時間の5時（UTCの20時）に、問い合わせと会話ログを消し、その日を基準にしたダミーデータに入れ替えます。
 
-- 入口：`worker.ts`（OpenNextが作るWorkerに、`scheduled`の処理を足したもの）
+- 入口：`src/worker.ts`（OpenNextが作るWorkerに、`scheduled`の処理を足したもの）
 - 中身：`src/lib/demo-reset.ts`。`npm run db:dummy:remote`と同じデータを、D1の`batch`で入れる（全部成功するか全部取り消される）
 - 時刻：`wrangler.jsonc`の`triggers.crons`（UTCで書く）
 - 手元で試すとき：`npx opennextjs-cloudflare build`のあと、`npx wrangler dev --test-scheduled`で動かし、`http://localhost:8787/__scheduled?cron=0+20+*+*+*`を開く（ローカルのD1が入れ替わる）

@@ -69,29 +69,31 @@ AIのモデルは無料枠のものを使っているため、混雑時はエラ
 2. `npm run build:dify`で、`dify/inquiry-bot.yml`を作る
 3. Difyの「DSLファイルをインポート」で読み込み、APIのシークレットを設定して公開する（手順は[Difyの設定手順](docs/dify-setup.md)）
 
-ナレッジの商品データ（`knowledge/products.md`）とD1の商品・在庫も、`data/products.json`から作っています。チャットフローの流れは[チャットフローの設計](docs/chatflow-design.md)にまとめています。
+ナレッジの商品データ（`knowledge/products.md`）とD1の商品・在庫も、`src/data/products.json`から作っています。チャットフローの流れは[チャットフローの設計](docs/chatflow-design.md)にまとめています。
 
 ## ファイル構成
 
 | パス | 内容 |
 | --- | --- |
+| `src/app/` | ルーティング。ショップのページ、管理画面（`admin/`）、Difyから呼ぶAPI（`api/`） |
+| `src/components/` | 画面の部品。ボタンや入力欄は`ui/`、ヘッダーなどの枠は`layout/`、ほかは機能ごと。商品の写真の代わりに、服の形をSVGで描く（`home/garment.tsx`） |
+| `src/actions/`・`src/queries/`・`src/schemas/` | Server Actions、D1からのデータの取得、Zodでの入力チェック |
+| `src/lib/` | 営業日の計算、商品の探し方、分類、ダッシュボードの集計、ダミーデータの生成、Slack通知などの共通の処理 |
+| `src/dify/` | プロンプトとコードノードから、DSLを組み立てる |
+| `src/data/products.json` | 商品データの元（4ブランド・20点）。価格・サイズ表・在庫数などをここで管理する |
+| `src/data/holidays.json` | EC窓口と発送の休業日（祝日・年末年始） |
+| `src/scripts/` | 商品データの生成、ダミーデータの投入、デプロイ後の動作確認 |
+| `src/tests/` | APIの結合テストとE2Eテスト（ユニットのテストは、対象のファイルの隣） |
+| `src/worker.ts` | Workersの入口。OpenNextが作るWorkerに、毎日データを初期化する処理（Cron Triggers）を足す |
 | `dify/inquiry-bot.yml` | Difyのチャットフロー（DSL）。Difyに読み込む（`npm run build:dify`で生成） |
 | `dify/prompts/` | チャットフローの各ノードのプロンプト |
-| `dify/code/` | チャットフローのコードノード（JavaScript）とテスト |
-| `dify/dsl.ts` | プロンプトとコードノードから、DSLを組み立てる |
-| `src/app/(shop)/` | デモページ（架空ショップのトップ。右下にDifyのチャットを埋め込む。商品の写真の代わりに、服の形をSVGで描く） |
-| `src/app/admin/` | 管理画面（ログイン、問い合わせの一覧・詳細、ダッシュボード） |
-| `src/app/api/` | Difyから呼ぶAPI（在庫確認・問い合わせ登録・会話ログ登録） |
-| `src/lib/` | 営業日の計算、商品の探し方、分類、ダッシュボードの集計、ダミーデータの生成、Slack通知などの共通の処理 |
-| `data/products.json` | 商品データの元（4ブランド・20点）。価格・サイズ表・在庫数などをここで管理する |
-| `data/holidays.json` | EC窓口と発送の休業日（祝日・年末年始） |
+| `dify/code/` | チャットフローのコードノード（DifyではJavaScriptしか動かせない） |
 | `knowledge/rules.md` | ショップのルール。Difyのナレッジに登録する |
-| `knowledge/products.md` | 商品データ。Difyのナレッジに登録する（`data/products.json`から生成） |
+| `knowledge/products.md` | 商品データ。Difyのナレッジに登録する（`src/data/products.json`から生成） |
 | `db/migrations/` | D1のテーブル定義 |
-| `db/seed/products.sql` | D1に入れる商品と在庫（`data/products.json`から生成） |
-| `scripts/` | 商品データの生成、ダミーデータの投入、デプロイ後の動作確認 |
-| `worker.ts` | Workersの入口。OpenNextが作るWorkerに、毎日データを初期化する処理（Cron Triggers）を足す |
+| `db/seed/products.sql` | D1に入れる商品と在庫（`src/data/products.json`から生成） |
 | `wrangler.jsonc` | Cloudflare Workersの設定 |
+| `AGENTS.md` | AIに渡す、コードの書き方のルール。言語やフレームワークごとのルールは`docs/typescript.md`など |
 | `docs/specification.md` | 仕様書 |
 | `docs/api.md` | APIの仕様 |
 | `docs/chatflow-design.md` | チャットフローの設計 |
@@ -112,15 +114,16 @@ npm run db:dummy:local           # ダッシュボード用のダミーの会話
 npm run dev                      # http://localhost:3000
 ```
 
-管理画面は`http://localhost:3000/admin`です。デモ用のIDとパスワードは、ログイン画面に表示しています（`src/lib/admin/demo-account.ts`）。ログイン状態は署名付きのクッキーで持ち、署名の鍵は`API_SECRET`から作ります。
+管理画面は`http://localhost:3000/admin`です。デモ用のIDとパスワードは、ログイン画面に表示しています（`src/lib/demo-account.ts`）。ログイン状態は署名付きのクッキーで持ち、署名の鍵は`API_SECRET`から作ります。
 
 | コマンド | 内容 |
 | --- | --- |
 | `npm test` | ユニットのテスト（下の「テスト」） |
+| `npm run format` | Prettierで整形する |
 | `npm run typecheck`・`npm run lint` | 型チェックとESLint |
 | `npm run preview` | Cloudflare Workersと同じ環境でローカル実行する |
 | `npm run deploy` | Cloudflare Workersにデプロイする |
-| `npm run generate:products` | `data/products.json`からナレッジとシードSQLを作り直す |
+| `npm run generate:products` | `src/data/products.json`からナレッジとシードSQLを作り直す |
 | `npm run build:dify` | プロンプトとコードノードから、DifyのDSL（`dify/inquiry-bot.yml`）を作り直す |
 | `npm run db:dummy:local`・`npm run db:dummy:remote` | 今日を基準に、直近30日分のダミーの会話ログと問い合わせを作って入れる（今ある問い合わせと会話ログは消える） |
 | `npm run smoke` | デプロイしたAPIの動作確認（`BASE_URL`と`API_SECRET`を指定） |
@@ -130,12 +133,12 @@ npm run dev                      # http://localhost:3000
 | 種類 | コマンド | ツール | 確かめていること |
 | --- | --- | --- | --- |
 | 静的解析 | `npm run typecheck`・`npm run lint` | TypeScript、ESLint | 型エラーと書き方のルール |
-| ユニット | `npm test` | Node.jsのテストランナー（`node --test`） | 営業日と返答期限の計算、商品の探し方、分類、受付番号の採番、ログインのクッキー、ダッシュボードの集計、ダミーデータと毎日の初期化、Slack通知の中身、色見本、DifyのコードノードとDSL |
+| ユニット | `npm test` | Node.jsのテストランナー（`node --test`） | 営業日と返答期限の計算、入力チェック、商品の探し方、分類、受付番号の採番、ログインのクッキー、ダッシュボードの集計、ダミーデータと毎日の初期化、Slack通知の中身、色見本、DifyのコードノードとDSL |
 | カバレッジ | `npm run test:coverage` | Node.jsのカバレッジ機能 | ユニットのテストが通った行・分岐の割合 |
 | API結合 | `npm run test:api` | Node.jsのテストランナー＋開発サーバー＋ローカルのD1 | 3つのAPIの認証（401）、入力チェック（400）、在庫の検索、問い合わせと会話ログがD1に保存されること |
-| E2E・アクセシビリティ | `npm run test:e2e` | Playwright、axe | ショップのページ（PCとスマホの幅）とチャットの開き方、管理画面のログイン・一覧・詳細の保存・ダッシュボード、各画面のアクセシビリティ（WCAG 2のAとAA） |
+| E2E・アクセシビリティ | `npm run test:e2e` | Playwright、axe | ショップのページ（PCとスマホの幅）とチャットの開き方、管理画面のログイン・一覧・詳細の保存・ダッシュボード、各画面のアクセシビリティ（WCAG 2.2のレベルAA） |
 
-- `npm test`は、`tests/setup/module-hooks.ts`で`@/`の別名などを解決してから動かします。
+- `npm test`は、`src/scripts/module-hooks.ts`で`@/`の別名などを解決してから動かします。
 - API結合とE2Eは、開発サーバー（`npm run dev`）が動いている状態で実行します。API結合は`.dev.vars`の`API_SECRET`を使います。
 - E2Eを初めて動かすときは、`npx playwright install chromium`でブラウザを入れます。
 - API結合とE2EはローカルのD1に書き込むので、終わったら`npm run db:dummy:local`でダミーデータに戻します。

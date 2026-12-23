@@ -1,6 +1,6 @@
 # チャットフローの設計
 
-Difyのチャットフロー「SAMPLE SELECT SHOPチャットサポート」の設計です。DSLは`dify/inquiry-bot.yml`で、`npm run build:dify`で作ります（組み立ては`dify/dsl.ts`）。
+Difyのチャットフロー「SAMPLE SELECT SHOPチャットサポート」の設計です。DSLは`dify/inquiry-bot.yml`で、`npm run build:dify`で作ります（組み立ては`src/dify/`）。
 
 ## 考え方
 
@@ -167,7 +167,7 @@ flowchart TD
 | `register_api` | HTTP：問い合わせ登録API | `body`、`status_code` |
 | `register_result` | コード：登録の結果を整理（`register_result.js`） | `ok`、`inquiry_id`、`due_label`、`note`など |
 
-`answer_busy`は「回答：混み合っている」。ほかのノード（知識検索、回答、会話変数の更新、会話ログ）のIDは`dify/dsl.ts`にある。
+`answer_busy`は「回答：混み合っている」。ほかのノード（知識検索、回答、会話変数の更新、会話ログ）のIDは`src/dify/graph.ts`にある。
 
 ## 失敗したとき
 

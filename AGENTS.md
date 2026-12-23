@@ -52,6 +52,8 @@
 - UIライブラリ：なし（グラフだけRecharts）
 - `"use cache"`と`cacheComponents`は使わない。公開先のCloudflare（OpenNext）がまだ完全には対応していない。管理画面のデータはDifyと毎日の初期化でいつでも変わるので、毎回DBから読む
 - ショップとスタッフ画面でページの枠が違うので、`<header>`・`<main>`・`<footer>`は`src/app/layout.tsx`でなく、`(shop)`と`admin`のそれぞれの`layout.tsx`に置く
+- デザインのデータはない。今の見た目を正とし、変えるときは報告する。英語の見出しは付けない
+- 全ページがnoindexなので、`sitemap.ts`は空の一覧を返す
 - `dify/`には、Difyに読み込ませるものだけを置く（プロンプト、コードノードのJavaScript、生成したDSL）。コードノードはDifyがJavaScriptしか動かせないので`.js`のままにする。整形すると中身が変わり、Difyへの読み込み直しが要るので、`dify/`は整形しない
 - `dify/prompts/`か`dify/code/`を変えたら`npm run build:dify`でDSLを作り直し、Difyへの読み込み直しが要ることを報告する
 - 商品と在庫は`src/data/products.json`が元。変えたら`npm run generate:products`で作り直す

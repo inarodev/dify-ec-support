@@ -389,8 +389,8 @@ describe("問い合わせ：日本語の分類名と優先度", () => {
     );
     // ほかのテストも並行で登録するので、+1ちょうどではなく「増えている」ことを確かめる
     for (let i = 1; i < ids.length; i++) {
-      const [, prevDate, prevNo] = ids[i - 1].match(ID_PATTERN)!;
-      const [, date, no] = ids[i].match(ID_PATTERN)!;
+      const [, prevDate, prevNo] = ID_PATTERN.exec(ids[i - 1]) ?? [];
+      const [, date, no] = ID_PATTERN.exec(ids[i]) ?? [];
       if (date !== prevDate) continue; // 日本時間の0時をまたいだときは、連番が1から始まり直す
       assert.ok(
         Number(no) > Number(prevNo),
