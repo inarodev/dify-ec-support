@@ -35,7 +35,10 @@ export default async function LoginPage() {
 
         <p className="mt-8 text-sm text-ink-soft">
           入力した内容は、ほかの閲覧者にも表示されます。
-          <Link href="/" className="ml-1 text-indigo underline underline-offset-4">
+          <Link
+            href="/"
+            className="ml-1 text-indigo underline underline-offset-4"
+          >
             ショップのページへ戻る
           </Link>
         </p>

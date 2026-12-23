@@ -5,18 +5,31 @@ import { requireStaff } from "@/lib/admin/auth";
 import { formatDateTime, mailtoHref } from "@/lib/admin/format";
 import { getInquiry } from "@/lib/admin/inquiry-store";
 import { categoryLabel, hasProduct } from "@/lib/categories";
-import { CONTACT_METHODS, HOLD_REASONS, STOCK_RESULTS, urgencyOf } from "@/lib/inquiry-status";
+import {
+  CONTACT_METHODS,
+  HOLD_REASONS,
+  STOCK_RESULTS,
+  urgencyOf,
+} from "@/lib/inquiry-status";
 import { DueLabel } from "@/app/admin/(staff)/due-label";
 import { StatusBadge } from "@/app/admin/(staff)/status-badge";
 import { UpdateForm } from "@/app/admin/(staff)/inquiries/[id]/update-form";
 
-export async function generateMetadata({ params }: PageProps<"/admin/inquiries/[id]">): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps<"/admin/inquiries/[id]">): Promise<Metadata> {
   const { id } = await params;
   return { title: id };
 }
 
 /** 項目名と値の1行。値がないときは「なし」 */
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="grid grid-cols-[7.5rem_1fr] gap-3 border-b border-line/70 py-2.5 last:border-0">
       <dt className="text-sm text-ink-soft">{label}</dt>
@@ -25,7 +38,9 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-export default async function InquiryPage({ params }: PageProps<"/admin/inquiries/[id]">) {
+export default async function InquiryPage({
+  params,
+}: PageProps<"/admin/inquiries/[id]">) {
   await requireStaff();
   const { id } = await params;
   const q = await getInquiry(id);
@@ -36,7 +51,10 @@ export default async function InquiryPage({ params }: PageProps<"/admin/inquirie
 
   return (
     <>
-      <Link href="/admin/inquiries" className="text-sm text-indigo underline-offset-4 hover:underline">
+      <Link
+        href="/admin/inquiries"
+        className="text-sm text-indigo underline-offset-4 hover:underline"
+      >
         問い合わせの一覧へ
       </Link>
 
@@ -44,7 +62,9 @@ export default async function InquiryPage({ params }: PageProps<"/admin/inquirie
         <h1 className="tabular text-2xl font-bold">{q.id}</h1>
         <StatusBadge status={q.status} />
         {q.priority === "high" && (
-          <span className="rounded-full bg-selvedge px-2.5 py-0.5 text-xs font-medium text-white">優先</span>
+          <span className="rounded-full bg-selvedge px-2.5 py-0.5 text-xs font-medium text-white">
+            優先
+          </span>
         )}
       </div>
       <p className="mt-1 text-ink-soft">{categoryLabel(q.category)}</p>
@@ -54,7 +74,9 @@ export default async function InquiryPage({ params }: PageProps<"/admin/inquirie
           <h2 id="detail-heading" className="sr-only">
             問い合わせの内容
           </h2>
-          <p className="rounded-md border border-line bg-surface px-4 py-3 text-base">{q.summary}</p>
+          <p className="rounded-md border border-line bg-surface px-4 py-3 text-base">
+            {q.summary}
+          </p>
 
           <dl className="mt-4 rounded-md border border-line bg-surface px-4">
             <Row label="お客さま">{q.customer_name}</Row>
@@ -72,19 +94,30 @@ export default async function InquiryPage({ params }: PageProps<"/admin/inquirie
                 </span>
               ) : (
                 <span>
-                  {CONTACT_METHODS.phone} <span className="tabular">{q.contact_value}</span>
-                  {q.preferred_time && <span className="ml-2 text-sm text-ink-soft">つながりやすい時間：{q.preferred_time}</span>}
+                  {CONTACT_METHODS.phone}{" "}
+                  <span className="tabular">{q.contact_value}</span>
+                  {q.preferred_time && (
+                    <span className="ml-2 text-sm text-ink-soft">
+                      つながりやすい時間：{q.preferred_time}
+                    </span>
+                  )}
                 </span>
               )}
             </Row>
-            <Row label="注文番号">{q.order_number && <span className="tabular">{q.order_number}</span>}</Row>
+            <Row label="注文番号">
+              {q.order_number && (
+                <span className="tabular">{q.order_number}</span>
+              )}
+            </Row>
             {withStock && (
               <Row label="商品">
                 {q.product_id && (
                   <span>
-                    <span className="tabular">{q.product_id}</span> {[q.color, q.size].filter(Boolean).join("・")}
+                    <span className="tabular">{q.product_id}</span>{" "}
+                    {[q.color, q.size].filter(Boolean).join("・")}
                     <span className="mt-0.5 block text-sm text-ink-soft">
-                      受付時のシステム上の在庫：{q.system_stock ?? "不明"}点（実店舗と共有のため、店舗で確認する）
+                      受付時のシステム上の在庫：{q.system_stock ?? "不明"}
+                      点（実店舗と共有のため、店舗で確認する）
                     </span>
                   </span>
                 )}
@@ -102,14 +135,19 @@ export default async function InquiryPage({ params }: PageProps<"/admin/inquirie
                 {q.hold_note && `（${q.hold_note}）`}
               </Row>
             )}
-            {q.stock_result && <Row label="店舗の確認">{STOCK_RESULTS[q.stock_result]}</Row>}
+            {q.stock_result && (
+              <Row label="店舗の確認">{STOCK_RESULTS[q.stock_result]}</Row>
+            )}
             <Row label="最終更新">
               <span className="tabular">{formatDateTime(q.updated_at)}</span>
             </Row>
           </dl>
         </section>
 
-        <section aria-labelledby="record-heading" className="rounded-md border border-line bg-surface p-5">
+        <section
+          aria-labelledby="record-heading"
+          className="rounded-md border border-line bg-surface p-5"
+        >
           <h2 id="record-heading" className="mb-5 text-lg font-bold">
             対応の記録
           </h2>

@@ -1,10 +1,19 @@
 // ダッシュボードのグラフ用に、会話ログを集計する。
 // DBから読んだ行を受け取って数えるだけにする（DBなしでテストできるようにするため）。
 // グラフ（クライアントコンポーネント）からも系列名を読むので、サーバー専用のものはimportしない
-import { addDays, type Calendar, isBusinessHours, toJst } from "@/lib/business-days";
+import {
+  addDays,
+  type Calendar,
+  isBusinessHours,
+  toJst,
+} from "@/lib/business-days";
 import { CATEGORIES, type CategoryCode } from "@/lib/categories";
 
-export type LogRow = { category: string; result: "resolved" | "handed_off"; started_at: string };
+export type LogRow = {
+  category: string;
+  result: "resolved" | "handed_off";
+  started_at: string;
+};
 
 /** 2系列（ボットで解決／人に引き継ぎ）の件数 */
 export type Split = { resolved: number; handedOff: number };
@@ -32,7 +41,12 @@ export type Dashboard = {
 };
 
 /** 今日を含む直近days日分（日本時間）を集計する。期間外の行は数えない */
-export function summarize(rows: LogRow[], now: Date, days: number, calendar: Calendar): Dashboard {
+export function summarize(
+  rows: LogRow[],
+  now: Date,
+  days: number,
+  calendar: Calendar,
+): Dashboard {
   const to = toJst(now).dateKey;
   const from = addDays(to, -(days - 1));
 
@@ -42,7 +56,11 @@ export function summarize(rows: LogRow[], now: Date, days: number, calendar: Cal
     return { dateKey, label: `${month}/${day}`, resolved: 0, handedOff: 0 };
   });
   const dayIndex = new Map(daily.map((d, i) => [d.dateKey, i]));
-  const hourly = Array.from({ length: 24 }, (_, hour) => ({ hour, resolved: 0, handedOff: 0 }));
+  const hourly = Array.from({ length: 24 }, (_, hour) => ({
+    hour,
+    resolved: 0,
+    handedOff: 0,
+  }));
   const categories = new Map<CategoryCode, Split>();
 
   let resolved = 0;

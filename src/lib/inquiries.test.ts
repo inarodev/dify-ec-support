@@ -47,14 +47,26 @@ function fakeD1(options: {
 
 /** INSERT文の列名と「?番号」を対応させ、bindした値から { 列名: 値 } の行を組み立てる */
 function rowOf({ sql, values }: Call): Record<string, unknown> {
-  const columns = sql.match(/INSERT INTO inquiries \(([^)]*)\)/)?.[1].split(",").map((c) => c.trim()) ?? [];
-  const placeholders = sql.match(/VALUES \(([^)]*)\)/)?.[1].split(",").map((p) => Number(p.trim().slice(1))) ?? [];
+  const columns =
+    sql
+      .match(/INSERT INTO inquiries \(([^)]*)\)/)?.[1]
+      .split(",")
+      .map((c) => c.trim()) ?? [];
+  const placeholders =
+    sql
+      .match(/VALUES \(([^)]*)\)/)?.[1]
+      .split(",")
+      .map((p) => Number(p.trim().slice(1))) ?? [];
   assert.equal(columns.length, placeholders.length, "列と値の数が合わない");
   // ?1はvalues[0]。同じ番号を2つの列で使ってよい（received_atとupdated_atは?15）
-  return Object.fromEntries(columns.map((column, i) => [column, values[placeholders[i] - 1]]));
+  return Object.fromEntries(
+    columns.map((column, i) => [column, values[placeholders[i] - 1]]),
+  );
 }
 
-const UNIQUE_ERROR = new Error("D1_ERROR: UNIQUE constraint failed: inquiries.id: SQLITE_CONSTRAINT");
+const UNIQUE_ERROR = new Error(
+  "D1_ERROR: UNIQUE constraint failed: inquiries.id: SQLITE_CONSTRAINT",
+);
 
 // 12月16日（水）10時（日本時間）に受け付けた、必須の項目だけの問い合わせ
 const minimal: NewInquiry = {
@@ -75,7 +87,10 @@ describe("insertInquiry：受付番号の採番", () => {
     assert.equal(d1.selects().length, 1);
     assert.deepEqual(d1.selects()[0].values, ["Q-261216-%"]);
     // 文字列の大きい順で最後の1件を取る（3桁の0埋めなので、文字列の順＝番号の順）
-    assert.match(d1.selects()[0].sql, /WHERE id LIKE \?1 ORDER BY id DESC LIMIT 1/);
+    assert.match(
+      d1.selects()[0].sql,
+      /WHERE id LIKE \?1 ORDER BY id DESC LIMIT 1/,
+    );
   });
 
   it("その日の受付があれば、最後の番号の次にする", async () => {
@@ -84,23 +99,41 @@ describe("insertInquiry：受付番号の採番", () => {
   });
 
   it("繰り上がり：009の次は010、099の次は100", async () => {
-    assert.equal(await insertInquiry(fakeD1({ lastIds: ["Q-261216-009"] }).db, minimal), "Q-261216-010");
-    assert.equal(await insertInquiry(fakeD1({ lastIds: ["Q-261216-099"] }).db, minimal), "Q-261216-100");
+    assert.equal(
+      await insertInquiry(fakeD1({ lastIds: ["Q-261216-009"] }).db, minimal),
+      "Q-261216-010",
+    );
+    assert.equal(
+      await insertInquiry(fakeD1({ lastIds: ["Q-261216-099"] }).db, minimal),
+      "Q-261216-100",
+    );
   });
 
   it("日付は日本時間で決める：UTCの15時（日本の0時）から翌日の番号になる", async () => {
     const before = fakeD1({});
-    await insertInquiry(before.db, { ...minimal, receivedAt: "2026-12-15T14:59:59.000Z" }); // 15日23:59（日本時間）
+    await insertInquiry(before.db, {
+      ...minimal,
+      receivedAt: "2026-12-15T14:59:59.000Z",
+    }); // 15日23:59（日本時間）
     assert.deepEqual(before.selects()[0].values, ["Q-261215-%"]);
 
     const after = fakeD1({});
-    await insertInquiry(after.db, { ...minimal, receivedAt: "2026-12-15T15:00:00.000Z" }); // 16日0:00（日本時間）
+    await insertInquiry(after.db, {
+      ...minimal,
+      receivedAt: "2026-12-15T15:00:00.000Z",
+    }); // 16日0:00（日本時間）
     assert.deepEqual(after.selects()[0].values, ["Q-261216-%"]);
   });
 
   it("年をまたぐ：大みそかのUTC 15時は、翌年の元日の番号", async () => {
     const d1 = fakeD1({});
-    assert.equal(await insertInquiry(d1.db, { ...minimal, receivedAt: "2026-12-31T15:00:00.000Z" }), "Q-270101-001");
+    assert.equal(
+      await insertInquiry(d1.db, {
+        ...minimal,
+        receivedAt: "2026-12-31T15:00:00.000Z",
+      }),
+      "Q-270101-001",
+    );
   });
 });
 
@@ -152,7 +185,15 @@ describe("insertInquiry：保存する値", () => {
     assert.equal(values.length, 16);
     assert.ok(!values.includes(undefined), "undefinedが混ざっている");
     const row = rowOf(d1.inserts()[0]);
-    for (const column of ["conversation_id", "order_number", "preferred_time", "product_id", "color", "size", "system_stock"]) {
+    for (const column of [
+      "conversation_id",
+      "order_number",
+      "preferred_time",
+      "product_id",
+      "color",
+      "size",
+      "system_stock",
+    ]) {
       assert.equal(row[column], null, column);
     }
   });
@@ -162,7 +203,10 @@ describe("insertInquiry：番号がぶつかったときのやり直し", () => 
   it("UNIQUEのエラーなら、番号を取り直してもう一度保存する", async () => {
     // 1回目：001で保存しようとしたら、同時に受け付けた別の問い合わせが001を使っていた
     // 2回目：取り直すと最後は001なので、002で保存できる
-    const d1 = fakeD1({ lastIds: [null, "Q-261216-001"], insertErrors: [UNIQUE_ERROR, null] });
+    const d1 = fakeD1({
+      lastIds: [null, "Q-261216-001"],
+      insertErrors: [UNIQUE_ERROR, null],
+    });
     assert.equal(await insertInquiry(d1.db, minimal), "Q-261216-002");
     assert.equal(d1.selects().length, 2);
     assert.deepEqual(

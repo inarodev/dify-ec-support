@@ -7,7 +7,10 @@ import { formatDateTime, mailtoHref } from "@/lib/admin/format";
 describe("formatDateTime：管理画面の日時（日本時間）", () => {
   it("UTCの日時を、日本時間の「月/日（曜日）時:分」にする", () => {
     assert.equal(formatDateTime("2026-12-15T05:05:00Z"), "12/15（火）14:05");
-    assert.equal(formatDateTime("2026-12-15T05:05:00.000Z"), "12/15（火）14:05"); // DBに入っている形
+    assert.equal(
+      formatDateTime("2026-12-15T05:05:00.000Z"),
+      "12/15（火）14:05",
+    ); // DBに入っている形
   });
 
   it("UTCでは前日でも、日本時間で日付と曜日が変わる", () => {
@@ -30,7 +33,10 @@ describe("formatDateTime：管理画面の日時（日本時間）", () => {
 
   it("秒は切り捨て、時差付きの日時も日本時間で表す", () => {
     assert.equal(formatDateTime("2026-12-15T05:05:59Z"), "12/15（火）14:05");
-    assert.equal(formatDateTime("2026-12-15T14:05:00+09:00"), "12/15（火）14:05");
+    assert.equal(
+      formatDateTime("2026-12-15T14:05:00+09:00"),
+      "12/15（火）14:05",
+    );
   });
 });
 
@@ -45,11 +51,18 @@ describe("mailtoHref：メーラーで開くリンク", () => {
   });
 
   it("件名に、ショップ名と受付番号を入れる", () => {
-    assert.equal(url.searchParams.get("subject"), "【SAMPLE SELECT SHOP】お問い合わせ（Q-261216-001）について");
+    assert.equal(
+      url.searchParams.get("subject"),
+      "【SAMPLE SELECT SHOP】お問い合わせ（Q-261216-001）について",
+    );
   });
 
   it("件名はパーセントエンコードし、本文（body）は入れない", () => {
-    assert.ok(href.startsWith("mailto:taro.yamada+shop@example.com?subject=%E3%80%90SAMPLE%20SELECT%20SHOP%E3%80%91"));
+    assert.ok(
+      href.startsWith(
+        "mailto:taro.yamada+shop@example.com?subject=%E3%80%90SAMPLE%20SELECT%20SHOP%E3%80%91",
+      ),
+    );
     assert.deepEqual([...url.searchParams.keys()], ["subject"]);
   });
 });

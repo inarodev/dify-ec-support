@@ -9,17 +9,23 @@ import { promisify } from "node:util";
 
 const ROOT = join(import.meta.dirname, "../../..");
 
-export const BASE_URL = (process.env.BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
+export const BASE_URL = (
+  process.env.BASE_URL || "http://localhost:3000"
+).replace(/\/+$/, "");
 
 // テストはデータを書き込み、D1の確認もローカルだけで行う。本番に送らないよう、ローカル以外のURLは止める
 const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 if (!LOCAL_HOSTS.includes(new URL(BASE_URL).hostname)) {
-  throw new Error(`BASE_URLはローカルのURLにしてください（今のホスト：${new URL(BASE_URL).hostname}）`);
+  throw new Error(
+    `BASE_URLはローカルのURLにしてください（今のホスト：${new URL(BASE_URL).hostname}）`,
+  );
 }
 
 const secret = process.env.API_SECRET;
 if (!secret) {
-  throw new Error("API_SECRETが読めません。npm run test:apiで実行してください（.dev.varsから読みます）");
+  throw new Error(
+    "API_SECRETが読めません。npm run test:apiで実行してください（.dev.varsから読みます）",
+  );
 }
 
 /**
@@ -56,9 +62,12 @@ async function send<T>(path: string, init: RequestInit): Promise<ApiResult<T>> {
   try {
     response = await fetch(`${BASE_URL}${path}`, init);
   } catch (error) {
-    throw new Error(`${BASE_URL}に接続できません。開発サーバー（npm run dev）が動いているか確認してください`, {
-      cause: error,
-    });
+    throw new Error(
+      `${BASE_URL}に接続できません。開発サーバー（npm run dev）が動いているか確認してください`,
+      {
+        cause: error,
+      },
+    );
   }
   const text = await response.text();
   // JSONでない返事（Next.jsのエラーページなど）も、失敗の理由がわかるように文字列のまま返す
@@ -73,12 +82,22 @@ async function send<T>(path: string, init: RequestInit): Promise<ApiResult<T>> {
 }
 
 /** GETで呼ぶ。paramsはクエリ文字列にする */
-export function getApi<T = unknown>(path: string, params: Record<string, string>, auth: Auth = "valid") {
-  return send<T>(`${path}?${new URLSearchParams(params)}`, { headers: authHeaders(auth) });
+export function getApi<T = unknown>(
+  path: string,
+  params: Record<string, string>,
+  auth: Auth = "valid",
+) {
+  return send<T>(`${path}?${new URLSearchParams(params)}`, {
+    headers: authHeaders(auth),
+  });
 }
 
 /** POSTでJSONを送る。bodyが文字列ならそのまま送る（JSONでない本文のテスト用） */
-export function postApi<T = unknown>(path: string, body: unknown, auth: Auth = "valid") {
+export function postApi<T = unknown>(
+  path: string,
+  body: unknown,
+  auth: Auth = "valid",
+) {
   return send<T>(path, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders(auth) },
@@ -87,7 +106,10 @@ export function postApi<T = unknown>(path: string, body: unknown, auth: Auth = "
 }
 
 /** 400のときの形：{ error: 文字列, details: [{ field, message }] } */
-export type ErrorBody = { error: string; details?: { field: string; message: string }[] };
+export type ErrorBody = {
+  error: string;
+  details?: { field: string; message: string }[];
+};
 
 /** 401で、本文が{"error":"unauthorized"}であること（docs/api.mdの共通の項） */
 export function assertUnauthorized(result: ApiResult<unknown>) {
@@ -99,8 +121,15 @@ export function assertUnauthorized(result: ApiResult<unknown>) {
  * 400で、detailsに「どの項目がなぜだめか」が入っていること。
  * fieldsを渡したときは、その項目がすべてdetailsに入っているかも確かめる
  */
-export function assertBadRequest(result: ApiResult<unknown>, fields: string[] = []) {
-  assert.equal(result.status, 400, `400のはずが${result.status}：${JSON.stringify(result.body)}`);
+export function assertBadRequest(
+  result: ApiResult<unknown>,
+  fields: string[] = [],
+) {
+  assert.equal(
+    result.status,
+    400,
+    `400のはずが${result.status}：${JSON.stringify(result.body)}`,
+  );
   const body = result.body as ErrorBody;
   assert.equal(typeof body.error, "string");
   assert.ok(body.error.length > 0);
@@ -112,7 +141,10 @@ export function assertBadRequest(result: ApiResult<unknown>, fields: string[] = 
   }
   const got = body.details.map((d) => d.field);
   for (const field of fields) {
-    assert.ok(got.includes(field), `detailsに${field}がありません（あるのは${got.join("、") || "なし"}）`);
+    assert.ok(
+      got.includes(field),
+      `detailsに${field}がありません（あるのは${got.join("、") || "なし"}）`,
+    );
   }
 }
 
@@ -126,14 +158,17 @@ const execFileAsync = promisify(execFile);
  * 読み取りだけに限り、--remoteは付けない（本番のDBには触らない）
  */
 export async function queryLocalD1<T>(sql: string): Promise<T[]> {
-  if (!/^\s*SELECT\b/i.test(sql)) throw new Error("queryLocalD1はSELECTだけを実行できます");
+  if (!/^\s*SELECT\b/i.test(sql))
+    throw new Error("queryLocalD1はSELECTだけを実行できます");
   const { stdout } = await execFileAsync(
     "npx",
     ["wrangler", "d1", "execute", "DB", "--local", "--json", "--command", sql],
     { cwd: ROOT, maxBuffer: 10 * 1024 * 1024 },
   );
   // 念のため、JSONの始まり（[）より前に何か出ていても読み飛ばす
-  const parsed = JSON.parse(stdout.slice(stdout.indexOf("["))) as { results: T[] }[];
+  const parsed = JSON.parse(stdout.slice(stdout.indexOf("["))) as {
+    results: T[];
+  }[];
   return parsed[0].results;
 }
 
@@ -144,7 +179,9 @@ export function sqlString(value: string): string {
 
 // ---- 返答期限の期待値（docs/api.mdのルールから、実装とは別に計算する） ----
 
-const holidays = JSON.parse(readFileSync(join(ROOT, "src/data/holidays.json"), "utf8")) as {
+const holidays = JSON.parse(
+  readFileSync(join(ROOT, "src/data/holidays.json"), "utf8"),
+) as {
   closedDays: { date: string }[];
 };
 const closedDates = new Set(holidays.closedDays.map((d) => d.date));
@@ -163,7 +200,11 @@ function weekday(dateKey: string): number {
 
 /** 営業日：土日と、data/holidays.jsonの休業日（祝日・年末年始）以外 */
 function isBusinessDay(dateKey: string): boolean {
-  return weekday(dateKey) !== 0 && weekday(dateKey) !== 6 && !closedDates.has(dateKey);
+  return (
+    weekday(dateKey) !== 0 &&
+    weekday(dateKey) !== 6 &&
+    !closedDates.has(dateKey)
+  );
 }
 
 function nextDay(dateKey: string): string {

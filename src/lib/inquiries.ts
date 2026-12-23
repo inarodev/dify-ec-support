@@ -34,13 +34,18 @@ const INSERT_SQL = `
  * 受付番号（例：Q-261216-001。形はinquiry-row.tsのformatInquiryId）を採番して保存し、受付番号を返す。
  * 同時に受け付けて番号がぶつかったときは、番号を取り直して最大3回まで試す。
  */
-export async function insertInquiry(db: D1Database, inquiry: NewInquiry): Promise<string> {
+export async function insertInquiry(
+  db: D1Database,
+  inquiry: NewInquiry,
+): Promise<string> {
   const dateKey = toJst(new Date(inquiry.receivedAt)).dateKey;
   const prefix = inquiryIdPrefix(dateKey);
 
   for (let attempt = 1; ; attempt++) {
     const last = await db
-      .prepare("SELECT id FROM inquiries WHERE id LIKE ?1 ORDER BY id DESC LIMIT 1")
+      .prepare(
+        "SELECT id FROM inquiries WHERE id LIKE ?1 ORDER BY id DESC LIMIT 1",
+      )
       .bind(`${prefix}%`)
       .first<{ id: string }>();
     const next = last ? Number(last.id.slice(prefix.length)) + 1 : 1;

@@ -13,15 +13,32 @@ const Form = z.object({
 });
 
 // useActionStateから呼ぶので、1つめの引数は前回の結果（使わない）
-export async function login(_prev: LoginState, formData: FormData): Promise<LoginState> {
-  const parsed = Form.safeParse({ user: formData.get("user"), password: formData.get("password") });
+export async function login(
+  _prev: LoginState,
+  formData: FormData,
+): Promise<LoginState> {
+  const parsed = Form.safeParse({
+    user: formData.get("user"),
+    password: formData.get("password"),
+  });
   const user = parsed.success ? parsed.data.user : "";
-  if (!parsed.success || user !== DEMO_USER || parsed.data.password !== DEMO_PASSWORD) {
+  if (
+    !parsed.success ||
+    user !== DEMO_USER ||
+    parsed.data.password !== DEMO_PASSWORD
+  ) {
     // 入力したIDは残す（パスワードだけ入れ直せばよいように）
-    return { error: "IDかパスワードが違います。上に表示しているデモ用のIDとパスワードを入れてください。", user };
+    return {
+      error:
+        "IDかパスワードが違います。上に表示しているデモ用のIDとパスワードを入れてください。",
+      user,
+    };
   }
   if (!(await createSession(user))) {
-    return { error: "サーバーの設定（API_SECRET）がないため、ログインできません。", user };
+    return {
+      error: "サーバーの設定（API_SECRET）がないため、ログインできません。",
+      user,
+    };
   }
   redirect("/admin/inquiries");
 }

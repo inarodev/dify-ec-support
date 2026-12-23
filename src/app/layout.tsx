@@ -20,7 +20,8 @@ const archivo = Archivo({
 
 export const metadata: Metadata = {
   title: "SAMPLE SELECT SHOP",
-  description: "架空のセレクトショップの問い合わせボット（ポートフォリオ用のデモ）",
+  description:
+    "架空のセレクトショップの問い合わせボット（ポートフォリオ用のデモ）",
   // デモなので、検索エンジンに載せない
   robots: { index: false, follow: false },
 };
@@ -29,7 +30,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ja" className={`${zenKaku.variable} ${archivo.variable}`}>
-      <body className="min-h-dvh font-sans text-[15px] leading-relaxed">{children}</body>
+      <body className="min-h-dvh font-sans text-[15px] leading-relaxed">
+        {children}
+      </body>
     </html>
   );
 }

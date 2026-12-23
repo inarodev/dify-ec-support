@@ -2,7 +2,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { brandName, products as catalogProducts } from "@/lib/catalog";
-import { compareSizes, findProducts, matchColor, matchSize } from "@/lib/product-match";
+import {
+  compareSizes,
+  findProducts,
+  matchColor,
+  matchSize,
+} from "@/lib/product-match";
 
 // data/products.jsonの商品から、DBのproductsテーブルと同じ形の一覧を作る
 const products = catalogProducts.map((p) => ({
@@ -52,13 +57,25 @@ describe("商品を探す", () => {
 
 describe("色とサイズ", () => {
   it("よくある言い方を商品データの色に直す", () => {
-    assert.equal(matchColor(["ホワイト", "ブラック", "ネイビー"], "黒"), "ブラック");
-    assert.equal(matchColor(["ホワイト", "ブラック", "ネイビー"], "ブラック系"), "ブラック");
-    assert.equal(matchColor(["レッドチェック", "グリーンチェック"], "赤"), "レッドチェック");
+    assert.equal(
+      matchColor(["ホワイト", "ブラック", "ネイビー"], "黒"),
+      "ブラック",
+    );
+    assert.equal(
+      matchColor(["ホワイト", "ブラック", "ネイビー"], "ブラック系"),
+      "ブラック",
+    );
+    assert.equal(
+      matchColor(["レッドチェック", "グリーンチェック"], "赤"),
+      "レッドチェック",
+    );
   });
 
   it("Z-5：展開していない色はnull", () => {
-    assert.equal(matchColor(["ブラウン", "ブラック", "エクリュ"], "ネイビー"), null);
+    assert.equal(
+      matchColor(["ブラウン", "ブラック", "エクリュ"], "ネイビー"),
+      null,
+    );
   });
 
   it("サイズは全角・小文字・「サイズ」付きでも合わせる", () => {
@@ -75,6 +92,12 @@ describe("色とサイズ", () => {
   });
 
   it("サイズを小さい順に並べる", () => {
-    assert.deepEqual(["XL", "M", "XS", "L", "S"].sort(compareSizes), ["XS", "S", "M", "L", "XL"]);
+    assert.deepEqual(["XL", "M", "XS", "L", "S"].sort(compareSizes), [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+    ]);
   });
 });

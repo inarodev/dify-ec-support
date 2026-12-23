@@ -9,16 +9,21 @@ import { DEMO_DAYS, generateDummyData, toReplaceSql } from "@/lib/dummy-data";
 
 const target = process.argv[2];
 if (target !== "--local" && target !== "--remote") {
-  console.error("使い方：node scripts/seed-dummy.tsに「--local」か「--remote」を付けて実行する");
+  console.error(
+    "使い方：node scripts/seed-dummy.tsに「--local」か「--remote」を付けて実行する",
+  );
   process.exit(1);
 }
 
 const root = join(import.meta.dirname, "../..");
-const readJson = <T>(path: string) => JSON.parse(readFileSync(join(root, path), "utf8")) as T;
-const holidays = readJson<{ closedDays: { date: string }[] }>("src/data/holidays.json");
-const catalog = readJson<{ products: { id: string; name: string; colors: string[]; sizes: string[] }[] }>(
-  "src/data/products.json",
+const readJson = <T>(path: string) =>
+  JSON.parse(readFileSync(join(root, path), "utf8")) as T;
+const holidays = readJson<{ closedDays: { date: string }[] }>(
+  "src/data/holidays.json",
 );
+const catalog = readJson<{
+  products: { id: string; name: string; colors: string[]; sizes: string[] }[];
+}>("src/data/products.json");
 
 const data = generateDummyData({
   now: new Date(),
@@ -32,8 +37,14 @@ const dir = mkdtempSync(join(tmpdir(), "dummy-"));
 const file = join(dir, "dummy.sql");
 writeFileSync(file, toReplaceSql(data).join("\n"));
 try {
-  execFileSync("npx", ["wrangler", "d1", "execute", "DB", target, "--file", file], { cwd: root, stdio: "inherit" });
-  console.log(`会話ログ${data.logs.length}件、問い合わせ${data.inquiries.length}件を入れました`);
+  execFileSync(
+    "npx",
+    ["wrangler", "d1", "execute", "DB", target, "--file", file],
+    { cwd: root, stdio: "inherit" },
+  );
+  console.log(
+    `会話ログ${data.logs.length}件、問い合わせ${data.inquiries.length}件を入れました`,
+  );
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

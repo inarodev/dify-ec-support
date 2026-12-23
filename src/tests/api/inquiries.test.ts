@@ -59,7 +59,16 @@ const HANDOFF_CATEGORIES = [
   { code: "complaint", label: "要望・クレーム" },
 ];
 // 人に引き継がない分類（コードと日本語の名前）
-const NON_HANDOFF_CATEGORIES = ["faq", "product", "shipping_date", "other", "FAQ", "商品相談", "発送日の確認", "その他"];
+const NON_HANDOFF_CATEGORIES = [
+  "faq",
+  "product",
+  "shipping_date",
+  "other",
+  "FAQ",
+  "商品相談",
+  "発送日の確認",
+  "その他",
+];
 
 const ID_PATTERN = /^Q-(\d{6})-(\d{3})$/;
 
@@ -86,7 +95,11 @@ function assertCreated(
   result: { status: number; body: Created },
   expected: { category: string; label: string; priority: "high" | "normal" },
 ): Created {
-  assert.equal(result.status, 201, `201のはずが${result.status}：${JSON.stringify(result.body)}`);
+  assert.equal(
+    result.status,
+    201,
+    `201のはずが${result.status}：${JSON.stringify(result.body)}`,
+  );
   const body = result.body;
   assert.deepEqual(Object.keys(body).sort(), [
     "after_hours",
@@ -106,13 +119,22 @@ function assertCreated(
 
   // 受付日時はUTCのISO 8601で、今の時刻に近い
   assert.match(body.received_at, ISO_UTC);
-  assert.ok(Math.abs(Date.parse(body.received_at) - Date.now()) < 5 * 60 * 1000, "受付日時が今の時刻とずれています");
+  assert.ok(
+    Math.abs(Date.parse(body.received_at) - Date.now()) < 5 * 60 * 1000,
+    "受付日時が今の時刻とずれています",
+  );
 
   // 受付番号：Q-受付日（日本時間のYYMMDD）-連番3桁
   const match = body.inquiry_id.match(ID_PATTERN);
   assert.ok(match, `受付番号の形が違います：${body.inquiry_id}`);
-  const yymmdd = jstParts(body.received_at).dateKey.slice(2).replaceAll("-", "");
-  assert.equal(match[1], yymmdd, "受付番号の日付が、日本時間の受付日と違います");
+  const yymmdd = jstParts(body.received_at)
+    .dateKey.slice(2)
+    .replaceAll("-", "");
+  assert.equal(
+    match[1],
+    yymmdd,
+    "受付番号の日付が、日本時間の受付日と違います",
+  );
   assert.ok(Number(match[2]) >= 1);
 
   // 返答期限：営業日の16時より前は当日中、それ以降と休業日は翌営業日中（その日の18時）
@@ -125,13 +147,21 @@ function assertCreated(
     `due_labelに返答日（${due.dateLabel}中）がありません：${body.due_label}`,
   );
   if (due.sameDay) {
-    assert.ok(!body.due_label.startsWith("翌営業日"), `当日中のはずが翌営業日になっています：${body.due_label}`);
+    assert.ok(
+      !body.due_label.startsWith("翌営業日"),
+      `当日中のはずが翌営業日になっています：${body.due_label}`,
+    );
   } else {
-    assert.ok(body.due_label.startsWith("翌営業日の"), `翌営業日のはずです：${body.due_label}`);
+    assert.ok(
+      body.due_label.startsWith("翌営業日の"),
+      `翌営業日のはずです：${body.due_label}`,
+    );
   }
 
   assert.ok(
-    body.reply_message.startsWith(`受付番号${body.inquiry_id}で承りました。${body.due_label}に、`),
+    body.reply_message.startsWith(
+      `受付番号${body.inquiry_id}で承りました。${body.due_label}に、`,
+    ),
     `reply_messageに受付番号と返答期限がありません：${body.reply_message}`,
   );
   return body;
@@ -193,7 +223,10 @@ describe("問い合わせ：登録できる（201）", () => {
       label: "配送トラブル",
       priority: "normal",
     });
-    assert.ok(body.reply_message.includes("電話"), `電話で連絡する旨がありません：${body.reply_message}`);
+    assert.ok(
+      body.reply_message.includes("電話"),
+      `電話で連絡する旨がありません：${body.reply_message}`,
+    );
 
     const row = await selectInquiry(body.inquiry_id);
     assert.equal(row?.contact_method, "phone");
@@ -202,16 +235,22 @@ describe("問い合わせ：登録できる（201）", () => {
   });
 
   it("連絡方法の「メール」を受け付け、D1にはemailで保存される", async () => {
-    const body = assertCreated(await register(validBody("email-ja", { contact_method: "メール" })), {
-      category: "order_change",
-      label: "注文の変更・キャンセル",
-      priority: "normal",
-    });
+    const body = assertCreated(
+      await register(validBody("email-ja", { contact_method: "メール" })),
+      {
+        category: "order_change",
+        label: "注文の変更・キャンセル",
+        priority: "normal",
+      },
+    );
     assert.ok(body.reply_message.includes("メールで"));
-    assert.equal((await selectInquiry(body.inquiry_id))?.contact_method, "email");
+    assert.equal(
+      (await selectInquiry(body.inquiry_id))?.contact_method,
+      "email",
+    );
   });
 
-  it("在庫確認：商品・色・サイズと、文字列で来たsystem_stock（\"3\"）を数値で保存する", async () => {
+  it('在庫確認：商品・色・サイズと、文字列で来たsystem_stock（"3"）を数値で保存する', async () => {
     const request = validBody("stock", {
       category: "stock",
       product_id: "PF-001",
@@ -219,7 +258,11 @@ describe("問い合わせ：登録できる（201）", () => {
       size: "XL",
       system_stock: "3",
     });
-    const body = assertCreated(await register(request), { category: "stock", label: "在庫確認", priority: "normal" });
+    const body = assertCreated(await register(request), {
+      category: "stock",
+      label: "在庫確認",
+      priority: "normal",
+    });
 
     const row = await selectInquiry(body.inquiry_id);
     assert.equal(row?.product_id, "PF-001");
@@ -229,11 +272,16 @@ describe("問い合わせ：登録できる（201）", () => {
   });
 
   it("system_stockは数値の0も受け付ける", async () => {
-    const body = assertCreated(await register(validBody("stock-zero", { category: "restock", system_stock: 0 })), {
-      category: "restock",
-      label: "入荷・予約",
-      priority: "normal",
-    });
+    const body = assertCreated(
+      await register(
+        validBody("stock-zero", { category: "restock", system_stock: 0 }),
+      ),
+      {
+        category: "restock",
+        label: "入荷・予約",
+        priority: "normal",
+      },
+    );
     assert.equal((await selectInquiry(body.inquiry_id))?.system_stock, 0);
   });
 
@@ -281,11 +329,14 @@ describe("問い合わせ：登録できる（201）", () => {
     const head = "【APIテスト】1000文字";
     const summary = head + "あ".repeat(1000 - head.length);
     assert.equal(summary.length, 1000);
-    const body = assertCreated(await register(validBody("summary-1000", { summary })), {
-      category: "order_change",
-      label: "注文の変更・キャンセル",
-      priority: "normal",
-    });
+    const body = assertCreated(
+      await register(validBody("summary-1000", { summary })),
+      {
+        category: "order_change",
+        label: "注文の変更・キャンセル",
+        priority: "normal",
+      },
+    );
     assert.equal((await selectInquiry(body.inquiry_id))?.summary, summary);
   });
 });
@@ -295,18 +346,29 @@ describe("問い合わせ：日本語の分類名と優先度", () => {
 
   it("人に引き継ぐ8つの分類を、日本語の名前で受け付ける（誤配送・不良だけhigh）", async () => {
     for (const { code, label } of HANDOFF_CATEGORIES) {
-      const body = assertCreated(await register(validBody(`ja-${code}`, { category: label })), {
-        category: code,
-        label,
-        priority: code === "wrong_or_defective" ? "high" : "normal",
-      });
+      const body = assertCreated(
+        await register(validBody(`ja-${code}`, { category: label })),
+        {
+          category: code,
+          label,
+          priority: code === "wrong_or_defective" ? "high" : "normal",
+        },
+      );
       ids.push(body.inquiry_id);
     }
   });
 
   it("D1には分類のコードと優先度で保存される", async () => {
-    assert.equal(ids.length, HANDOFF_CATEGORIES.length, "前のテストで登録できていません");
-    const rows = await queryLocalD1<{ id: string; category: string; priority: string }>(
+    assert.equal(
+      ids.length,
+      HANDOFF_CATEGORIES.length,
+      "前のテストで登録できていません",
+    );
+    const rows = await queryLocalD1<{
+      id: string;
+      category: string;
+      priority: string;
+    }>(
       `SELECT id, category, priority FROM inquiries WHERE id IN (${ids.map(sqlString).join(", ")})`,
     );
     const byId = new Map(rows.map((row) => [row.id, row]));
@@ -320,13 +382,20 @@ describe("問い合わせ：日本語の分類名と優先度", () => {
   });
 
   it("続けて登録すると、受付番号の連番が増えていく", () => {
-    assert.equal(ids.length, HANDOFF_CATEGORIES.length, "前のテストで登録できていません");
+    assert.equal(
+      ids.length,
+      HANDOFF_CATEGORIES.length,
+      "前のテストで登録できていません",
+    );
     // ほかのテストも並行で登録するので、+1ちょうどではなく「増えている」ことを確かめる
     for (let i = 1; i < ids.length; i++) {
       const [, prevDate, prevNo] = ids[i - 1].match(ID_PATTERN)!;
       const [, date, no] = ids[i].match(ID_PATTERN)!;
       if (date !== prevDate) continue; // 日本時間の0時をまたいだときは、連番が1から始まり直す
-      assert.ok(Number(no) > Number(prevNo), `${ids[i - 1]}のあとが${ids[i]}になっています`);
+      assert.ok(
+        Number(no) > Number(prevNo),
+        `${ids[i - 1]}のあとが${ids[i]}になっています`,
+      );
     }
   });
 });
@@ -352,50 +421,104 @@ describe("問い合わせ：入力チェック（400）", () => {
 
   it("人に引き継がない分類（コード・日本語の名前）は400", async () => {
     for (const category of NON_HANDOFF_CATEGORIES) {
-      assertBadRequest(await register(invalid(`category-${category}`, { category })), ["category"]);
+      assertBadRequest(
+        await register(invalid(`category-${category}`, { category })),
+        ["category"],
+      );
     }
   });
 
   it("ない分類・分類の型が違う（数値）と400", async () => {
-    assertBadRequest(await register(invalid("category-unknown", { category: "unknown" })), ["category"]);
-    assertBadRequest(await register(invalid("category-number", { category: 1 })), ["category"]);
+    assertBadRequest(
+      await register(invalid("category-unknown", { category: "unknown" })),
+      ["category"],
+    );
+    assertBadRequest(
+      await register(invalid("category-number", { category: 1 })),
+      ["category"],
+    );
   });
 
   it("要約が空・1001文字・数値だと400", async () => {
-    assertBadRequest(await register(invalid("summary-empty", { summary: "" })), ["summary"]);
-    assertBadRequest(await register(invalid("summary-1001", { summary: "あ".repeat(1001) })), ["summary"]);
-    assertBadRequest(await register(invalid("summary-number", { summary: 123 })), ["summary"]);
+    assertBadRequest(
+      await register(invalid("summary-empty", { summary: "" })),
+      ["summary"],
+    );
+    assertBadRequest(
+      await register(invalid("summary-1001", { summary: "あ".repeat(1001) })),
+      ["summary"],
+    );
+    assertBadRequest(
+      await register(invalid("summary-number", { summary: 123 })),
+      ["summary"],
+    );
   });
 
   it("名前がない・空白だけだと400", async () => {
-    assertBadRequest(await register(invalid("name-missing", { customer_name: undefined })), ["customer_name"]);
-    assertBadRequest(await register(invalid("name-blank", { customer_name: "   " })), ["customer_name"]);
+    assertBadRequest(
+      await register(invalid("name-missing", { customer_name: undefined })),
+      ["customer_name"],
+    );
+    assertBadRequest(
+      await register(invalid("name-blank", { customer_name: "   " })),
+      ["customer_name"],
+    );
   });
 
   it("連絡方法がemail・phone（メール・電話）以外だと400", async () => {
-    assertBadRequest(await register(invalid("method-fax", { contact_method: "fax" })), ["contact_method"]);
-    assertBadRequest(await register(invalid("method-line", { contact_method: "LINE" })), ["contact_method"]);
+    assertBadRequest(
+      await register(invalid("method-fax", { contact_method: "fax" })),
+      ["contact_method"],
+    );
+    assertBadRequest(
+      await register(invalid("method-line", { contact_method: "LINE" })),
+      ["contact_method"],
+    );
   });
 
   it("連絡先がメールアドレス・電話番号の形でないと400", async () => {
     assertBadRequest(
-      await register(invalid("email-format", { contact_method: "email", contact_value: "not-an-email" })),
+      await register(
+        invalid("email-format", {
+          contact_method: "email",
+          contact_value: "not-an-email",
+        }),
+      ),
       ["contact_value"],
     );
     assertBadRequest(
-      await register(invalid("phone-short", { contact_method: "phone", contact_value: "123" })),
+      await register(
+        invalid("phone-short", {
+          contact_method: "phone",
+          contact_value: "123",
+        }),
+      ),
       ["contact_value"],
     );
     assertBadRequest(
-      await register(invalid("phone-email", { contact_method: "電話", contact_value: "apitest@example.com" })),
+      await register(
+        invalid("phone-email", {
+          contact_method: "電話",
+          contact_value: "apitest@example.com",
+        }),
+      ),
       ["contact_value"],
     );
   });
 
   it("system_stockが数字でない・マイナス・小数だと400", async () => {
-    assertBadRequest(await register(invalid("stock-text", { system_stock: "abc" })), ["system_stock"]);
-    assertBadRequest(await register(invalid("stock-minus", { system_stock: -1 })), ["system_stock"]);
-    assertBadRequest(await register(invalid("stock-decimal", { system_stock: 1.5 })), ["system_stock"]);
+    assertBadRequest(
+      await register(invalid("stock-text", { system_stock: "abc" })),
+      ["system_stock"],
+    );
+    assertBadRequest(
+      await register(invalid("stock-minus", { system_stock: -1 })),
+      ["system_stock"],
+    );
+    assertBadRequest(
+      await register(invalid("stock-decimal", { system_stock: 1.5 })),
+      ["system_stock"],
+    );
   });
 
   it("400にした問い合わせは、D1に保存されていない", async () => {

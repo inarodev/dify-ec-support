@@ -23,14 +23,22 @@ type Log = {
 };
 
 const record = (conversationId: string, category: unknown, result: unknown) =>
-  postApi<Log>("/api/conversation-logs", { conversation_id: conversationId, category, result });
+  postApi<Log>("/api/conversation-logs", {
+    conversation_id: conversationId,
+    category,
+    result,
+  });
 
 /** 200で、docs/api.mdのレスポンスの形（その会話の今の記録）であること */
 function assertLog(
   response: { status: number; body: Log },
   expected: Pick<Log, "conversation_id" | "category" | "result" | "turns">,
 ): Log {
-  assert.equal(response.status, 200, `200のはずが${response.status}：${JSON.stringify(response.body)}`);
+  assert.equal(
+    response.status,
+    200,
+    `200のはずが${response.status}：${JSON.stringify(response.body)}`,
+  );
   const body = response.body;
   assert.deepEqual(Object.keys(body).sort(), [
     "category",
@@ -41,7 +49,12 @@ function assertLog(
     "updated_at",
   ]);
   assert.deepEqual(
-    { conversation_id: body.conversation_id, category: body.category, result: body.result, turns: body.turns },
+    {
+      conversation_id: body.conversation_id,
+      category: body.category,
+      result: body.result,
+      turns: body.turns,
+    },
     expected,
   );
   assert.match(body.started_at, ISO_UTC);
@@ -68,7 +81,11 @@ describe("会話ログ：登録と、同じ会話IDでの更新", () => {
       result: "resolved",
       turns: 1,
     });
-    assert.equal(first.updated_at, first.started_at, "1回目は開始と更新が同じ時刻のはずです");
+    assert.equal(
+      first.updated_at,
+      first.started_at,
+      "1回目は開始と更新が同じ時刻のはずです",
+    );
   });
 
   it("同じ会話IDで送ると、新しい行は作らず回数が増え、分類は最初のまま", async () => {
@@ -79,8 +96,15 @@ describe("会話ログ：登録と、同じ会話IDでの更新", () => {
       result: "resolved",
       turns: 2,
     });
-    assert.equal(second.started_at, first.started_at, "開始の時刻が変わっています");
-    assert.ok(second.updated_at >= first.updated_at, "更新の時刻が戻っています");
+    assert.equal(
+      second.started_at,
+      first.started_at,
+      "開始の時刻が変わっています",
+    );
+    assert.ok(
+      second.updated_at >= first.updated_at,
+      "更新の時刻が戻っています",
+    );
 
     const [row] = await queryLocalD1<{ count: number }>(
       `SELECT COUNT(*) AS count FROM conversation_logs WHERE conversation_id = ${sqlString(id)}`,
@@ -147,12 +171,15 @@ describe("会話ログ：日本語の分類名と結果", () => {
 
   it("「注文の変更・キャンセル」「引き継ぎ」を受け付け、D1にもコードで入る", async () => {
     const id = testConversationId("log-ja-handoff");
-    const body = assertLog(await record(id, "注文の変更・キャンセル", "引き継ぎ"), {
-      conversation_id: id,
-      category: "order_change",
-      result: "handed_off",
-      turns: 1,
-    });
+    const body = assertLog(
+      await record(id, "注文の変更・キャンセル", "引き継ぎ"),
+      {
+        conversation_id: id,
+        category: "order_change",
+        result: "handed_off",
+        turns: 1,
+      },
+    );
     assert.deepEqual(await selectLog(id), body);
   });
 });
@@ -162,31 +189,55 @@ describe("会話ログ：入力チェック（400）", () => {
   const invalidId = (label: string) => testConversationId(`invalid-${label}`);
 
   it("空のオブジェクトは400で、必須項目がすべてdetailsに入る", async () => {
-    assertBadRequest(await postApi("/api/conversation-logs", {}), ["conversation_id", "category", "result"]);
+    assertBadRequest(await postApi("/api/conversation-logs", {}), [
+      "conversation_id",
+      "category",
+      "result",
+    ]);
   });
 
   it("JSONでない本文は400", async () => {
-    assertBadRequest(await postApi("/api/conversation-logs", "これはJSONではありません"));
+    assertBadRequest(
+      await postApi("/api/conversation-logs", "これはJSONではありません"),
+    );
   });
 
   it("会話IDが空文字・空白だけ・数値だと400", async () => {
     assertBadRequest(await record("", "faq", "resolved"), ["conversation_id"]);
-    assertBadRequest(await record("   ", "faq", "resolved"), ["conversation_id"]);
+    assertBadRequest(await record("   ", "faq", "resolved"), [
+      "conversation_id",
+    ]);
     assertBadRequest(
-      await postApi("/api/conversation-logs", { conversation_id: 12345, category: "faq", result: "resolved" }),
+      await postApi("/api/conversation-logs", {
+        conversation_id: 12345,
+        category: "faq",
+        result: "resolved",
+      }),
       ["conversation_id"],
     );
   });
 
   it("ない分類・分類の型が違うと400", async () => {
-    assertBadRequest(await record(invalidId("category-unknown"), "unknown", "resolved"), ["category"]);
-    assertBadRequest(await record(invalidId("category-number"), 1, "resolved"), ["category"]);
+    assertBadRequest(
+      await record(invalidId("category-unknown"), "unknown", "resolved"),
+      ["category"],
+    );
+    assertBadRequest(
+      await record(invalidId("category-number"), 1, "resolved"),
+      ["category"],
+    );
   });
 
   it("結果がresolved・handed_off（ボットで解決・引き継ぎ）以外だと400", async () => {
-    assertBadRequest(await record(invalidId("result-unknown"), "faq", "done"), ["result"]);
-    assertBadRequest(await record(invalidId("result-empty"), "faq", ""), ["result"]);
-    assertBadRequest(await record(invalidId("result-boolean"), "faq", true), ["result"]);
+    assertBadRequest(await record(invalidId("result-unknown"), "faq", "done"), [
+      "result",
+    ]);
+    assertBadRequest(await record(invalidId("result-empty"), "faq", ""), [
+      "result",
+    ]);
+    assertBadRequest(await record(invalidId("result-boolean"), "faq", true), [
+      "result",
+    ]);
   });
 
   it("400にした会話ログは、D1に記録されていない", async () => {

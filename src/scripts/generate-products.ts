@@ -87,9 +87,11 @@ function validate(catalog: Catalog): string[] {
     seenIds.add(p.id);
 
     if (!brandIds.has(p.brandId)) err(`ブランド${p.brandId}が見つかりません`);
-    if (!p.id.startsWith(`${p.brandId}-`)) err("品番の頭がブランドIDと合っていません");
+    if (!p.id.startsWith(`${p.brandId}-`))
+      err("品番の頭がブランドIDと合っていません");
     // includesの引数はCategory型を求めるため、JSONから来た値をstringとして比べる
-    if (!(CATEGORIES as readonly string[]).includes(p.category)) err(`カテゴリ「${p.category}」は使えません`);
+    if (!(CATEGORIES as readonly string[]).includes(p.category))
+      err(`カテゴリ「${p.category}」は使えません`);
 
     const [min, max] = priceRange(p);
     if (!Number.isInteger(p.price) || p.price < min || p.price > max) {
@@ -97,22 +99,28 @@ function validate(catalog: Catalog): string[] {
     }
 
     const rowSizes = Object.keys(p.measurements.rows);
-    if (!sameList(rowSizes, p.sizes)) err("サイズ表のサイズがsizesと一致しません");
+    if (!sameList(rowSizes, p.sizes))
+      err("サイズ表のサイズがsizesと一致しません");
     for (const [size, values] of Object.entries(p.measurements.rows)) {
-      if (values.length !== p.measurements.columns.length) err(`サイズ表の${size}の列数が合いません`);
+      if (values.length !== p.measurements.columns.length)
+        err(`サイズ表の${size}の列数が合いません`);
     }
 
-    if (!sameList(Object.keys(p.stock), p.colors)) err("在庫の色がcolorsと一致しません");
+    if (!sameList(Object.keys(p.stock), p.colors))
+      err("在庫の色がcolorsと一致しません");
     for (const [color, bySize] of Object.entries(p.stock)) {
-      if (!sameList(Object.keys(bySize), p.sizes)) err(`在庫の${color}のサイズがsizesと一致しません`);
+      if (!sameList(Object.keys(bySize), p.sizes))
+        err(`在庫の${color}のサイズがsizesと一致しません`);
       for (const [size, quantity] of Object.entries(bySize)) {
-        if (!Number.isInteger(quantity) || quantity < 0) err(`在庫の${color}・${size}が0以上の整数ではありません`);
+        if (!Number.isInteger(quantity) || quantity < 0)
+          err(`在庫の${color}・${size}が0以上の整数ではありません`);
       }
     }
 
     for (const w of p.modelWear) {
       if (!(w.model in catalog.models)) err(`モデル${w.model}が見つかりません`);
-      if (!p.sizes.includes(w.size)) err(`モデルの着用サイズ${w.size}がsizesにありません`);
+      if (!p.sizes.includes(w.size))
+        err(`モデルの着用サイズ${w.size}がsizesにありません`);
     }
   }
   return errors;
@@ -123,7 +131,9 @@ const yen = (n: number) => `${n.toLocaleString("ja-JP")}円`;
 
 function table(header: string[], rows: (string | number)[][]): string {
   const line = (cells: (string | number)[]) => `| ${cells.join(" | ")} |`;
-  return [line(header), line(header.map(() => "---")), ...rows.map(line)].join("\n");
+  return [line(header), line(header.map(() => "---")), ...rows.map(line)].join(
+    "\n",
+  );
 }
 
 function brandChunk(brand: Brand, products: Product[]): string {
@@ -141,17 +151,34 @@ function brandChunk(brand: Brand, products: Product[]): string {
   ].join("\n");
 }
 
-function categoryChunk(category: Category, products: Product[], brands: Map<string, Brand>): string {
+function categoryChunk(
+  category: Category,
+  products: Product[],
+  brands: Map<string, Brand>,
+): string {
   const rows = products
     .filter((p) => p.category === category)
-    .map((p) => [p.id, p.name, p.itemType, brands.get(p.brandId)!.name, p.gender, yen(p.price)]);
+    .map((p) => [
+      p.id,
+      p.name,
+      p.itemType,
+      brands.get(p.brandId)!.name,
+      p.gender,
+      yen(p.price),
+    ]);
   // 「!」は「ここでは必ず値がある」とTypeScriptに伝える書き方。品番のブランドはvalidateで確認済み
-  return [`## 商品一覧：${category}`, "", table(["品番", "商品名", "種類", "ブランド", "対象", "価格（税込）"], rows)].join(
-    "\n",
-  );
+  return [
+    `## 商品一覧：${category}`,
+    "",
+    table(["品番", "商品名", "種類", "ブランド", "対象", "価格（税込）"], rows),
+  ].join("\n");
 }
 
-function productChunk(p: Product, brand: Brand, models: Record<ModelKey, Model>): string {
+function productChunk(
+  p: Product,
+  brand: Brand,
+  models: Record<ModelKey, Model>,
+): string {
   const lines = [
     `## ${p.name}（${p.id}）`,
     "",
@@ -182,7 +209,10 @@ function productChunk(p: Product, brand: Brand, models: Record<ModelKey, Model>)
   return lines.join("\n");
 }
 
-function buildKnowledge(catalog: Catalog): { markdown: string; chunks: string[] } {
+function buildKnowledge(catalog: Catalog): {
+  markdown: string;
+  chunks: string[];
+} {
   const brands = new Map(catalog.brands.map((b) => [b.id, b]));
   const intro = [
     "<!-- このファイルはsrc/data/products.jsonから自動で生成しています。直接編集せず、npm run generate:productsで作り直してください。 -->",
@@ -195,7 +225,9 @@ function buildKnowledge(catalog: Catalog): { markdown: string; chunks: string[] 
     intro,
     ...catalog.brands.map((b) => brandChunk(b, catalog.products)),
     ...CATEGORIES.map((c) => categoryChunk(c, catalog.products, brands)),
-    ...catalog.products.map((p) => productChunk(p, brands.get(p.brandId)!, catalog.models)),
+    ...catalog.products.map((p) =>
+      productChunk(p, brands.get(p.brandId)!, catalog.models),
+    ),
   ];
   return { markdown: chunks.join(CHUNK_SEPARATOR) + "\n", chunks };
 }
@@ -206,11 +238,21 @@ const sqlText = (s: string) => `'${s.replaceAll("'", "''")}'`;
 function buildSeed(catalog: Catalog): string {
   const brands = new Map(catalog.brands.map((b) => [b.id, b]));
   const productValues = catalog.products.map((p) =>
-    [sqlText(p.id), sqlText(p.name), sqlText(brands.get(p.brandId)!.name), sqlText(p.category), sqlText(p.itemType), sqlText(p.gender), p.price].join(", "),
+    [
+      sqlText(p.id),
+      sqlText(p.name),
+      sqlText(brands.get(p.brandId)!.name),
+      sqlText(p.category),
+      sqlText(p.itemType),
+      sqlText(p.gender),
+      p.price,
+    ].join(", "),
   );
   const stockValues = catalog.products.flatMap((p) =>
     Object.entries(p.stock).flatMap(([color, bySize]) =>
-      Object.entries(bySize).map(([size, quantity]) => [sqlText(p.id), sqlText(color), sqlText(size), quantity].join(", ")),
+      Object.entries(bySize).map(([size, quantity]) =>
+        [sqlText(p.id), sqlText(color), sqlText(size), quantity].join(", "),
+      ),
     ),
   );
   const values = (rows: string[]) => rows.map((r) => `  (${r})`).join(",\n");
@@ -247,7 +289,15 @@ const { markdown, chunks } = buildKnowledge(catalog);
 write(KNOWLEDGE_OUT, markdown);
 write(SEED_OUT, buildSeed(catalog));
 
-const stockCells = catalog.products.flatMap((p) => Object.values(p.stock).flatMap((bySize) => Object.values(bySize)));
-console.log(`生成しました：knowledge/products.md（${chunks.length}チャンク、最長${Math.max(...chunks.map((c) => c.length))}文字）`);
-console.log(`生成しました：db/seed/products.sql（商品${catalog.products.length}件、在庫${stockCells.length}行）`);
-console.log(`在庫0：${stockCells.filter((q) => q === 0).length}行、残り1〜2点：${stockCells.filter((q) => q === 1 || q === 2).length}行`);
+const stockCells = catalog.products.flatMap((p) =>
+  Object.values(p.stock).flatMap((bySize) => Object.values(bySize)),
+);
+console.log(
+  `生成しました：knowledge/products.md（${chunks.length}チャンク、最長${Math.max(...chunks.map((c) => c.length))}文字）`,
+);
+console.log(
+  `生成しました：db/seed/products.sql（商品${catalog.products.length}件、在庫${stockCells.length}行）`,
+);
+console.log(
+  `在庫0：${stockCells.filter((q) => q === 0).length}行、残り1〜2点：${stockCells.filter((q) => q === 1 || q === 2).length}行`,
+);

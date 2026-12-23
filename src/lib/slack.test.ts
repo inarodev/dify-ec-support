@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { buildSlackMessage, escapeSlack, type InquiryNotice, notifyNewInquiry } from "@/lib/slack";
+import {
+  buildSlackMessage,
+  escapeSlack,
+  type InquiryNotice,
+  notifyNewInquiry,
+} from "@/lib/slack";
 
 const notice: InquiryNotice = {
   id: "Q-261215-001",
@@ -12,11 +17,15 @@ const notice: InquiryNotice = {
 };
 
 // blocksの中の文をすべてつなげる（どこに何が出たかより、出ているかを確かめるため）
-const allText = (message: ReturnType<typeof buildSlackMessage>) => JSON.stringify(message.blocks);
+const allText = (message: ReturnType<typeof buildSlackMessage>) =>
+  JSON.stringify(message.blocks);
 
 describe("escapeSlack", () => {
   it("&・<・>を置き換え、ほかの文字はそのまま", () => {
-    assert.equal(escapeSlack("<@U123> & <https://x.example|リンク>"), "&lt;@U123&gt; &amp; &lt;https://x.example|リンク&gt;");
+    assert.equal(
+      escapeSlack("<@U123> & <https://x.example|リンク>"),
+      "&lt;@U123&gt; &amp; &lt;https://x.example|リンク&gt;",
+    );
     assert.equal(escapeSlack("サイズ交換（M→L）"), "サイズ交換（M→L）");
   });
 });
@@ -24,22 +33,35 @@ describe("escapeSlack", () => {
 describe("buildSlackMessage", () => {
   it("受付番号・分類・優先度・返答期限・管理画面へのリンクを載せる", () => {
     const message = buildSlackMessage(notice);
-    assert.equal(message.text, "新しい問い合わせ：Q-261215-001（誤配送・不良・優先度：高）");
+    assert.equal(
+      message.text,
+      "新しい問い合わせ：Q-261215-001（誤配送・不良・優先度：高）",
+    );
     const text = allText(message);
     assert.match(text, /Q-261215-001/);
     assert.match(text, /誤配送・不良/);
     assert.match(text, /\*優先度\*\\n高/);
     assert.match(text, /翌営業日の12月16日（水）中/);
-    assert.match(text, /<https:\/\/example.com\/admin\/inquiries\/Q-261215-001\|管理画面で開く>/);
+    assert.match(
+      text,
+      /<https:\/\/example.com\/admin\/inquiries\/Q-261215-001\|管理画面で開く>/,
+    );
   });
 
   it("優先度がnormalなら「通常」", () => {
-    const message = buildSlackMessage({ ...notice, category: "order_change", priority: "normal" });
+    const message = buildSlackMessage({
+      ...notice,
+      category: "order_change",
+      priority: "normal",
+    });
     assert.match(allText(message), /\*優先度\*\\n通常/);
   });
 
   it("要約は1行ずつ引用にし、お客さんの文の<>&はリンクやメンションにならないよう置き換える", () => {
-    const message = buildSlackMessage({ ...notice, summary: "<!channel> 至急\nA&B" });
+    const message = buildSlackMessage({
+      ...notice,
+      summary: "<!channel> 至急\nA&B",
+    });
     const text = allText(message);
     assert.match(text, />&lt;!channel&gt; 至急\\n>A&amp;B/);
     assert.doesNotMatch(text, /<!channel>/);
@@ -63,7 +85,10 @@ describe("notifyNewInquiry", () => {
     return calls;
   }
 
-  const env = { SLACK_NOTIFY: "on", SLACK_WEBHOOK_URL: "https://hooks.example.com/services/test" };
+  const env = {
+    SLACK_NOTIFY: "on",
+    SLACK_WEBHOOK_URL: "https://hooks.example.com/services/test",
+  };
 
   it("onでURLがあれば、WebhookにJSONをPOSTする", async () => {
     const calls = stubFetch(new Response("ok"));
@@ -71,7 +96,10 @@ describe("notifyNewInquiry", () => {
     assert.equal(calls.length, 1);
     assert.equal(calls[0].url, env.SLACK_WEBHOOK_URL);
     assert.equal(calls[0].init.method, "POST");
-    assert.deepEqual(JSON.parse(String(calls[0].init.body)), buildSlackMessage(notice));
+    assert.deepEqual(
+      JSON.parse(String(calls[0].init.body)),
+      buildSlackMessage(notice),
+    );
   });
 
   it("offのとき、URLがないときは送らない", async () => {

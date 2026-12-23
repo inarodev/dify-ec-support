@@ -13,10 +13,20 @@ interface Shape {
   strap?: string;
 }
 
-const SHIRT_BODY = "M54 40 L84 30 L116 30 L146 40 L178 186 L160 192 L146 92 L146 208 Q100 222 54 208 L54 92 L40 192 L22 186 Z";
-const SHIRT_COLLAR = ["M84 30 L100 50 L88 62 L72 40 Z", "M116 30 L100 50 L112 62 L128 40 Z"];
+const SHIRT_BODY =
+  "M54 40 L84 30 L116 30 L146 40 L178 186 L160 192 L146 92 L146 208 Q100 222 54 208 L54 92 L40 192 L22 186 Z";
+const SHIRT_COLLAR = [
+  "M84 30 L100 50 L88 62 L72 40 Z",
+  "M116 30 L100 50 L112 62 L128 40 Z",
+];
 const SHIRT_CUFFS = ["M175 172 L158 178", "M25 172 L42 178"];
-const SHIRT_BUTTONS: [number, number][] = [[100, 68], [100, 98], [100, 128], [100, 158], [100, 188]];
+const SHIRT_BUTTONS: [number, number][] = [
+  [100, 68],
+  [100, 98],
+  [100, 128],
+  [100, 158],
+  [100, 188],
+];
 
 const SHAPES = {
   tee: {
@@ -37,7 +47,11 @@ const SHAPES = {
   shirt: {
     body: SHIRT_BODY,
     parts: SHIRT_COLLAR,
-    lines: ["M100 50 L100 214", "M114 70 L136 70 L136 94 L114 94 Z", ...SHIRT_CUFFS],
+    lines: [
+      "M100 50 L100 214",
+      "M114 70 L136 70 L136 94 L114 94 Z",
+      ...SHIRT_CUFFS,
+    ],
     dots: SHIRT_BUTTONS,
   },
   flannel: {
@@ -68,28 +82,68 @@ const SHAPES = {
   },
   knit: {
     body: "M78 34 Q100 52 122 34 L148 42 L178 188 L160 194 L148 96 L148 210 L52 210 L52 96 L40 194 L22 188 L52 42 Z",
-    lines: ["M74 35 Q100 60 126 35", "M52 196 L148 196", "M175 174 L158 180", "M25 174 L42 180"],
+    lines: [
+      "M74 35 Q100 60 126 35",
+      "M52 196 L148 196",
+      "M175 174 L158 180",
+      "M25 174 L42 180",
+    ],
   },
   mockKnit: {
     body: "M80 32 Q100 44 120 32 L156 40 L186 186 L166 194 L156 100 L156 212 L44 212 L44 100 L34 194 L14 186 L44 40 Z",
     parts: ["M82 16 L118 16 L120 34 Q100 42 80 34 Z"],
-    lines: ["M81 25 L119 25", "M44 198 L156 198", "M183 172 L164 180", "M17 172 L36 180", "M72 50 L72 196", "M100 44 L100 196", "M128 50 L128 196"],
+    lines: [
+      "M81 25 L119 25",
+      "M44 198 L156 198",
+      "M183 172 L164 180",
+      "M17 172 L36 180",
+      "M72 50 L72 196",
+      "M100 44 L100 196",
+      "M128 50 L128 196",
+    ],
   },
   pantsTaper: {
     body: "M62 24 L138 24 L144 92 L130 226 L104 226 L100 100 L96 226 L70 226 L56 92 Z",
-    lines: ["M62 36 L138 36", "M106 36 L106 74 Q105 82 100 86", "M66 38 L74 66", "M134 38 L126 66", "M120 100 L117 226", "M80 100 L83 226"],
+    lines: [
+      "M62 36 L138 36",
+      "M106 36 L106 74 Q105 82 100 86",
+      "M66 38 L74 66",
+      "M134 38 L126 66",
+      "M120 100 L117 226",
+      "M80 100 L83 226",
+    ],
   },
   pantsWide: {
     body: "M60 24 L140 24 L150 96 L158 226 L106 226 L100 104 L94 226 L42 226 L50 96 Z",
-    lines: ["M60 36 L140 36", "M106 36 L106 74 Q105 82 100 86", "M64 38 L72 68", "M136 38 L128 68", "M126 104 L132 226", "M74 104 L68 226"],
+    lines: [
+      "M60 36 L140 36",
+      "M106 36 L106 74 Q105 82 100 86",
+      "M64 38 L72 68",
+      "M136 38 L128 68",
+      "M126 104 L132 226",
+      "M74 104 L68 226",
+    ],
   },
   pantsStraight: {
     body: "M64 24 L136 24 L142 92 L140 226 L106 226 L100 102 L94 226 L60 226 L58 92 Z",
-    lines: ["M64 36 L136 36", "M106 36 L106 74 Q105 82 100 86", "M68 38 L74 64", "M132 38 L126 64", "M122 100 L123 226", "M78 100 L77 226"],
+    lines: [
+      "M64 36 L136 36",
+      "M106 36 L106 74 Q105 82 100 86",
+      "M68 38 L74 64",
+      "M132 38 L126 64",
+      "M122 100 L123 226",
+      "M78 100 L77 226",
+    ],
   },
   painter: {
     body: "M60 24 L140 24 L146 92 L144 226 L106 226 L100 102 L94 226 L56 226 L54 92 Z",
-    lines: ["M60 36 L140 36", "M106 36 L106 74 Q105 82 100 86", "M64 38 Q66 60 80 62", "M136 38 Q134 60 120 62", "M124 120 L138 120 L138 164 L124 164 Z"],
+    lines: [
+      "M60 36 L140 36",
+      "M106 36 L106 74 Q105 82 100 86",
+      "M64 38 Q66 60 80 62",
+      "M136 38 Q134 60 120 62",
+      "M124 120 L138 120 L138 164 L124 164 Z",
+    ],
   },
   skirt: {
     body: "M69 44 L131 44 L172 214 Q100 228 28 214 Z",
@@ -98,16 +152,35 @@ const SHAPES = {
   },
   coat: {
     body: "M56 42 L84 28 L116 28 L144 42 L176 176 L158 182 L144 98 L148 232 L52 232 L56 98 L42 182 L24 176 Z",
-    parts: ["M84 28 L100 56 L90 66 L70 40 Z", "M116 28 L100 56 L110 66 L130 40 Z"],
-    lines: ["M104 60 L104 232", "M66 150 L72 176", "M134 150 L128 176", "M173 164 L156 170", "M27 164 L44 170"],
+    parts: [
+      "M84 28 L100 56 L90 66 L70 40 Z",
+      "M116 28 L100 56 L110 66 L130 40 Z",
+    ],
+    lines: [
+      "M104 60 L104 232",
+      "M66 150 L72 176",
+      "M134 150 L128 176",
+      "M173 164 L156 170",
+      "M27 164 L44 170",
+    ],
   },
   jacket: {
     body: "M60 42 L82 32 Q100 50 118 32 L140 42 L168 178 L150 184 L140 98 L140 198 L60 198 L60 98 L50 184 L32 178 Z",
-    lines: ["M78 34 Q100 58 122 34", "M100 41 L100 198", "M66 152 L90 152", "M110 152 L134 152", "M166 166 L149 172", "M34 166 L51 172"],
+    lines: [
+      "M78 34 Q100 58 122 34",
+      "M100 41 L100 198",
+      "M66 152 L90 152",
+      "M110 152 L134 152",
+      "M166 166 L149 172",
+      "M34 166 L51 172",
+    ],
   },
   blouson: {
     body: "M48 40 L82 28 L118 28 L152 40 L188 168 L166 178 L152 100 L154 186 L46 186 L48 100 L34 178 L12 168 Z",
-    parts: ["M82 16 L118 16 L118 30 L82 30 Z", "M48 186 L152 186 L150 202 L50 202 Z"],
+    parts: [
+      "M82 16 L118 16 L118 30 L82 30 Z",
+      "M48 186 L152 186 L150 202 L50 202 Z",
+    ],
     lines: [
       "M100 16 L100 202",
       "M48 72 L152 72",
@@ -122,7 +195,10 @@ const SHAPES = {
   },
   coverall: {
     body: "M54 40 L84 30 L116 30 L146 40 L176 184 L158 190 L146 94 L146 208 L54 208 L54 94 L42 190 L24 184 Z",
-    parts: ["M84 30 L100 52 L86 66 L68 40 Z", "M116 30 L100 52 L114 66 L132 40 Z"],
+    parts: [
+      "M84 30 L100 52 L86 66 L68 40 Z",
+      "M116 30 L100 52 L114 66 L132 40 Z",
+    ],
     lines: [
       "M100 52 L100 208",
       "M110 74 L134 74 L134 98 L110 98 Z",
@@ -131,7 +207,13 @@ const SHAPES = {
       "M174 172 L157 178",
       "M26 172 L43 178",
     ],
-    dots: [[100, 74], [100, 104], [100, 134], [100, 164], [100, 194]],
+    dots: [
+      [100, 74],
+      [100, 104],
+      [100, 134],
+      [100, 164],
+      [100, 194],
+    ],
   },
   shoulderBag: {
     strap: "M60 126 C60 20 140 20 140 126",
@@ -196,33 +278,79 @@ export function Garment({ productId, color, label, uid, className }: Props) {
   const patternId = `check-${uid.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const fill = check ? `url(#${patternId})` : base;
   // 輪郭は服の色を少し暗くした線。白い服でも背景から浮くように、明るい色は紺に寄せる
-  const outline = dark ? `color-mix(in oklab, ${base} 70%, black)` : `color-mix(in oklab, ${base} 55%, #1c2740)`;
+  const outline = dark
+    ? `color-mix(in oklab, ${base} 70%, black)`
+    : `color-mix(in oklab, ${base} 55%, #1c2740)`;
   const detail = dark ? "rgb(255 255 255 / 0.3)" : "rgb(28 39 64 / 0.3)";
   // 線の太さは、イラストの大きさによらず画面上で同じにする（non-scaling-stroke）
   const stroke = { vectorEffect: "non-scaling-stroke" } as const;
 
   return (
-    <svg viewBox="0 0 200 240" role="img" aria-label={label} className={className}>
+    <svg
+      viewBox="0 0 200 240"
+      role="img"
+      aria-label={label}
+      className={className}
+    >
       {check && (
         <defs>
-          <pattern id={patternId} width="16" height="16" patternUnits="userSpaceOnUse">
+          <pattern
+            id={patternId}
+            width="16"
+            height="16"
+            patternUnits="userSpaceOnUse"
+          >
             <rect width="16" height="16" fill={base} />
             <rect width="16" height="6" fill={check} opacity="0.6" />
             <rect width="6" height="16" fill={check} opacity="0.6" />
           </pattern>
         </defs>
       )}
-      <g style={{ filter: "drop-shadow(0 6px 6px rgb(28 39 64 / 0.14))" }} strokeLinejoin="round" strokeLinecap="round">
-        {shape.strap && <path d={shape.strap} fill="none" strokeWidth="7" style={{ stroke: outline }} />}
-        <path d={shape.body} fill={fill} strokeWidth="2" style={{ stroke: outline, ...stroke }} />
+      <g
+        style={{ filter: "drop-shadow(0 6px 6px rgb(28 39 64 / 0.14))" }}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      >
+        {shape.strap && (
+          <path
+            d={shape.strap}
+            fill="none"
+            strokeWidth="7"
+            style={{ stroke: outline }}
+          />
+        )}
+        <path
+          d={shape.body}
+          fill={fill}
+          strokeWidth="2"
+          style={{ stroke: outline, ...stroke }}
+        />
         {shape.parts?.map((d) => (
-          <path key={d} d={d} fill={fill} strokeWidth="2" style={{ stroke: outline, ...stroke }} />
+          <path
+            key={d}
+            d={d}
+            fill={fill}
+            strokeWidth="2"
+            style={{ stroke: outline, ...stroke }}
+          />
         ))}
         {shape.lines?.map((d) => (
-          <path key={d} d={d} fill="none" strokeWidth="1" style={{ stroke: detail, ...stroke }} />
+          <path
+            key={d}
+            d={d}
+            fill="none"
+            strokeWidth="1"
+            style={{ stroke: detail, ...stroke }}
+          />
         ))}
         {shape.dots?.map(([cx, cy]) => (
-          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="2.5" style={{ fill: detail }} />
+          <circle
+            key={`${cx}-${cy}`}
+            cx={cx}
+            cy={cy}
+            r="2.5"
+            style={{ fill: detail }}
+          />
         ))}
       </g>
     </svg>

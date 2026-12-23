@@ -1,5 +1,9 @@
 // Slack通知（Incoming Webhook）。人に引き継いだ問い合わせを、スタッフのチャンネルに知らせる
-import { type CategoryCode, categoryLabel, type Priority } from "@/lib/categories";
+import {
+  type CategoryCode,
+  categoryLabel,
+  type Priority,
+} from "@/lib/categories";
 
 export type InquiryNotice = {
   id: string;
@@ -13,7 +17,10 @@ export type InquiryNotice = {
 
 /** Slackの文で特別な意味を持つ「&」「<」「>」を置き換える（お客さんの文がリンクやメンションにならないように） */
 export function escapeSlack(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 /**
@@ -41,7 +48,10 @@ export function buildSlackMessage(notice: InquiryNotice) {
         fields: [
           { type: "mrkdwn", text: `*分類*\n${label}` },
           { type: "mrkdwn", text: `*優先度*\n${priority}` },
-          { type: "mrkdwn", text: `*返答期限*\n${escapeSlack(notice.dueLabel)}` },
+          {
+            type: "mrkdwn",
+            text: `*返答期限*\n${escapeSlack(notice.dueLabel)}`,
+          },
         ],
       },
       {
@@ -72,7 +82,10 @@ export async function notifyNewInquiry(
       body: JSON.stringify(buildSlackMessage(notice)),
     });
     // Webhook URLはシークレットなので、ログには出さない
-    if (!response.ok) console.error(`Slackへの通知に失敗しました（${notice.id}、HTTP ${response.status}）`);
+    if (!response.ok)
+      console.error(
+        `Slackへの通知に失敗しました（${notice.id}、HTTP ${response.status}）`,
+      );
   } catch (error) {
     console.error(`Slackへの通知に失敗しました（${notice.id}）`, error);
   }

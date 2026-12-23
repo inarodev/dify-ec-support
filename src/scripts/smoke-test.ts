@@ -11,18 +11,27 @@ if (!baseUrl || !secret) {
   process.exit(1);
 }
 
-type StockBody = { found?: boolean; items?: { quantity: number }[]; message?: string };
+type StockBody = {
+  found?: boolean;
+  items?: { quantity: number }[];
+  message?: string;
+};
 
 /** 在庫APIを呼ぶ。つながらないときはstatusを0にして返す */
 async function getStock(params: Record<string, string>, withSecret: boolean) {
   try {
-    const response = await fetch(`${baseUrl}/api/stock?${new URLSearchParams(params)}`, {
-      headers: withSecret ? { Authorization: `Bearer ${secret}` } : {},
-    });
+    const response = await fetch(
+      `${baseUrl}/api/stock?${new URLSearchParams(params)}`,
+      {
+        headers: withSecret ? { Authorization: `Bearer ${secret}` } : {},
+      },
+    );
     const body = (await response.json().catch(() => ({}))) as StockBody;
     return { status: response.status, body };
   } catch (error) {
-    console.error(`${baseUrl}に接続できませんでした（${error instanceof Error ? error.message : error}）`);
+    console.error(
+      `${baseUrl}に接続できませんでした（${error instanceof Error ? error.message : error}）`,
+    );
     process.exit(1);
   }
 }
@@ -39,11 +48,22 @@ check("シークレットなしは拒否", noAuth.status === 401, `HTTP ${noAuth
 
 // 2. シークレットありで商品が見つかる（シークレットの登録とD1の商品データを確認）
 const found = await getStock({ product: "PF-001" }, true);
-check("シークレットありで商品が見つかる", found.status === 200 && found.body.found === true, `HTTP ${found.status}`);
+check(
+  "シークレットありで商品が見つかる",
+  found.status === 200 && found.body.found === true,
+  `HTTP ${found.status}`,
+);
 
 // 3. 在庫数がシードどおり（PF-001のブラック・Mは0）
-const zero = await getStock({ product: "PF-001", color: "ブラック", size: "M" }, true);
-check("在庫数がシードどおり", zero.body.items?.[0]?.quantity === 0, zero.body.message ?? `HTTP ${zero.status}`);
+const zero = await getStock(
+  { product: "PF-001", color: "ブラック", size: "M" },
+  true,
+);
+check(
+  "在庫数がシードどおり",
+  zero.body.items?.[0]?.quantity === 0,
+  zero.body.message ?? `HTTP ${zero.status}`,
+);
 
 if (failed > 0) {
   console.error(`${failed}件の確認に失敗しました。`);

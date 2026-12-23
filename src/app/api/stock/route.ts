@@ -4,7 +4,12 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { z } from "zod";
 import { authorize, errorResponse, issuesOf, optionalText } from "@/lib/api";
-import { compareSizes, findProducts, matchColor, matchSize } from "@/lib/product-match";
+import {
+  compareSizes,
+  findProducts,
+  matchColor,
+  matchSize,
+} from "@/lib/product-match";
 
 const STOCK_NOTE =
   "システム上の在庫数です。実店舗と在庫を共有しているため、実際の在庫はスタッフが確認してご連絡します。";
@@ -15,15 +20,24 @@ const Query = z.object({
   size: optionalText(10),
 });
 
-type ProductRow = { id: string; name: string; brand: string; item_type: string; price: number };
+type ProductRow = {
+  id: string;
+  name: string;
+  brand: string;
+  item_type: string;
+  price: number;
+};
 type StockRow = { color: string; size: string; quantity: number };
 
 export async function GET(request: Request) {
   const unauthorized = await authorize(request);
   if (unauthorized) return unauthorized;
 
-  const parsed = Query.safeParse(Object.fromEntries(new URL(request.url).searchParams));
-  if (!parsed.success) return errorResponse(400, "invalid_query", issuesOf(parsed.error));
+  const parsed = Query.safeParse(
+    Object.fromEntries(new URL(request.url).searchParams),
+  );
+  if (!parsed.success)
+    return errorResponse(400, "invalid_query", issuesOf(parsed.error));
   const query = parsed.data;
 
   const db = getCloudflareContext().env.DB;
@@ -36,7 +50,11 @@ export async function GET(request: Request) {
   if (matches.length !== 1) {
     return Response.json({
       found: false,
-      candidates: matches.map((p) => ({ id: p.id, name: p.name, brand: p.brand })),
+      candidates: matches.map((p) => ({
+        id: p.id,
+        name: p.name,
+        brand: p.brand,
+      })),
       message:
         matches.length === 0
           ? `「${query.product}」に当てはまる商品が見つかりませんでした。商品名か品番を確認してください。`
@@ -47,7 +65,9 @@ export async function GET(request: Request) {
   const product = matches[0];
   // ORDER BY rowidで、登録した順（products.jsonの色の順）に並べる
   const { results: stocks } = await db
-    .prepare("SELECT color, size, quantity FROM stocks WHERE product_id = ?1 ORDER BY rowid")
+    .prepare(
+      "SELECT color, size, quantity FROM stocks WHERE product_id = ?1 ORDER BY rowid",
+    )
     .bind(product.id)
     .all<StockRow>();
   const colors = [...new Set(stocks.map((s) => s.color))];
@@ -61,8 +81,16 @@ export async function GET(request: Request) {
   const items =
     colorOffered && sizeOffered
       ? stocks
-          .filter((s) => (color === null || s.color === color) && (size === null || s.size === size))
-          .sort((a, b) => colors.indexOf(a.color) - colors.indexOf(b.color) || compareSizes(a.size, b.size))
+          .filter(
+            (s) =>
+              (color === null || s.color === color) &&
+              (size === null || s.size === size),
+          )
+          .sort(
+            (a, b) =>
+              colors.indexOf(a.color) - colors.indexOf(b.color) ||
+              compareSizes(a.size, b.size),
+          )
       : [];
 
   const label = `${product.name}（${product.id}）`;
@@ -91,10 +119,18 @@ export async function GET(request: Request) {
 
   return Response.json({
     found: true,
-    product: { id: product.id, name: product.name, brand: product.brand, price: product.price },
+    product: {
+      id: product.id,
+      name: product.name,
+      brand: product.brand,
+      price: product.price,
+    },
     colors,
     sizes,
-    requested: { color: color ?? query.color ?? null, size: size ?? query.size ?? null },
+    requested: {
+      color: color ?? query.color ?? null,
+      size: size ?? query.size ?? null,
+    },
     color_offered: colorOffered,
     size_offered: sizeOffered,
     items,

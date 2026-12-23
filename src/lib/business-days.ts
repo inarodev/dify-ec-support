@@ -20,9 +20,17 @@ export function createCalendar(closedDates: Iterable<string>): Calendar {
 }
 
 /** 日本時間での日付（YYYY-MM-DD）と時刻 */
-export function toJst(at: Date): { dateKey: string; hour: number; minute: number } {
+export function toJst(at: Date): {
+  dateKey: string;
+  hour: number;
+  minute: number;
+} {
   const jst = new Date(at.getTime() + JST_OFFSET_MS);
-  return { dateKey: jst.toISOString().slice(0, 10), hour: jst.getUTCHours(), minute: jst.getUTCMinutes() };
+  return {
+    dateKey: jst.toISOString().slice(0, 10),
+    hour: jst.getUTCHours(),
+    minute: jst.getUTCMinutes(),
+  };
 }
 
 // 日付（YYYY-MM-DD）だけを扱うときは、UTCの0時として計算する（時差で日付がずれないように）
@@ -49,7 +57,11 @@ export function addDays(dateKey: string, days: number): string {
 
 /** 日本時間のその日のhour時minute分を、UTCのISO文字列にする */
 export function jstToIso(dateKey: string, hour: number, minute = 0): string {
-  return new Date(Date.parse(`${dateKey}T00:00:00Z`) + (hour * 60 + minute) * 60 * 1000 - JST_OFFSET_MS).toISOString();
+  return new Date(
+    Date.parse(`${dateKey}T00:00:00Z`) +
+      (hour * 60 + minute) * 60 * 1000 -
+      JST_OFFSET_MS,
+  ).toISOString();
 }
 
 export function isBusinessDay(calendar: Calendar, dateKey: string): boolean {
@@ -65,7 +77,9 @@ export function nextBusinessDay(calendar: Calendar, dateKey: string): string {
 
 export function isBusinessHours(calendar: Calendar, at: Date): boolean {
   const { dateKey, hour } = toJst(at);
-  return isBusinessDay(calendar, dateKey) && hour >= OPEN_HOUR && hour < CLOSE_HOUR;
+  return (
+    isBusinessDay(calendar, dateKey) && hour >= OPEN_HOUR && hour < CLOSE_HOUR
+  );
 }
 
 /** 「12月21日（月）」の形にする */
@@ -88,12 +102,15 @@ export type ReplyDue = {
 /** 受け付けた日時から、返答期限を決める */
 export function replyDue(calendar: Calendar, receivedAt: Date): ReplyDue {
   const { dateKey, hour } = toJst(receivedAt);
-  const sameDay = isBusinessDay(calendar, dateKey) && hour < SAME_DAY_CUTOFF_HOUR;
+  const sameDay =
+    isBusinessDay(calendar, dateKey) && hour < SAME_DAY_CUTOFF_HOUR;
   const dueDate = sameDay ? dateKey : nextBusinessDay(calendar, dateKey);
   return {
     dueDate,
     dueAt: jstToIso(dueDate, CLOSE_HOUR),
-    label: sameDay ? `本日${formatDateJa(dueDate)}中` : `翌営業日の${formatDateJa(dueDate)}中`,
+    label: sameDay
+      ? `本日${formatDateJa(dueDate)}中`
+      : `翌営業日の${formatDateJa(dueDate)}中`,
     afterHours: !isBusinessHours(calendar, receivedAt),
   };
 }

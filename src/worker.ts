@@ -12,6 +12,8 @@ export default {
   // awaitで待ち、失敗したらエラーのまま終わらせる（Cloudflareの管理画面で失敗として見えるように）
   async scheduled(_controller, env) {
     const { logs, inquiries } = await resetDemoData(env.DB);
-    console.log(`デモのデータを戻しました（会話ログ${logs}件、問い合わせ${inquiries}件）`);
+    console.log(
+      `デモのデータを戻しました（会話ログ${logs}件、問い合わせ${inquiries}件）`,
+    );
   },
 } satisfies ExportedHandler<CloudflareEnv>;

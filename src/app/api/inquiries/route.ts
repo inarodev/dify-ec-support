@@ -3,7 +3,14 @@
 // 人に引き継ぐ問い合わせをD1に保存し、受付番号と返答期限を返す。Slack通知をオンにしていれば、Slackにも通知する。
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { z } from "zod";
-import { authorize, categoryCode, errorResponse, issuesOf, optionalText, readJson } from "@/lib/api";
+import {
+  authorize,
+  categoryCode,
+  errorResponse,
+  issuesOf,
+  optionalText,
+  readJson,
+} from "@/lib/api";
 import { replyDue } from "@/lib/business-days";
 import { canHandOff, categoryLabel, priorityOf } from "@/lib/categories";
 import { insertInquiry } from "@/lib/inquiries";
@@ -21,8 +28,13 @@ const Body = z
     customer_name: z.string().trim().min(1).max(100),
     // 「メール」「電話」と日本語で来ても受け付ける（表示名からコードに戻す）
     contact_method: z.preprocess(
-      (value) => Object.entries(CONTACT_METHODS).find(([, label]) => label === value)?.[0] ?? value,
-      z.enum(Object.keys(CONTACT_METHODS) as [ContactMethod, ...ContactMethod[]]),
+      (value) =>
+        Object.entries(CONTACT_METHODS).find(
+          ([, label]) => label === value,
+        )?.[0] ?? value,
+      z.enum(
+        Object.keys(CONTACT_METHODS) as [ContactMethod, ...ContactMethod[]],
+      ),
     ),
     contact_value: z.string().trim().min(1).max(200),
     preferred_time: optionalText(100),
@@ -31,19 +43,33 @@ const Body = z
     size: optionalText(10),
     // 数字が文字列（"3"）で来ても受け付ける
     system_stock: z.preprocess(
-      (value) => (value === "" || value === null ? undefined : typeof value === "string" ? Number(value) : value),
+      (value) =>
+        value === "" || value === null
+          ? undefined
+          : typeof value === "string"
+            ? Number(value)
+            : value,
       z.number().int().min(0).optional(),
     ),
   })
-  .refine((body) => body.contact_method !== "email" || z.email().safeParse(body.contact_value).success, {
-    message: "メールアドレスの形ではありません",
-    path: ["contact_value"],
-  })
+  .refine(
+    (body) =>
+      body.contact_method !== "email" ||
+      z.email().safeParse(body.contact_value).success,
+    {
+      message: "メールアドレスの形ではありません",
+      path: ["contact_value"],
+    },
+  )
   .refine(
     (body) => {
       if (body.contact_method !== "phone") return true;
       const digits = body.contact_value.normalize("NFKC").replace(/\D/g, "");
-      return /^[0-9０-９+\-－() ]+$/.test(body.contact_value) && digits.length >= 10 && digits.length <= 15;
+      return (
+        /^[0-9０-９+\-－() ]+$/.test(body.contact_value) &&
+        digits.length >= 10 &&
+        digits.length <= 15
+      );
     },
     { message: "電話番号の形ではありません", path: ["contact_value"] },
   );
@@ -53,7 +79,8 @@ export async function POST(request: Request) {
   if (unauthorized) return unauthorized;
 
   const parsed = Body.safeParse(await readJson(request));
-  if (!parsed.success) return errorResponse(400, "invalid_body", issuesOf(parsed.error));
+  if (!parsed.success)
+    return errorResponse(400, "invalid_body", issuesOf(parsed.error));
   const body = parsed.data;
 
   const { env, ctx } = getCloudflareContext();

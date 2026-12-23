@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CATEGORIES, type CategoryCode, canHandOff, categoryLabel, priorityOf, toCategoryCode } from "@/lib/categories";
+import {
+  CATEGORIES,
+  type CategoryCode,
+  canHandOff,
+  categoryLabel,
+  priorityOf,
+  toCategoryCode,
+} from "@/lib/categories";
 
 // docs/api.mdの「分類のコード」の表。実装をコピーせず、仕様書から書き写して突き合わせる
 const SPEC: [code: CategoryCode, label: string, handoff: boolean][] = [
@@ -56,7 +63,13 @@ describe("toCategoryCode：コードか名前をコードにそろえる", () =>
 
   it("オブジェクトが元から持つプロパティ名（toStringなど）を分類と取り違えない", () => {
     // CATEGORIES["toString"]のように引くと、継承した関数が見つかってしまう。Object.hasOwnで防げているかを確かめる
-    for (const name of ["toString", "constructor", "__proto__", "hasOwnProperty", "valueOf"]) {
+    for (const name of [
+      "toString",
+      "constructor",
+      "__proto__",
+      "hasOwnProperty",
+      "valueOf",
+    ]) {
       assert.equal(toCategoryCode(name), null, name);
     }
   });
@@ -68,7 +81,9 @@ describe("categoryLabel・canHandOff", () => {
   });
 
   it("人に引き継ぐのは、仕様書で「問い合わせ登録」に○がついた8分類だけ", () => {
-    const handoff = SPEC.filter(([code]) => canHandOff(code)).map(([code]) => code);
+    const handoff = SPEC.filter(([code]) => canHandOff(code)).map(
+      ([code]) => code,
+    );
     assert.deepEqual(handoff, [
       "order_change",
       "delivery_trouble",
@@ -85,7 +100,11 @@ describe("categoryLabel・canHandOff", () => {
 describe("priorityOf：優先度", () => {
   it("誤配送・不良だけhigh、ほかはすべてnormal", () => {
     for (const [code] of SPEC) {
-      assert.equal(priorityOf(code), code === "wrong_or_defective" ? "high" : "normal", code);
+      assert.equal(
+        priorityOf(code),
+        code === "wrong_or_defective" ? "high" : "normal",
+        code,
+      );
     }
   });
 });

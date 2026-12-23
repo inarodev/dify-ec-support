@@ -30,7 +30,8 @@
 
   --font-sans: var(--font-zen-kaku), "Hiragino Sans", "Yu Gothic", sans-serif;
   /* ロゴ・ブランド名・価格の欧文。日本語の部分はゴシック体で表示する */
-  --font-display: var(--font-archivo), var(--font-zen-kaku), "Hiragino Sans", sans-serif;
+  --font-display:
+    var(--font-archivo), var(--font-zen-kaku), "Hiragino Sans", sans-serif;
 }
 
 html {
@@ -48,7 +49,8 @@ html {
 .selvedge {
   height: 8px;
   background:
-    linear-gradient(var(--color-selvedge), var(--color-selvedge)) center / 100% 2px no-repeat,
+    linear-gradient(var(--color-selvedge), var(--color-selvedge)) center / 100%
+      2px no-repeat,
     repeating-linear-gradient(90deg, #e6e0d2 0 2px, #f1ece1 2px 4px);
 }
 

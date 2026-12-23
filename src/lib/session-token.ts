@@ -11,7 +11,10 @@ const encoder = new TextEncoder();
 function toBase64Url(bytes: Uint8Array): string {
   let binary = "";
   for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  return btoa(binary)
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
 }
 
 function fromBase64Url(text: string): Uint8Array<ArrayBuffer> | null {
@@ -32,34 +35,68 @@ function fromBase64Url(text: string): Uint8Array<ArrayBuffer> | null {
  * （同じシークレットから、用途ごとに別の鍵を作るため。新しいシークレットを増やさずに済む）
  */
 export async function deriveSessionKey(secret: string): Promise<CryptoKey> {
-  const base = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
-    "sign",
-  ]);
-  const raw = await crypto.subtle.sign("HMAC", base, encoder.encode("dify-ec-support admin session v1"));
-  return crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+  const base = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const raw = await crypto.subtle.sign(
+    "HMAC",
+    base,
+    encoder.encode("dify-ec-support admin session v1"),
+  );
+  return crypto.subtle.importKey(
+    "raw",
+    raw,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"],
+  );
 }
 
-export async function signSession(key: CryptoKey, payload: SessionPayload): Promise<string> {
+export async function signSession(
+  key: CryptoKey,
+  payload: SessionPayload,
+): Promise<string> {
   const body = toBase64Url(encoder.encode(JSON.stringify(payload)));
-  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(body)));
+  const signature = new Uint8Array(
+    await crypto.subtle.sign("HMAC", key, encoder.encode(body)),
+  );
   return `${body}.${toBase64Url(signature)}`;
 }
 
 /** 署名が正しく、期限が切れていなければ中身を返す。だめならnull */
-export async function verifySession(key: CryptoKey, token: string | undefined, now: number): Promise<SessionPayload | null> {
+export async function verifySession(
+  key: CryptoKey,
+  token: string | undefined,
+  now: number,
+): Promise<SessionPayload | null> {
   if (!token) return null;
   const [body, signatureText, extra] = token.split(".");
   if (!body || !signatureText || extra !== undefined) return null;
 
   const signature = fromBase64Url(signatureText);
   // verifyは、かかる時間から署名を推測されないように比べてくれる
-  if (!signature || !(await crypto.subtle.verify("HMAC", key, signature, encoder.encode(body)))) return null;
+  if (
+    !signature ||
+    !(await crypto.subtle.verify("HMAC", key, signature, encoder.encode(body)))
+  )
+    return null;
 
   const json = fromBase64Url(body);
   if (!json) return null;
   try {
-    const payload = JSON.parse(new TextDecoder().decode(json)) as Partial<SessionPayload>;
-    if (typeof payload.user !== "string" || typeof payload.exp !== "number" || payload.exp <= now) return null;
+    const payload = JSON.parse(
+      new TextDecoder().decode(json),
+    ) as Partial<SessionPayload>;
+    if (
+      typeof payload.user !== "string" ||
+      typeof payload.exp !== "number" ||
+      payload.exp <= now
+    )
+      return null;
     return { user: payload.user, exp: payload.exp };
   } catch {
     return null;

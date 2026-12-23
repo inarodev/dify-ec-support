@@ -5,7 +5,11 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { deriveSessionKey, signSession, verifySession } from "@/lib/session-token";
+import {
+  deriveSessionKey,
+  signSession,
+  verifySession,
+} from "@/lib/session-token";
 
 const COOKIE = "staff_session";
 const SESSION_HOURS = 8;
@@ -21,13 +25,17 @@ export async function createSession(user: string): Promise<boolean> {
   const key = await sessionKey();
   if (!key) return false;
   const expires = new Date(Date.now() + SESSION_HOURS * 60 * 60 * 1000);
-  (await cookies()).set(COOKIE, await signSession(key, { user, exp: expires.getTime() }), {
-    httpOnly: true, // ブラウザのJavaScriptから読めないようにする
-    secure: process.env.NODE_ENV === "production", // 本番はhttpsだけで送る（手元のhttp://localhostでも使えるように分ける）
-    sameSite: "lax",
-    path: "/admin",
-    expires,
-  });
+  (await cookies()).set(
+    COOKIE,
+    await signSession(key, { user, exp: expires.getTime() }),
+    {
+      httpOnly: true, // ブラウザのJavaScriptから読めないようにする
+      secure: process.env.NODE_ENV === "production", // 本番はhttpsだけで送る（手元のhttp://localhostでも使えるように分ける）
+      sameSite: "lax",
+      path: "/admin",
+      expires,
+    },
+  );
   return true;
 }
 

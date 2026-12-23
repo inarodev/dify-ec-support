@@ -16,8 +16,14 @@ describe("swatchFill：イラストを塗る色", () => {
   });
 
   it("チェック柄は、地の色と格子の色の2つを返す", () => {
-    assert.deepEqual(swatchFill("レッドチェック"), { base: "#a8322b", check: "#2a2526" });
-    assert.deepEqual(swatchFill("グリーンチェック"), { base: "#3e5a3f", check: "#23292a" });
+    assert.deepEqual(swatchFill("レッドチェック"), {
+      base: "#a8322b",
+      check: "#2a2526",
+    });
+    assert.deepEqual(swatchFill("グリーンチェック"), {
+      base: "#3e5a3f",
+      check: "#23292a",
+    });
   });
 
   it("知らない色は灰色にする", () => {
@@ -26,9 +32,12 @@ describe("swatchFill：イラストを塗る色", () => {
   });
 
   it("商品データのすべての色に、見本の色が用意されている（灰色にならない）", () => {
-    const missing = productColors.filter((color) => swatchFill(color).base === UNKNOWN_GRAY);
+    const missing = productColors.filter(
+      (color) => swatchFill(color).base === UNKNOWN_GRAY,
+    );
     assert.deepEqual(missing, []);
-    for (const color of productColors) assert.match(swatchFill(color).base, HEX6, color);
+    for (const color of productColors)
+      assert.match(swatchFill(color).base, HEX6, color);
   });
 });
 
@@ -74,8 +83,14 @@ describe("swatchBackground：CSSのbackgroundの値", () => {
     const value = swatchBackground("レッドチェック");
     // 格子の色に99（不透明度60%）を付けた8桁の色で、0deg（横の縞）と90deg（縦の縞）の2本
     assert.equal(value.match(/repeating-linear-gradient\(/g)?.length, 2);
-    assert.match(value, /^repeating-linear-gradient\(0deg, #2a252699 0 3px, transparent 3px 8px\), /);
-    assert.match(value, /, repeating-linear-gradient\(90deg, #2a252699 0 3px, transparent 3px 8px\), /);
+    assert.match(
+      value,
+      /^repeating-linear-gradient\(0deg, #2a252699 0 3px, transparent 3px 8px\), /,
+    );
+    assert.match(
+      value,
+      /, repeating-linear-gradient\(90deg, #2a252699 0 3px, transparent 3px 8px\), /,
+    );
     // 地の色は、いちばん下（最後）に置く
     assert.ok(value.endsWith(", #a8322b"));
   });

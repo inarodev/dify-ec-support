@@ -29,9 +29,13 @@ export async function login(page: Page) {
  * （隠したラジオボタンを直接check()すると、上に重なる<label>がクリックを受けると判定されて失敗する）
  */
 export async function chooseStatus(page: Page, label: string) {
-  const group = page.getByRole("region", { name: "対応の記録" }).getByRole("group", { name: "ステータス" });
+  const group = page
+    .getByRole("region", { name: "対応の記録" })
+    .getByRole("group", { name: "ステータス" });
   await group.getByText(label, { exact: true }).click();
-  await expect(group.getByRole("radio", { name: label, exact: true })).toBeChecked();
+  await expect(
+    group.getByRole("radio", { name: label, exact: true }),
+  ).toBeChecked();
 }
 
 /**
@@ -39,7 +43,9 @@ export async function chooseStatus(page: Page, label: string) {
  * IDは決め打ちしない（ダミーデータは作り直すと変わるため）。statusで一覧のタブを選べる
  */
 export async function openFirstInquiry(page: Page, status?: string) {
-  await page.goto(status ? `/admin/inquiries?status=${status}` : "/admin/inquiries");
+  await page.goto(
+    status ? `/admin/inquiries?status=${status}` : "/admin/inquiries",
+  );
   // 表の中のリンクは、受付番号（Q-…）のリンクだけ
   const link = page.getByRole("table").getByRole("link").first();
   const id = (await link.textContent())?.trim() ?? "";

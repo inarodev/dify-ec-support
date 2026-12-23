@@ -14,11 +14,21 @@ function openChat(): boolean {
   return true;
 }
 
-export function OpenChatButton({ className, children }: { className?: string; children: ReactNode }) {
+export function OpenChatButton({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
   const [failed, setFailed] = useState(false);
   return (
     <>
-      <button type="button" className={className} onClick={() => setFailed(!openChat())}>
+      <button
+        type="button"
+        className={className}
+        onClick={() => setFailed(!openChat())}
+      >
         {children}
       </button>
       {failed && (
@@ -45,9 +55,18 @@ function useAskInChat() {
       copied = false;
     }
     const opened = openChat();
-    if (!copied) setMessage(`コピーできませんでした。チャットに「${question}」と入力してください。`);
-    else if (!opened) setMessage("質問をコピーしました。チャットの読み込みが終わったら、右下のボタンから開いて貼り付けてください。");
-    else setMessage("質問をコピーしました。チャットの入力欄に貼り付けて送ってください。");
+    if (!copied)
+      setMessage(
+        `コピーできませんでした。チャットに「${question}」と入力してください。`,
+      );
+    else if (!opened)
+      setMessage(
+        "質問をコピーしました。チャットの読み込みが終わったら、右下のボタンから開いて貼り付けてください。",
+      );
+    else
+      setMessage(
+        "質問をコピーしました。チャットの入力欄に貼り付けて送ってください。",
+      );
   }
 
   return { ask, message };

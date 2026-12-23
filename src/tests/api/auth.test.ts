@@ -39,7 +39,11 @@ const endpoints = [
   {
     name: "POST /api/conversation-logs",
     call: (auth: Auth) =>
-      postApi("/api/conversation-logs", { conversation_id: unauthLogId, category: "faq", result: "resolved" }, auth),
+      postApi(
+        "/api/conversation-logs",
+        { conversation_id: unauthLogId, category: "faq", result: "resolved" },
+        auth,
+      ),
   },
 ];
 
@@ -60,7 +64,10 @@ for (const endpoint of endpoints) {
     it("正しいシークレットなら401にならない", async () => {
       const result = await endpoint.call("valid");
       assert.notEqual(result.status, 401);
-      assert.ok(result.status < 300, `成功するはずが${result.status}：${JSON.stringify(result.body)}`);
+      assert.ok(
+        result.status < 300,
+        `成功するはずが${result.status}：${JSON.stringify(result.body)}`,
+      );
     });
   });
 }
@@ -75,6 +82,10 @@ describe("認証：401のときはD1に書き込まない", () => {
       `SELECT turns FROM conversation_logs WHERE conversation_id = ${sqlString(unauthLogId)}`,
     );
     assert.equal(inquiries.count, 1, "401の問い合わせが保存されています");
-    assert.equal(logs?.turns, 1, "401の会話ログが記録されています（回数が増えています）");
+    assert.equal(
+      logs?.turns,
+      1,
+      "401の会話ログが記録されています（回数が増えています）",
+    );
   });
 });

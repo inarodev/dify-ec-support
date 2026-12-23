@@ -30,7 +30,10 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
             <ul className="flex gap-6 text-sm">
               {NAV.map((n) => (
                 <li key={n.href}>
-                  <Link href={n.href} className="hover:text-indigo hover:underline hover:underline-offset-4">
+                  <Link
+                    href={n.href}
+                    className="hover:text-indigo hover:underline hover:underline-offset-4"
+                  >
                     {n.label}
                   </Link>
                 </li>
@@ -57,7 +60,9 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
             <p className="mt-3">東京都XXX（YYY駅より徒歩5分）</p>
             <p>実店舗：毎日11時〜20時（1月1日のみ休業）</p>
           </div>
-          <p>ポートフォリオ用のデモです。ショップ・商品・ブランド・住所は架空です。</p>
+          <p>
+            ポートフォリオ用のデモです。ショップ・商品・ブランド・住所は架空です。
+          </p>
         </div>
       </footer>
 

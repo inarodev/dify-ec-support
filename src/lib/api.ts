@@ -20,19 +20,30 @@ export function optionalText(max: number) {
  * 問い合わせの分類の項目。コード（order_change）でも日本語の名前（注文の変更・キャンセル）でも受け付け、コードにそろえる。
  * acceptで、受け付ける分類をさらに絞れる（例：人に引き継ぐ分類だけ）
  */
-export function categoryCode(message: string, accept: (code: CategoryCode) => boolean = () => true) {
-  return z
-    .string()
-    .refine((value) => {
-      const code = toCategoryCode(value);
-      return code !== null && accept(code);
-    }, message)
-    // refineを通った値なので、toCategoryCodeはnullにならない（!でnullではないと伝える）
-    .transform((value) => toCategoryCode(value)!);
+export function categoryCode(
+  message: string,
+  accept: (code: CategoryCode) => boolean = () => true,
+) {
+  return (
+    z
+      .string()
+      .refine((value) => {
+        const code = toCategoryCode(value);
+        return code !== null && accept(code);
+      }, message)
+      // refineを通った値なので、toCategoryCodeはnullにならない（!でnullではないと伝える）
+      .transform((value) => toCategoryCode(value)!)
+  );
 }
 
-export function errorResponse(status: number, error: string, details?: unknown): Response {
-  return Response.json(details === undefined ? { error } : { error, details }, { status });
+export function errorResponse(
+  status: number,
+  error: string,
+  details?: unknown,
+): Response {
+  return Response.json(details === undefined ? { error } : { error, details }, {
+    status,
+  });
 }
 
 /**
@@ -44,7 +55,9 @@ export async function authorize(request: Request): Promise<Response | null> {
   // シークレットが未設定のときは、すべて拒否する（設定漏れで誰でも使える状態にしない）
   if (!secret) return errorResponse(401, "unauthorized");
 
-  const match = (request.headers.get("authorization") ?? "").match(/^Bearer\s+(.+)$/i);
+  const match = (request.headers.get("authorization") ?? "").match(
+    /^Bearer\s+(.+)$/i,
+  );
   if (!match || !(await equalsInConstantTime(match[1].trim(), secret))) {
     return errorResponse(401, "unauthorized");
   }
@@ -75,6 +88,11 @@ export async function readJson(request: Request): Promise<unknown> {
 }
 
 /** zodのエラーを、どの項目がなぜだめかの一覧にする */
-export function issuesOf(error: z.ZodError): { field: string; message: string }[] {
-  return error.issues.map((issue) => ({ field: issue.path.join("."), message: issue.message }));
+export function issuesOf(
+  error: z.ZodError,
+): { field: string; message: string }[] {
+  return error.issues.map((issue) => ({
+    field: issue.path.join("."),
+    message: issue.message,
+  }));
 }

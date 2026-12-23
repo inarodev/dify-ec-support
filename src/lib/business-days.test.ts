@@ -4,7 +4,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { createCalendar, formatDateJa, isBusinessDay, isBusinessHours, replyDue, toJst } from "@/lib/business-days";
+import {
+  createCalendar,
+  formatDateJa,
+  isBusinessDay,
+  isBusinessHours,
+  replyDue,
+  toJst,
+} from "@/lib/business-days";
 
 type Holidays = { closedDays: { date: string; name: string }[] };
 const holidays = JSON.parse(
@@ -41,7 +48,11 @@ describe("営業日", () => {
   });
 
   it("UTCの日付が前日でも、日本時間の日付で判定する", () => {
-    assert.deepEqual(toJst(new Date("2026-12-15T15:00:00Z")), { dateKey: "2026-12-16", hour: 0, minute: 0 });
+    assert.deepEqual(toJst(new Date("2026-12-15T15:00:00Z")), {
+      dateKey: "2026-12-16",
+      hour: 0,
+      minute: 0,
+    });
   });
 
   it("日付を「12月21日（月）」の形にする", () => {
@@ -77,10 +88,16 @@ describe("返答期限（docs/test-questions.mdの日時）", () => {
   });
 
   it("年末年始の休業中は、休み明けの1月5日中", () => {
-    assert.equal(replyDue(calendar, jst("2026-12-29 12:00")).label, "翌営業日の1月5日（火）中");
+    assert.equal(
+      replyDue(calendar, jst("2026-12-29 12:00")).label,
+      "翌営業日の1月5日（火）中",
+    );
   });
 
   it("金曜の夜で、月曜が成人の日なら火曜中", () => {
-    assert.equal(replyDue(calendar, jst("2027-01-08 18:00")).label, "翌営業日の1月12日（火）中");
+    assert.equal(
+      replyDue(calendar, jst("2027-01-08 18:00")).label,
+      "翌営業日の1月12日（火）中",
+    );
   });
 });

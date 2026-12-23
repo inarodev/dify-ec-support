@@ -14,18 +14,26 @@ const db = () => getCloudflareContext().env.DB;
 export async function listInquiries(): Promise<InquiryRow[]> {
   const since = new Date(Date.now() - 60 * DAY_MS).toISOString();
   const { results } = await db()
-    .prepare("SELECT * FROM inquiries WHERE received_at >= ?1 ORDER BY received_at DESC")
+    .prepare(
+      "SELECT * FROM inquiries WHERE received_at >= ?1 ORDER BY received_at DESC",
+    )
     .bind(since)
     .all<InquiryRow>();
   return results;
 }
 
 export async function getInquiry(id: string): Promise<InquiryRow | null> {
-  return db().prepare("SELECT * FROM inquiries WHERE id = ?1").bind(id).first<InquiryRow>();
+  return db()
+    .prepare("SELECT * FROM inquiries WHERE id = ?1")
+    .bind(id)
+    .first<InquiryRow>();
 }
 
 /** 対応の記録を保存する。見つからなければfalse */
-export async function updateInquiry(id: string, update: InquiryUpdate): Promise<boolean> {
+export async function updateInquiry(
+  id: string,
+  update: InquiryUpdate,
+): Promise<boolean> {
   const result = await db()
     .prepare(
       `UPDATE inquiries SET status = ?2, hold_reason = ?3, hold_note = ?4, contact_record = ?5,
@@ -49,9 +57,13 @@ export async function updateInquiry(id: string, update: InquiryUpdate): Promise<
 /** ダッシュボード：直近DEMO_DAYS日（日本時間の日付で区切る）の会話ログを集計する */
 export async function loadDashboard(now: Date): Promise<Dashboard> {
   // 期間は日本時間の日付で区切るので、「今から24時間×日数」の範囲とはずれる。余裕を持って1日多めに読み、期間外の行はsummarizeで除く
-  const since = new Date(now.getTime() - (DEMO_DAYS + 1) * DAY_MS).toISOString();
+  const since = new Date(
+    now.getTime() - (DEMO_DAYS + 1) * DAY_MS,
+  ).toISOString();
   const { results } = await db()
-    .prepare("SELECT category, result, started_at FROM conversation_logs WHERE started_at >= ?1")
+    .prepare(
+      "SELECT category, result, started_at FROM conversation_logs WHERE started_at >= ?1",
+    )
     .bind(since)
     .all<LogRow>();
   return summarize(results, now, DEMO_DAYS, shopCalendar);

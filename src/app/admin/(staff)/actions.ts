@@ -6,7 +6,12 @@ import { z } from "zod";
 import { deleteSession, requireStaff } from "@/lib/admin/auth";
 import { getInquiry, updateInquiry } from "@/lib/admin/inquiry-store";
 import { hasProduct } from "@/lib/categories";
-import { CONTACT_RECORDS, HOLD_REASONS, STATUSES, STOCK_RESULTS } from "@/lib/inquiry-status";
+import {
+  CONTACT_RECORDS,
+  HOLD_REASONS,
+  STATUSES,
+  STOCK_RESULTS,
+} from "@/lib/inquiry-status";
 
 export async function logout() {
   await deleteSession();
@@ -16,9 +21,11 @@ export async function logout() {
 export type SaveState = { ok?: boolean; error?: string };
 
 // z.enumは、選べる値の一覧から作る（Object.keysの結果は型がstring[]になるので、型を付け直す）
-const keysOf = <T extends Record<string, string>>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
+const keysOf = <T extends Record<string, string>>(o: T) =>
+  Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
 // 選ばれていないときはフォームから""が来るので、nullにそろえる
-const optional = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v === "" || v == null ? null : v), schema.nullable());
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === "" || v == null ? null : v), schema.nullable());
 
 const Form = z
   .object({
@@ -29,20 +36,36 @@ const Form = z
     stock_result: optional(z.enum(keysOf(STOCK_RESULTS))),
     staff_memo: optional(z.string().trim().max(1000)),
   })
-  .refine((f) => f.status !== "on_hold" || f.hold_reason !== null, "保留にするときは、保留の理由を選んでください。")
   .refine(
-    (f) => f.status !== "on_hold" || f.hold_reason !== "other" || f.hold_note !== null,
+    (f) => f.status !== "on_hold" || f.hold_reason !== null,
+    "保留にするときは、保留の理由を選んでください。",
+  )
+  .refine(
+    (f) =>
+      f.status !== "on_hold" ||
+      f.hold_reason !== "other" ||
+      f.hold_note !== null,
     "保留の理由が「その他」のときは、理由のメモを書いてください。",
   );
 
 /** 対応の記録を保存する。idは.bind()で先に渡す */
-export async function saveInquiry(id: string, _prev: SaveState, formData: FormData): Promise<SaveState> {
+export async function saveInquiry(
+  id: string,
+  _prev: SaveState,
+  formData: FormData,
+): Promise<SaveState> {
   await requireStaff();
   const inquiry = await getInquiry(id);
-  if (!inquiry) return { error: "この問い合わせは見つかりません。一覧から開き直してください。" };
+  if (!inquiry)
+    return {
+      error: "この問い合わせは見つかりません。一覧から開き直してください。",
+    };
 
   const parsed = Form.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "入力を確かめてください。" };
+  if (!parsed.success)
+    return {
+      error: parsed.error.issues[0]?.message ?? "入力を確かめてください。",
+    };
   const f = parsed.data;
 
   const onHold = f.status === "on_hold";

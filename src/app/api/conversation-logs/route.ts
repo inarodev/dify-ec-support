@@ -5,14 +5,25 @@
 // - 分類：引き継いだときはその分類。引き継ぎがなければ最初の分類（最初が「その他」なら、次に来た分類）
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { z } from "zod";
-import { authorize, categoryCode, errorResponse, issuesOf, readJson } from "@/lib/api";
+import {
+  authorize,
+  categoryCode,
+  errorResponse,
+  issuesOf,
+  readJson,
+} from "@/lib/api";
 
 const Body = z.object({
   conversation_id: z.string().trim().min(1).max(200),
   category: categoryCode("分類が正しくありません"),
   // 「ボットで解決」「引き継ぎ」と日本語で来ても受け付ける
   result: z.preprocess(
-    (value) => (value === "ボットで解決" ? "resolved" : value === "引き継ぎ" ? "handed_off" : value),
+    (value) =>
+      value === "ボットで解決"
+        ? "resolved"
+        : value === "引き継ぎ"
+          ? "handed_off"
+          : value,
     z.enum(["resolved", "handed_off"]),
   ),
 });
@@ -41,7 +52,8 @@ export async function POST(request: Request) {
   if (unauthorized) return unauthorized;
 
   const parsed = Body.safeParse(await readJson(request));
-  if (!parsed.success) return errorResponse(400, "invalid_body", issuesOf(parsed.error));
+  if (!parsed.success)
+    return errorResponse(400, "invalid_body", issuesOf(parsed.error));
   const { conversation_id, category, result } = parsed.data;
 
   const row = await getCloudflareContext()

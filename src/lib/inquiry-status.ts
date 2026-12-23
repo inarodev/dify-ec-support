@@ -51,18 +51,32 @@ export type Urgency = {
 };
 
 /** 対応済みでない問い合わせを、期限で目立たせるかを決める */
-export function urgencyOf(inquiry: { status: Status; due_at: string }, now: Date): Urgency {
+export function urgencyOf(
+  inquiry: { status: Status; due_at: string },
+  now: Date,
+): Urgency {
   const remainingMs = Date.parse(inquiry.due_at) - now.getTime();
-  if (inquiry.status === "done") return { level: null, heldTooLong: false, remainingMs };
-  const level = remainingMs < 0 ? "overdue" : remainingMs <= DUE_SOON_MS ? "soon" : null;
-  return { level, heldTooLong: inquiry.status === "on_hold" && level !== null, remainingMs };
+  if (inquiry.status === "done")
+    return { level: null, heldTooLong: false, remainingMs };
+  const level =
+    remainingMs < 0 ? "overdue" : remainingMs <= DUE_SOON_MS ? "soon" : null;
+  return {
+    level,
+    heldTooLong: inquiry.status === "on_hold" && level !== null,
+    remainingMs,
+  };
 }
 
 /** 「あと3時間」「2時間超過」「3日超過」のような、期限までの残りの言い方（48時間以上は日数にする） */
 export function remainingLabel(remainingMs: number): string {
   const minutes = Math.floor(Math.abs(remainingMs) / 60000);
   const hours = Math.floor(minutes / 60);
-  const text = hours >= 48 ? `${Math.floor(hours / 24)}日` : hours >= 1 ? `${hours}時間` : `${minutes}分`;
+  const text =
+    hours >= 48
+      ? `${Math.floor(hours / 24)}日`
+      : hours >= 1
+        ? `${hours}時間`
+        : `${minutes}分`;
   return remainingMs < 0 ? `${text}超過` : `あと${text}`;
 }
 

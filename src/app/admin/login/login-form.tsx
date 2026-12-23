@@ -32,7 +32,10 @@ export function LoginForm() {
         />
       </label>
       {state.error && (
-        <p role="alert" className="rounded-md border-l-4 border-selvedge bg-surface px-3 py-2 text-sm text-selvedge">
+        <p
+          role="alert"
+          className="rounded-md border-l-4 border-selvedge bg-surface px-3 py-2 text-sm text-selvedge"
+        >
           {state.error}
         </p>
       )}

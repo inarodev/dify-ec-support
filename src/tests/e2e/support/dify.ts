@@ -6,5 +6,7 @@ const DIFY_TIMEOUT = 30_000;
 /** Difyのスクリプトが読み込まれ、右下のバブルが出るまで待つ */
 export async function waitForDifyBubble(page: Page) {
   // Difyが作る要素にはroleや文字がないので、IDで探す
-  await expect(page.locator("#dify-chatbot-bubble-button")).toBeVisible({ timeout: DIFY_TIMEOUT });
+  await expect(page.locator("#dify-chatbot-bubble-button")).toBeVisible({
+    timeout: DIFY_TIMEOUT,
+  });
 }

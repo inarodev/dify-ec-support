@@ -7,7 +7,11 @@ const TOKEN = "M1bI5BRls0hJCoue";
 
 declare global {
   interface Window {
-    difyChatbotConfig?: { token: string; baseUrl?: string; dynamicScript?: boolean };
+    difyChatbotConfig?: {
+      token: string;
+      baseUrl?: string;
+      dynamicScript?: boolean;
+    };
   }
 }
 
@@ -24,7 +28,11 @@ export function DifyChat() {
     // 読み込み中のスクリプトは外しても実行されてしまい、チャットの窓が2つできるので、
     // 追加を少し遅らせ、1回目は後片付けで取り消す
     const timer = window.setTimeout(() => {
-      window.difyChatbotConfig = { token: TOKEN, baseUrl: "https://udify.app", dynamicScript: true };
+      window.difyChatbotConfig = {
+        token: TOKEN,
+        baseUrl: "https://udify.app",
+        dynamicScript: true,
+      };
       script = document.createElement("script");
       script.src = "https://udify.app/embed.min.js";
       script.id = TOKEN;

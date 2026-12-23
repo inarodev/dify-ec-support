@@ -19,6 +19,9 @@ export async function findA11yViolations(page: Page) {
     rule: v.id,
     impact: v.impact,
     help: v.help,
-    elements: v.nodes.map((n) => ({ target: n.target.join(" "), summary: n.failureSummary })),
+    elements: v.nodes.map((n) => ({
+      target: n.target.join(" "),
+      summary: n.failureSummary,
+    })),
   }));
 }

@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { z } from "zod";
-import { authorize, errorResponse, issuesOf, optionalText, readJson } from "@/lib/api";
+import {
+  authorize,
+  errorResponse,
+  issuesOf,
+  optionalText,
+  readJson,
+} from "@/lib/api";
 
 describe("optionalText：省略できる文字列の項目", () => {
   const schema = optionalText(5);
@@ -44,27 +50,40 @@ describe("errorResponse：エラーのレスポンス", () => {
 
   it("detailsを渡したときだけ、detailsも入れる", async () => {
     const details = [{ field: "summary", message: "必須です" }];
-    assert.deepEqual(await errorResponse(400, "invalid_request", details).json(), {
-      error: "invalid_request",
-      details,
-    });
+    assert.deepEqual(
+      await errorResponse(400, "invalid_request", details).json(),
+      {
+        error: "invalid_request",
+        details,
+      },
+    );
     // nullは「値がある」扱い（undefinedだけを省く）
-    assert.deepEqual(await errorResponse(400, "x", null).json(), { error: "x", details: null });
+    assert.deepEqual(await errorResponse(400, "x", null).json(), {
+      error: "x",
+      details: null,
+    });
   });
 });
 
 describe("readJson：本文をJSONとして読む", () => {
-  const post = (body: string) => new Request("https://example.com/api", { method: "POST", body });
+  const post = (body: string) =>
+    new Request("https://example.com/api", { method: "POST", body });
 
   it("JSONなら中身を返す", async () => {
-    assert.deepEqual(await readJson(post('{"a":1,"b":["x"]}')), { a: 1, b: ["x"] });
+    assert.deepEqual(await readJson(post('{"a":1,"b":["x"]}')), {
+      a: 1,
+      b: ["x"],
+    });
     assert.equal(await readJson(post("null")), null);
   });
 
   it("JSONでない・空の本文はundefined（例外にしない）", async () => {
     assert.equal(await readJson(post("{a:1}")), undefined);
     assert.equal(await readJson(post("")), undefined);
-    assert.equal(await readJson(new Request("https://example.com/api")), undefined); // 本文なし（GET）
+    assert.equal(
+      await readJson(new Request("https://example.com/api")),
+      undefined,
+    ); // 本文なし（GET）
   });
 });
 
@@ -82,7 +101,9 @@ describe("issuesOf：zodのエラーを項目ごとの一覧にする", () => {
       contact: z.object({ email: z.string() }),
       items: z.array(z.number()),
     });
-    const issues = issuesOf(errorOf(schema, { contact: { email: 1 }, items: [1, "2"] }));
+    const issues = issuesOf(
+      errorOf(schema, { contact: { email: 1 }, items: [1, "2"] }),
+    );
     assert.deepEqual(
       issues.map((i) => i.field),
       ["contact.email", "items.1"],
@@ -98,8 +119,15 @@ describe("issuesOf：zodのエラーを項目ごとの一覧にする", () => {
   });
 
   it("refineで付けたメッセージとpathを、そのまま返す", () => {
-    const schema = z.object({ tel: z.string() }).refine(() => false, { message: "電話番号の形ではありません", path: ["tel"] });
-    assert.deepEqual(issuesOf(errorOf(schema, { tel: "abc" })), [{ field: "tel", message: "電話番号の形ではありません" }]);
+    const schema = z
+      .object({ tel: z.string() })
+      .refine(() => false, {
+        message: "電話番号の形ではありません",
+        path: ["tel"],
+      });
+    assert.deepEqual(issuesOf(errorOf(schema, { tel: "abc" })), [
+      { field: "tel", message: "電話番号の形ではありません" },
+    ]);
   });
 });
 
@@ -109,7 +137,11 @@ describe("authorize：共有シークレットの確認", () => {
   const contextKey = Symbol.for("__cloudflare-context__");
   const globals = globalThis as unknown as Record<symbol, unknown>;
   const setSecret = (secret: string | undefined) => {
-    globals[contextKey] = { env: { API_SECRET: secret }, cf: undefined, ctx: undefined };
+    globals[contextKey] = {
+      env: { API_SECRET: secret },
+      cf: undefined,
+      ctx: undefined,
+    };
   };
   const request = (authorization?: string) =>
     new Request("https://example.com/api/inquiries", {
@@ -147,8 +179,12 @@ describe("authorize：共有シークレットの確認", () => {
 
   it("一部だけ合っている値（前方一致・後ろに余分）は401", async () => {
     await assertUnauthorized(await authorize(request("Bearer test-secret")));
-    await assertUnauthorized(await authorize(request("Bearer test-secret-1234")));
-    await assertUnauthorized(await authorize(request("Bearer TEST-SECRET-123"))); // 値は大文字小文字を区別する
+    await assertUnauthorized(
+      await authorize(request("Bearer test-secret-1234")),
+    );
+    await assertUnauthorized(
+      await authorize(request("Bearer TEST-SECRET-123")),
+    ); // 値は大文字小文字を区別する
   });
 
   it("サーバーにシークレットが設定されていないときは、どんなトークンでも401", async () => {
@@ -156,7 +192,9 @@ describe("authorize：共有シークレットの確認", () => {
       setSecret(secret);
       await assertUnauthorized(await authorize(request("Bearer ")));
       await assertUnauthorized(await authorize(request("Bearer undefined")));
-      await assertUnauthorized(await authorize(request("Bearer test-secret-123")));
+      await assertUnauthorized(
+        await authorize(request("Bearer test-secret-123")),
+      );
     }
   });
 });

@@ -19,9 +19,15 @@ export default async function StaffLayout({ children }: LayoutProps<"/admin">) {
             <NavLink href="/admin/inquiries">問い合わせ</NavLink>
             <NavLink href="/admin/dashboard">ダッシュボード</NavLink>
           </nav>
-          <form action={logout} className="ml-auto flex items-center gap-3 py-3 text-sm">
+          <form
+            action={logout}
+            className="ml-auto flex items-center gap-3 py-3 text-sm"
+          >
             <span className="text-ink-soft">{staff}でログイン中</span>
-            <button type="submit" className="rounded-md border border-line px-3 py-1 hover:bg-paper">
+            <button
+              type="submit"
+              className="rounded-md border border-line px-3 py-1 hover:bg-paper"
+            >
               ログアウト
             </button>
           </form>

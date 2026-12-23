@@ -3,7 +3,14 @@
 // 同じ日に作れば同じ中身になる（乱数の種を日付から作るため）。worker.tsのCron（demo-reset.ts）でも、この関数でデータを戻す。
 // scripts/seed-dummy.tsがNode.jsで直接読み込むので、importは拡張子.tsまで書く（tsconfigの@/の別名も使えない）。
 // ここからimportするファイルも同じ書き方にする
-import { addDays, type Calendar, isWeekend, jstToIso, replyDue, toJst } from "@/lib/business-days";
+import {
+  addDays,
+  type Calendar,
+  isWeekend,
+  jstToIso,
+  replyDue,
+  toJst,
+} from "@/lib/business-days";
 import { type CategoryCode, hasProduct, priorityOf } from "@/lib/categories";
 import { formatInquiryId, type InquiryRow } from "@/lib/inquiry-row";
 import type { HoldReason, Status } from "@/lib/inquiry-status";
@@ -11,7 +18,12 @@ import type { HoldReason, Status } from "@/lib/inquiry-status";
 /** デモのデータを作る日数。ダッシュボードもこの日数分を集計する（グラフに空いた日が出ないように） */
 export const DEMO_DAYS = 30;
 
-export type DummyProduct = { id: string; name: string; colors: string[]; sizes: string[] };
+export type DummyProduct = {
+  id: string;
+  name: string;
+  colors: string[];
+  sizes: string[];
+};
 
 export type DummyLog = {
   conversation_id: string;
@@ -41,7 +53,10 @@ function seedOf(text: string): number {
 }
 
 /** 重みの付いた候補から1つ選ぶ */
-function pick<T>(random: () => number, items: readonly (readonly [T, number])[]): T {
+function pick<T>(
+  random: () => number,
+  items: readonly (readonly [T, number])[],
+): T {
   const total = items.reduce((sum, [, w]) => sum + w, 0);
   let r = random() * total;
   for (const [item, w] of items) {
@@ -51,10 +66,13 @@ function pick<T>(random: () => number, items: readonly (readonly [T, number])[])
   return items[items.length - 1]![0];
 }
 
-const pickOne = <T>(random: () => number, items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
+const pickOne = <T>(random: () => number, items: readonly T[]): T =>
+  items[Math.floor(random() * items.length)]!;
 
 // 時間帯ごとの来やすさ（日本時間の0時〜23時）。昼休みと夜（20時〜23時）に多く、深夜・早朝は少ない
-const HOUR_WEIGHTS = [3, 2, 1, 1, 1, 1, 1, 2, 4, 5, 6, 6, 9, 8, 6, 6, 6, 6, 7, 8, 10, 11, 10, 6];
+const HOUR_WEIGHTS = [
+  3, 2, 1, 1, 1, 1, 1, 2, 4, 5, 6, 6, 9, 8, 6, 6, 6, 6, 7, 8, 10, 11, 10, 6,
+];
 
 // 分類の出やすさと、人に引き継ぐ割合
 const CATEGORY_WEIGHTS: readonly (readonly [CategoryCode, number, number])[] = [
@@ -80,15 +98,26 @@ const SUMMARIES: Partial<Record<CategoryCode, string[]>> = {
     "2つの注文をまとめて送ってほしい",
     "配達日を変更したい",
   ],
-  delivery_trouble: ["注文した商品がまだ届かない", "追跡番号がわからない", "不在で受け取れず、再配達の方法を知りたい"],
+  delivery_trouble: [
+    "注文した商品がまだ届かない",
+    "追跡番号がわからない",
+    "不在で受け取れず、再配達の方法を知りたい",
+  ],
   wrong_or_defective: [
     "Mサイズを注文したがLサイズが届いた",
     "届いたニットに穴が開いていた",
     "注文と違う色の商品が届いた",
     "付属のベルトが入っていなかった",
   ],
-  return_exchange: ["着てみたら大きかったので、小さいサイズに交換したい", "イメージと違ったので返品したい"],
-  account: ["パスワードを再設定してもログインできない", "注文の確認メールが届かない", "クーポンが使えない"],
+  return_exchange: [
+    "着てみたら大きかったので、小さいサイズに交換したい",
+    "イメージと違ったので返品したい",
+  ],
+  account: [
+    "パスワードを再設定してもログインできない",
+    "注文の確認メールが届かない",
+    "クーポンが使えない",
+  ],
   complaint: [
     "購入した翌日にセール価格になった。差額を返してほしい",
     "前の問い合わせの返事が遅い",
@@ -111,8 +140,18 @@ const NAMES = [
   "吉田結衣",
   "山本陽介",
 ];
-const PREFERRED_TIMES = ["平日の夕方", "平日の昼休み（12時〜13時）", "18時以降", "午前中"];
-const MEMOS = ["お客さまと電話で確認済み", "倉庫に確認のうえ連絡した", "次回の入荷予定を案内した", "交換品の発送手配済み"];
+const PREFERRED_TIMES = [
+  "平日の夕方",
+  "平日の昼休み（12時〜13時）",
+  "18時以降",
+  "午前中",
+];
+const MEMOS = [
+  "お客さまと電話で確認済み",
+  "倉庫に確認のうえ連絡した",
+  "次回の入荷予定を案内した",
+  "交換品の発送手配済み",
+];
 
 const HOUR = 60 * 60 * 1000;
 
@@ -158,7 +197,9 @@ export function generateDummyData(options: {
   for (let offset = days - 1; offset >= 0; offset--) {
     const dateKey = addDays(today, -offset);
     // 土日は少し多め
-    const count = isWeekend(dateKey) ? 18 + Math.floor(random() * 11) : 12 + Math.floor(random() * 11);
+    const count = isWeekend(dateKey)
+      ? 18 + Math.floor(random() * 11)
+      : 12 + Math.floor(random() * 11);
 
     for (let n = 1; n <= count; n++) {
       const hour = pick(
@@ -174,8 +215,13 @@ export function generateDummyData(options: {
         CATEGORY_WEIGHTS.map((c) => [c, c[1]] as const),
       );
       const handedOff = random() < handoffRate;
-      const turns = handedOff ? 3 + Math.floor(random() * 4) : 1 + Math.floor(random() * 3);
-      const updatedAt = Math.min(startedAt + turns * (40 + Math.floor(random() * 80)) * 1000, now.getTime());
+      const turns = handedOff
+        ? 3 + Math.floor(random() * 4)
+        : 1 + Math.floor(random() * 3);
+      const updatedAt = Math.min(
+        startedAt + turns * (40 + Math.floor(random() * 80)) * 1000,
+        now.getTime(),
+      );
       const conversationId = `dummy-${dateKey}-${String(n).padStart(2, "0")}`;
 
       logs.push({
@@ -186,7 +232,17 @@ export function generateDummyData(options: {
         started_at: new Date(startedAt).toISOString(),
         updated_at: new Date(updatedAt).toISOString(),
       });
-      if (handedOff) pending.push(makeInquiry(random, { category, conversationId, receivedAt: updatedAt, now, calendar, products }));
+      if (handedOff)
+        pending.push(
+          makeInquiry(random, {
+            category,
+            conversationId,
+            receivedAt: updatedAt,
+            now,
+            calendar,
+            products,
+          }),
+        );
     }
   }
 
@@ -204,7 +260,8 @@ function makeInquiry(
     products: DummyProduct[];
   },
 ): Omit<InquiryRow, "id"> {
-  const { category, conversationId, receivedAt, now, calendar, products } = input;
+  const { category, conversationId, receivedAt, now, calendar, products } =
+    input;
   const due = replyDue(calendar, new Date(receivedAt));
   const dueAt = Date.parse(due.dueAt);
   const status = statusFor(random, dueAt, now.getTime());
@@ -226,7 +283,12 @@ function makeInquiry(
       : `${product.name}（${product.id}）の${color}・${size}が入荷したら知らせてほしい`
     : pickOne(random, SUMMARIES[category] ?? ["問い合わせ"]);
 
-  const needsOrder = ["order_change", "delivery_trouble", "wrong_or_defective", "return_exchange"].includes(category);
+  const needsOrder = [
+    "order_change",
+    "delivery_trouble",
+    "wrong_or_defective",
+    "return_exchange",
+  ].includes(category);
   const holdReason: HoldReason | null =
     status === "on_hold"
       ? pick(random, [
@@ -237,7 +299,12 @@ function makeInquiry(
         ] as const)
       : null;
   const done = status === "done";
-  const updatedAt = done ? Math.min(receivedAt + (2 + Math.floor(random() * 20)) * HOUR, now.getTime()) : receivedAt;
+  const updatedAt = done
+    ? Math.min(
+        receivedAt + (2 + Math.floor(random() * 20)) * HOUR,
+        now.getTime(),
+      )
+    : receivedAt;
 
   return {
     conversation_id: conversationId,
@@ -248,11 +315,16 @@ function makeInquiry(
     customer_name: name,
     contact_method: method,
     contact_value: contactValue,
-    preferred_time: method === "phone" ? pickOne(random, PREFERRED_TIMES) : null,
+    preferred_time:
+      method === "phone" ? pickOne(random, PREFERRED_TIMES) : null,
     product_id: product?.id ?? null,
     color,
     size,
-    system_stock: product ? (category === "stock" ? 1 + Math.floor(random() * 3) : 0) : null,
+    system_stock: product
+      ? category === "stock"
+        ? 1 + Math.floor(random() * 3)
+        : 0
+      : null,
     received_at: new Date(receivedAt).toISOString(),
     due_at: due.dueAt,
     status,
@@ -274,7 +346,9 @@ function makeInquiry(
 
 /** 受付番号を、受付日（日本時間）ごとに受け付けた順で振る（例：Q-261216-001） */
 function numberInquiries(items: Omit<InquiryRow, "id">[]): InquiryRow[] {
-  const sorted = [...items].sort((a, b) => a.received_at.localeCompare(b.received_at));
+  const sorted = [...items].sort((a, b) =>
+    a.received_at.localeCompare(b.received_at),
+  );
   const counters = new Map<string, number>();
   return sorted.map((item) => {
     const day = toJst(new Date(item.received_at)).dateKey;
@@ -285,9 +359,16 @@ function numberInquiries(items: Omit<InquiryRow, "id">[]): InquiryRow[] {
 }
 
 const sqlValue = (value: string | number | null): string =>
-  value === null ? "NULL" : typeof value === "number" ? String(value) : `'${value.replaceAll("'", "''")}'`;
+  value === null
+    ? "NULL"
+    : typeof value === "number"
+      ? String(value)
+      : `'${value.replaceAll("'", "''")}'`;
 
-function insertSql(table: string, rows: Record<string, string | number | null>[]): string[] {
+function insertSql(
+  table: string,
+  rows: Record<string, string | number | null>[],
+): string[] {
   return rows.map((row) => {
     const columns = Object.keys(row);
     return `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map((c) => sqlValue(row[c]!)).join(", ")});`;
@@ -298,7 +379,10 @@ function insertSql(table: string, rows: Record<string, string | number | null>[]
  * 問い合わせと会話ログを、すべて消してからダミーデータに入れ替えるSQL。
  * デモは毎日この状態に戻す（閲覧者が書き込んだ内容や、テストで入った問い合わせも消える）
  */
-export function toReplaceSql(data: { logs: DummyLog[]; inquiries: InquiryRow[] }): string[] {
+export function toReplaceSql(data: {
+  logs: DummyLog[];
+  inquiries: InquiryRow[];
+}): string[] {
   return [
     "DELETE FROM inquiries;",
     "DELETE FROM conversation_logs;",

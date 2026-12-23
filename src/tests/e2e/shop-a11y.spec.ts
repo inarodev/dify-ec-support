@@ -6,7 +6,9 @@ import { waitForDifyBubble } from "@/tests/e2e/support/dify";
 
 test("ショップのページに、アクセシビリティの違反がない", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "サンプルショップです" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "サンプルショップです" }),
+  ).toBeVisible();
   // Difyのバブルが出てから調べる（ページの要素がそろった状態にする。バブル自体は対象外）
   await waitForDifyBubble(page);
   await page.evaluate(() => document.fonts.ready);

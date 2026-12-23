@@ -1,6 +1,11 @@
 // 在庫APIで、お客さんの言い方（品番・商品名・色・サイズ）からDBの商品を探す。
 
-export type ProductForMatch = { id: string; name: string; brand: string; item_type: string };
+export type ProductForMatch = {
+  id: string;
+  name: string;
+  brand: string;
+  item_type: string;
+};
 
 /** 全角・半角、大文字・小文字、空白の違いをそろえる（例：「ＰＦ－００１」→「pf-001」） */
 export function normalizeText(value: string): string {
@@ -13,7 +18,10 @@ export function normalizeText(value: string): string {
  * 2. 商品名が丸ごと含まれる、または商品名の一部が問い合わせそのもの（例：「Tシャツ」）
  * 3. 商品名の単語・種類・ブランドの一致を点数にして、いちばん高いもの
  */
-export function findProducts<T extends ProductForMatch>(products: T[], query: string): T[] {
+export function findProducts<T extends ProductForMatch>(
+  products: T[],
+  query: string,
+): T[] {
   const q = normalizeText(query);
   if (!q) return [];
 
@@ -28,9 +36,13 @@ export function findProducts<T extends ProductForMatch>(products: T[], query: st
 
   const scored = products.map((p) => {
     // 商品名は「スビンコットン クルーネックTシャツ」のように空白で区切っているので、単語ごとに比べる
-    const words = p.name.split(/\s+/).map(normalizeText).filter((w) => w.length >= 2);
+    const words = p.name
+      .split(/\s+/)
+      .map(normalizeText)
+      .filter((w) => w.length >= 2);
     let score = 0;
-    for (const word of words) if (q.includes(word) || word.includes(q)) score += 2;
+    for (const word of words)
+      if (q.includes(word) || word.includes(q)) score += 2;
     if (q.includes(normalizeText(p.item_type))) score += 1;
     if (q.includes(normalizeText(p.brand))) score += 1;
     return { product: p, score };
@@ -51,7 +63,11 @@ const COLOR_ALIASES: Record<string, string> = {
   赤: "レッド",
   緑: "グリーン",
 };
-const SIZE_ALIASES: Record<string, string> = { フリー: "FREE", フリーサイズ: "FREE", f: "FREE" };
+const SIZE_ALIASES: Record<string, string> = {
+  フリー: "FREE",
+  フリーサイズ: "FREE",
+  f: "FREE",
+};
 
 function matchOption(
   options: string[],
@@ -85,7 +101,9 @@ export function matchColor(colors: string[], query: string): string | null {
  */
 export function matchSize(sizes: string[], query: string): string | null {
   // 「Mサイズ」「サイズ2」「size L」のように前後に付いた言葉は外してから比べる
-  const bare = query.trim().replace(/^(サイズ|size)\s*|\s*(サイズ|size)$/gi, "");
+  const bare = query
+    .trim()
+    .replace(/^(サイズ|size)\s*|\s*(サイズ|size)$/gi, "");
   return matchOption(sizes, bare, SIZE_ALIASES, false);
 }
 

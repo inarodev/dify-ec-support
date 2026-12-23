@@ -58,13 +58,23 @@ function Choice<T extends string>(props: {
 
 export function UpdateForm({ id, withStock, initial }: Props) {
   // .bindで、アクションに問い合わせのIDを先に渡しておく
-  const [state, formAction, pending] = useActionState(saveInquiry.bind(null, id), initialState);
+  const [state, formAction, pending] = useActionState(
+    saveInquiry.bind(null, id),
+    initialState,
+  );
   const [status, setStatus] = useState<Status | "">(initial.status);
-  const [holdReason, setHoldReason] = useState<HoldReason | "">(initial.hold_reason ?? "");
-  const [contact, setContact] = useState<ContactRecord | "">(initial.contact_record ?? "");
-  const [stock, setStock] = useState<StockResult | "">(initial.stock_result ?? "");
+  const [holdReason, setHoldReason] = useState<HoldReason | "">(
+    initial.hold_reason ?? "",
+  );
+  const [contact, setContact] = useState<ContactRecord | "">(
+    initial.contact_record ?? "",
+  );
+  const [stock, setStock] = useState<StockResult | "">(
+    initial.stock_result ?? "",
+  );
 
-  const entries = <T extends string>(o: Record<T, string>) => Object.entries(o) as [T, string][];
+  const entries = <T extends string>(o: Record<T, string>) =>
+    Object.entries(o) as [T, string][];
 
   return (
     // <form action>に渡すと、送信が終わったときにReactがフォームを元の値に戻す（リセットする）。
@@ -77,7 +87,13 @@ export function UpdateForm({ id, withStock, initial }: Props) {
       }}
       className="space-y-6"
     >
-      <Choice name="status" legend="ステータス" options={entries(STATUSES)} value={status} onChange={setStatus} />
+      <Choice
+        name="status"
+        legend="ステータス"
+        options={entries(STATUSES)}
+        value={status}
+        onChange={setStatus}
+      />
 
       {/* 保留を選んだときだけ、理由を聞く */}
       {status === "on_hold" && (
@@ -100,7 +116,9 @@ export function UpdateForm({ id, withStock, initial }: Props) {
           </label>
           {holdReason === "other" && (
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium">理由のメモ</span>
+              <span className="mb-1.5 block text-sm font-medium">
+                理由のメモ
+              </span>
               <input
                 name="hold_note"
                 defaultValue={initial.hold_note ?? ""}

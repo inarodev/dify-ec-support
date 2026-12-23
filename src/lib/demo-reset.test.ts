@@ -23,9 +23,16 @@ describe("resetDemoData", () => {
     const result = await resetDemoData(db, now);
     assert.equal(batches.length, 1);
     const [sqls] = batches;
-    assert.deepEqual(sqls.slice(0, 2), ["DELETE FROM inquiries;", "DELETE FROM conversation_logs;"]);
-    const logInserts = sqls.filter((s) => s.startsWith("INSERT INTO conversation_logs"));
-    const inquiryInserts = sqls.filter((s) => s.startsWith("INSERT INTO inquiries"));
+    assert.deepEqual(sqls.slice(0, 2), [
+      "DELETE FROM inquiries;",
+      "DELETE FROM conversation_logs;",
+    ]);
+    const logInserts = sqls.filter((s) =>
+      s.startsWith("INSERT INTO conversation_logs"),
+    );
+    const inquiryInserts = sqls.filter((s) =>
+      s.startsWith("INSERT INTO inquiries"),
+    );
     assert.equal(logInserts.length, result.logs);
     assert.equal(inquiryInserts.length, result.inquiries);
     assert.equal(sqls.length, 2 + result.logs + result.inquiries);
@@ -35,7 +42,9 @@ describe("resetDemoData", () => {
   it("1文ずつD1の上限（100KB）に収まる", async () => {
     const { db, batches } = fakeD1();
     await resetDemoData(db, now);
-    const longest = Math.max(...batches[0].map((s) => new TextEncoder().encode(s).length));
+    const longest = Math.max(
+      ...batches[0].map((s) => new TextEncoder().encode(s).length),
+    );
     assert.ok(longest < 100_000, `いちばん長い文が${longest}バイト`);
   });
 
