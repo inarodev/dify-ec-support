@@ -1,7 +1,12 @@
 // コードノードのテスト。実行：npm test
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CATEGORIES, type CategoryCode, canHandOff, categoryLabel } from "@/lib/categories";
+import {
+  CATEGORIES,
+  type CategoryCode,
+  canHandOff,
+  categoryLabel,
+} from "@/lib/categories";
 import { loadCodeNode } from "@/dify/code-node";
 
 const clock = loadCodeNode("clock.js");
@@ -18,9 +23,15 @@ describe("日時と営業日（docs/test-questions.mdの発送日の確認）", 
     const out = clock({ now: jst("2026-12-16 11:00") });
     assert.equal(out.after_hours, "no");
     assert.equal(out.ship_date_label, "12月16日（水）");
-    assert.match(String(out.context), /現在の日時：2026年12月16日（水）11:00（日本時間）/);
+    assert.match(
+      String(out.context),
+      /現在の日時：2026年12月16日（水）11:00（日本時間）/,
+    );
     assert.match(String(out.context), /発送日：12月16日（水）（本日発送）/);
-    assert.match(String(out.context), /お届けの目安：12月17日（木）。北海道・九州・沖縄・離島は12月18日（金）〜12月19日（土）/);
+    assert.match(
+      String(out.context),
+      /お届けの目安：12月17日（木）。北海道・九州・沖縄・離島は12月18日（金）〜12月19日（土）/,
+    );
   });
 
   it("S-2：金曜の15時は月曜に発送、火曜に届く", () => {
@@ -44,14 +55,20 @@ describe("日時と営業日（docs/test-questions.mdの発送日の確認）", 
 
   it("S-6：配達日を指定できるのは注文日の3日後から14日後まで", () => {
     const out = clock({ now: jst("2026-12-16 09:00") });
-    assert.match(String(out.context), /配達日を指定できる範囲：12月19日（土）〜12月30日（水）/);
+    assert.match(
+      String(out.context),
+      /配達日を指定できる範囲：12月19日（土）〜12月30日（水）/,
+    );
   });
 
   it("営業日の開店前は時間外で、窓口は今日の10時から", () => {
     const out = clock({ now: jst("2026-12-16 08:00") });
     assert.equal(out.after_hours, "yes");
     assert.equal(out.next_open_label, "12月16日（水）");
-    assert.match(String(out.context), /営業時間外。スタッフの対応は12月16日（水）の10時以降/);
+    assert.match(
+      String(out.context),
+      /営業時間外。スタッフの対応は12月16日（水）の10時以降/,
+    );
   });
 
   it("C-2：土曜は時間外で、窓口は月曜から", () => {
@@ -77,24 +94,42 @@ describe("分類を整理", () => {
       handoff_category: "wrong_or_defective",
       next_stage: "collecting",
     });
-    assert.equal(route({ class_name: "在庫確認", last_category: "" }).group, "stock");
-    assert.equal(route({ class_name: "要望・クレーム", last_category: "" }).group, "offer");
-    assert.equal(route({ class_name: "要望・クレーム", last_category: "" }).next_stage, "offered");
+    assert.equal(
+      route({ class_name: "在庫確認", last_category: "" }).group,
+      "stock",
+    );
+    assert.equal(
+      route({ class_name: "要望・クレーム", last_category: "" }).group,
+      "offer",
+    );
+    assert.equal(
+      route({ class_name: "要望・クレーム", last_category: "" }).next_stage,
+      "offered",
+    );
   });
 
   it("「スタッフ対応の希望」は、直前の分類で聞き取りを始める", () => {
-    assert.deepEqual(route({ class_name: "スタッフ対応の希望", last_category: "account" }), {
-      category: "account",
-      category_label: "アカウント・システム",
-      group: "collect",
-      handoff_category: "account",
-      next_stage: "collecting",
-    });
+    assert.deepEqual(
+      route({ class_name: "スタッフ対応の希望", last_category: "account" }),
+      {
+        category: "account",
+        category_label: "アカウント・システム",
+        group: "collect",
+        handoff_category: "account",
+        next_stage: "collecting",
+      },
+    );
   });
 
   it("直前の用件がわからないスタッフ対応の希望と、知らないクラス名は「その他」", () => {
-    assert.equal(route({ class_name: "スタッフ対応の希望", last_category: "faq" }).group, "other");
-    assert.equal(route({ class_name: "知らないクラス", last_category: "" }).category, "other");
+    assert.equal(
+      route({ class_name: "スタッフ対応の希望", last_category: "faq" }).group,
+      "other",
+    );
+    assert.equal(
+      route({ class_name: "知らないクラス", last_category: "" }).category,
+      "other",
+    );
   });
 });
 
@@ -115,16 +150,24 @@ describe("分類の名前と引き継ぎが、アプリ（src/lib/categories.ts�
 
   it("分類を整理：「スタッフ対応の希望」で聞き取りを始めるのは、アプリで引き継げる分類のときだけ", () => {
     for (const code of codes) {
-      const out = route({ class_name: "スタッフ対応の希望", last_category: code });
+      const out = route({
+        class_name: "スタッフ対応の希望",
+        last_category: code,
+      });
       assert.equal(out.group, canHandOff(code) ? "collect" : "other", code);
-      if (canHandOff(code)) assert.equal(out.category_label, categoryLabel(code), code);
+      if (canHandOff(code))
+        assert.equal(out.category_label, categoryLabel(code), code);
     }
   });
 
   it("聞き取った内容をまとめる：引き継げる分類の名前がアプリと同じ（ほかの分類は聞き取らないので名前を持たない）", () => {
     for (const code of codes) {
       const out = collect({ category: code });
-      assert.equal(out.category_label, canHandOff(code) ? categoryLabel(code) : "", code);
+      assert.equal(
+        out.category_label,
+        canHandOff(code) ? categoryLabel(code) : "",
+        code,
+      );
     }
   });
 });
@@ -143,9 +186,16 @@ describe("聞き取った内容をまとめる", () => {
   };
 
   it("E-1の1通目：内容だけわかり、ほかは足りない", () => {
-    const out = collect({ ...empty, category: "wrong_or_defective", new_details: "Mを頼んだのにLが届いた" });
+    const out = collect({
+      ...empty,
+      category: "wrong_or_defective",
+      new_details: "Mを頼んだのにLが届いた",
+    });
     assert.equal(out.status, "incomplete");
-    assert.equal(out.missing_text, "お名前、注文番号、ご連絡方法（メールか電話）とご連絡先");
+    assert.equal(
+      out.missing_text,
+      "お名前、注文番号、ご連絡方法（メールか電話）とご連絡先",
+    );
   });
 
   it("E-1の2通目：名前と注文番号がそろい、連絡方法が足りない", () => {
@@ -228,10 +278,13 @@ describe("聞き取った内容をまとめる", () => {
       new_contact_value: "hanako@example.com",
     });
     assert.equal(out.status, "complete");
-    assert.equal(out.summary, "在庫を確認してほしい（商品：LW-004・ブラック・2）");
+    assert.equal(
+      out.summary,
+      "在庫を確認してほしい（商品：LW-004・ブラック・2）",
+    );
   });
 
-  it("登録APIに送るJSONは、\"を含む内容でも壊れない", () => {
+  it('登録APIに送るJSONは、"を含む内容でも壊れない', () => {
     const out = collect({
       ...empty,
       category: "stock",
@@ -275,15 +328,28 @@ describe("聞き取った内容をまとめる", () => {
   });
 
   it("あとから足した内容は前の内容につなげる", () => {
-    const out = collect({ ...empty, category: "complaint", details: "差額を返してほしい", new_details: "昨日買ったコート" });
+    const out = collect({
+      ...empty,
+      category: "complaint",
+      details: "差額を返してほしい",
+      new_details: "昨日買ったコート",
+    });
     assert.equal(out.details, "差額を返してほしい。昨日買ったコート");
   });
 });
 
 describe("在庫の結果を整理（docs/test-questions.mdの在庫確認）", () => {
   // 在庫APIのレスポンスの形（docs/api.md）
-  const response = (data: Record<string, unknown>, status = 200) => ({ body: JSON.stringify(data), status_code: status });
-  const product = { id: "PF-001", name: "スビンコットン クルーネックTシャツ", brand: "PLAINFOLD", price: 7700 };
+  const response = (data: Record<string, unknown>, status = 200) => ({
+    body: JSON.stringify(data),
+    status_code: status,
+  });
+  const product = {
+    id: "PF-001",
+    name: "スビンコットン クルーネックTシャツ",
+    brand: "PLAINFOLD",
+    price: 7700,
+  };
 
   it("Z-1：色とサイズが決まって在庫0なら、入荷のお知らせ（restock）を提案する", () => {
     const out = stockResult(
@@ -358,7 +424,14 @@ describe("在庫の結果を整理（docs/test-questions.mdの在庫確認）", 
 
   it("Z-5：展開していない色なら引き継がない", () => {
     const out = stockResult(
-      response({ found: true, product, requested: { color: "ネイビー", size: null }, color_offered: false, items: [], message: "（略）" }),
+      response({
+        found: true,
+        product,
+        requested: { color: "ネイビー", size: null },
+        color_offered: false,
+        items: [],
+        message: "（略）",
+      }),
     );
     assert.equal(out.handoff_category, "");
     assert.equal(out.next_stage, "");
@@ -366,9 +439,24 @@ describe("在庫の結果を整理（docs/test-questions.mdの在庫確認）", 
   });
 
   it("商品が見つからない・APIの失敗", () => {
-    assert.equal(stockResult(response({ found: false, candidates: [], message: "見つかりませんでした" })).status, "not_found");
-    assert.equal(stockResult(response({ error: "unauthorized" }, 401)).status, "error");
-    assert.equal(stockResult({ body: "壊れた本文", status_code: 200 }).status, "not_found");
+    assert.equal(
+      stockResult(
+        response({
+          found: false,
+          candidates: [],
+          message: "見つかりませんでした",
+        }),
+      ).status,
+      "not_found",
+    );
+    assert.equal(
+      stockResult(response({ error: "unauthorized" }, 401)).status,
+      "error",
+    );
+    assert.equal(
+      stockResult({ body: "壊れた本文", status_code: 200 }).status,
+      "not_found",
+    );
   });
 });
 
@@ -398,13 +486,23 @@ describe("登録の結果を整理", () => {
   it("営業時間内なら注意書きはない", () => {
     const out = registerResult({
       next_open_label: "12月17日（木）",
-      body: JSON.stringify({ inquiry_id: "Q-261216-001", category: "stock", after_hours: false }),
+      body: JSON.stringify({
+        inquiry_id: "Q-261216-001",
+        category: "stock",
+        after_hours: false,
+      }),
       status_code: 201,
     });
     assert.equal(out.note, "");
   });
 
   it("失敗したらok：no", () => {
-    assert.equal(registerResult({ body: JSON.stringify({ error: "invalid_body" }), status_code: 400 }).ok, "no");
+    assert.equal(
+      registerResult({
+        body: JSON.stringify({ error: "invalid_body" }),
+        status_code: 400,
+      }).ok,
+      "no",
+    );
   });
 });
