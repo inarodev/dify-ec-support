@@ -1,4 +1,4 @@
-// Slack通知（Incoming Webhook）。人に引き継いだ問い合わせを、スタッフのチャンネルに知らせる
+import "server-only";
 import {
   type CategoryCode,
   categoryLabel,
@@ -11,11 +11,10 @@ export type InquiryNotice = {
   priority: Priority;
   summary: string;
   dueLabel: string;
-  /** 管理画面の詳細ページのURL */
   adminUrl: string;
 };
 
-/** Slackの文で特別な意味を持つ「&」「<」「>」を置き換える（お客さんの文がリンクやメンションにならないように） */
+/** お客さんの文が、Slackのリンクやメンションにならないようにする */
 export function escapeSlack(text: string): string {
   return text
     .replace(/&/g, "&amp;")
@@ -23,14 +22,11 @@ export function escapeSlack(text: string): string {
     .replace(/>/g, "&gt;");
 }
 
-/**
- * 通知の中身。textは通知のポップアップや読み上げに使われ、blocksがチャンネルに表示される。
- * 名前や連絡先などの個人情報は載せない（管理画面で見る）
- */
+/** 名前や連絡先などの個人情報は載せない（管理画面で見る） */
 export function buildSlackMessage(notice: InquiryNotice) {
   const label = categoryLabel(notice.category);
   const priority = notice.priority === "high" ? "高" : "通常";
-  // 要約は1行ずつ引用（>）にして、ボットが書いた文だとわかるようにする
+  // ボットが書いた文だとわかるように、引用にする
   const quoted = escapeSlack(notice.summary)
     .split("\n")
     .map((line) => `>${line}`)
@@ -66,10 +62,7 @@ export function buildSlackMessage(notice: InquiryNotice) {
   };
 }
 
-/**
- * SLACK_NOTIFYが"on"で、Webhook URLがあるときだけ送る。
- * 送れなくても問い合わせの登録は済んでいるので、エラーは記録だけして投げない
- */
+/** 送れなくても問い合わせの登録は済んでいるので、エラーは記録だけして投げない */
 export async function notifyNewInquiry(
   env: Pick<CloudflareEnv, "SLACK_NOTIFY" | "SLACK_WEBHOOK_URL">,
   notice: InquiryNotice,
@@ -82,10 +75,11 @@ export async function notifyNewInquiry(
       body: JSON.stringify(buildSlackMessage(notice)),
     });
     // Webhook URLはシークレットなので、ログには出さない
-    if (!response.ok)
+    if (!response.ok) {
       console.error(
         `Slackへの通知に失敗しました（${notice.id}、HTTP ${response.status}）`,
       );
+    }
   } catch (error) {
     console.error(`Slackへの通知に失敗しました（${notice.id}）`, error);
   }

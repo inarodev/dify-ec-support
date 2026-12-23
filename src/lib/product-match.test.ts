@@ -1,4 +1,3 @@
-// 実行：npm test
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { brandName, products as catalogProducts } from "@/lib/catalog";
@@ -9,7 +8,7 @@ import {
   matchSize,
 } from "@/lib/product-match";
 
-// data/products.jsonの商品から、DBのproductsテーブルと同じ形の一覧を作る
+// src/data/products.jsonの商品から、DBのproductsテーブルと同じ形の一覧を作る
 const products = catalogProducts.map((p) => ({
   id: p.id,
   name: p.name,

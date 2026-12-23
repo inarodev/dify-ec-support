@@ -1,5 +1,3 @@
-// 在庫APIで、お客さんの言い方（品番・商品名・色・サイズ）からDBの商品を探す。
-
 export type ProductForMatch = {
   id: string;
   name: string;
@@ -7,17 +5,11 @@ export type ProductForMatch = {
   item_type: string;
 };
 
-/** 全角・半角、大文字・小文字、空白の違いをそろえる（例：「ＰＦ－００１」→「pf-001」） */
 export function normalizeText(value: string): string {
   return value.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
 }
 
-/**
- * 商品を探す。見つかった候補を返す（1件なら特定できた、2件以上なら絞り込みが必要、0件なら見つからない）。
- * 1. 品番が一致する、または文の中に品番がある（例：「RW-005のブラック」）
- * 2. 商品名が丸ごと含まれる、または商品名の一部が問い合わせそのもの（例：「Tシャツ」）
- * 3. 商品名の単語・種類・ブランドの一致を点数にして、いちばん高いもの
- */
+/** 品番、商品名の順で探し、どちらもなければ、単語・種類・ブランドの一致がいちばん多いものを返す */
 export function findProducts<T extends ProductForMatch>(
   products: T[],
   query: string,
@@ -52,7 +44,6 @@ export function findProducts<T extends ProductForMatch>(
   return scored.filter((s) => s.score === best).map((s) => s.product);
 }
 
-// よくある言い方を、商品データの色・サイズの名前に直す
 const COLOR_ALIASES: Record<string, string> = {
   黒: "ブラック",
   白: "ホワイト",
@@ -90,26 +81,21 @@ function matchOption(
   return partial.length === 1 ? partial[0] : null;
 }
 
-/** 展開している色のうち、問い合わせに合うもの。なければnull */
 export function matchColor(colors: string[], query: string): string | null {
   return matchOption(colors, query, COLOR_ALIASES, true);
 }
 
-/**
- * 展開しているサイズのうち、問い合わせに合うもの。なければnull。
- * サイズは部分一致にしない（「XS」に「S」、「XL」に「L」が含まれ、展開していないサイズを別のサイズと取り違えるため）
- */
 export function matchSize(sizes: string[], query: string): string | null {
   // 「Mサイズ」「サイズ2」「size L」のように前後に付いた言葉は外してから比べる
   const bare = query
     .trim()
     .replace(/^(サイズ|size)\s*|\s*(サイズ|size)$/gi, "");
+  // 部分一致にすると、「XS」に「S」が含まれるため、展開していないサイズを取り違える
   return matchOption(sizes, bare, SIZE_ALIASES, false);
 }
 
 const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "1", "2", "3", "FREE"];
 
-/** サイズを小さい順に並べるための比較関数 */
 export function compareSizes(a: string, b: string): number {
   const rank = (s: string) => {
     const i = SIZE_ORDER.indexOf(s);

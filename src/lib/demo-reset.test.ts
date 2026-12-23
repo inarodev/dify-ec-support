@@ -12,6 +12,7 @@ function fakeD1() {
       return [];
     },
   };
+  // 使わないメソッドを持たないので、asでD1として扱う
   return { db: db as unknown as D1Database, batches };
 }
 

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { DEMO_USER } from "@/lib/admin/demo-account";
+import { DEMO_USER } from "@/lib/demo-account";
+import { STATUSES } from "@/lib/inquiry-status";
 import {
   chooseStatus,
   login,
@@ -9,11 +10,9 @@ import {
   submitLogin,
 } from "@/tests/e2e/support/staff";
 
-// 管理画面（/admin）のE2Eテスト。
-// このファイルのテストは、auth.setup.tsで保存したログイン状態（クッキー）を読み込んで始める
 test.use({ storageState: STAFF_AUTH_FILE });
 
-const STATUS_LABELS = ["未対応", "対応中", "保留", "対応済み"] as const;
+const STATUS_LABELS = Object.values(STATUSES);
 
 test.describe("ログイン", () => {
   // このグループだけは、ログインしていない状態から始める
@@ -119,7 +118,7 @@ test.describe("問い合わせの一覧", () => {
       const count = await countOf(page, label);
       if (count === 0) {
         await expect(
-          page.getByText("この条件の問い合わせはありません。"),
+          page.getByText("該当する問い合わせはありません。"),
         ).toBeVisible();
         continue;
       }
@@ -139,7 +138,7 @@ test.describe("問い合わせの詳細", () => {
     page.getByRole("region", { name: "対応の記録" });
   const statusRadio = (page: Page, label: string) =>
     recordForm(page)
-      .getByRole("group", { name: "ステータス" })
+      .getByRole("radiogroup", { name: "ステータス" })
       .getByRole("radio", { name: label, exact: true });
 
   test("ステータスとメモを保存すると、再読み込みしても残る", async ({
@@ -196,21 +195,55 @@ test.describe("問い合わせの詳細", () => {
     // 保留を選ぶと、理由の選択が出る。「選んでください」のまま保存する
     await expect(form.getByLabel("保留の理由")).toHaveValue("");
     await form.getByRole("button", { name: "対応の記録を保存" }).click();
-    await expect(form.getByRole("status")).toHaveText(
+    // エラーは入力欄のすぐ下に出て、読み上げでも入力欄と結び付いている
+    await expect(form.getByLabel("保留の理由")).toHaveAccessibleDescription(
       "保留にするときは、保留の理由を選んでください。",
     );
 
     // 理由が「その他」なら、メモも必要
     await form.getByLabel("保留の理由").selectOption({ label: "その他" });
     await form.getByRole("button", { name: "対応の記録を保存" }).click();
-    await expect(form.getByRole("status")).toHaveText(
+    await expect(form.getByLabel("理由のメモ")).toHaveAccessibleDescription(
       "保留の理由が「その他」のときは、理由のメモを書いてください。",
     );
+    await expect(statusRadio(page, "保留")).toBeChecked();
 
     // 保存されていないので、再読み込みすると元の「対応済み」のまま
     await page.reload();
     await expect(statusRadio(page, "対応済み")).toBeChecked();
   });
+});
+
+test("知らない絞り込みや受付番号では、見つからないことを伝える", async ({
+  page,
+}) => {
+  for (const path of [
+    "/admin/inquiries?status=unknown",
+    "/admin/inquiries/Q-000000-000",
+    "/admin/inquiries/unknown",
+  ]) {
+    await page.goto(path);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "ページが見つかりません" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "問い合わせの一覧へ" }),
+    ).toBeVisible();
+  }
+});
+
+test("ログインの期限が切れていたら、書いたメモを残したまま知らせる", async ({
+  page,
+}) => {
+  await openFirstInquiry(page, "done");
+  const form = page.getByRole("region", { name: "対応の記録" });
+  await form.getByLabel("対応メモ").fill("書きかけのメモ");
+  await page.context().clearCookies();
+  await form.getByRole("button", { name: "対応の記録を保存" }).click();
+  await expect(form.getByRole("status")).toContainText(
+    "ログインの期限が切れました",
+  );
+  await expect(form.getByLabel("対応メモ")).toHaveValue("書きかけのメモ");
 });
 
 test("ダッシュボードに、割合とグラフ3つと表が出る", async ({ page }) => {

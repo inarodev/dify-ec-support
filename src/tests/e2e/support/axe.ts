@@ -1,17 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
-/**
- * 今のページをaxeで調べ、WCAG 2のA・AAの違反を一覧にして返す。違反がなければ空の配列。
- * 失敗したときにどこが悪いか読めるよう、「ルール・影響度・内容・要素」だけに絞る
- */
+const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+/** WCAG 2.2のレベルAAの違反を、失敗したときに読みやすい形で返す */
 export async function findA11yViolations(page: Page) {
   const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa"])
-    // 外部のDify（udify.app/embed.min.js）が作るバブルとチャットの窓。このアプリのコードではなく、直せないので外す
+    .withTags(WCAG_22_AA)
+    // Difyのスクリプトが作る要素は、このアプリでは直せない
     .exclude("#dify-chatbot-bubble-button")
     .exclude("#dify-chatbot-bubble-window")
-    // 開発サーバーのときだけNext.jsが出す表示（エラーの表示や開発用のボタン）。本番には出ないので外す
+    // Next.jsの開発用のボタン。本番には出ない
     .exclude("nextjs-portal")
     .analyze();
 

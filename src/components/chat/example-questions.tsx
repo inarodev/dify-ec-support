@@ -1,0 +1,57 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { openChat } from "@/lib/dify-chat";
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function ExampleQuestions({ questions }: { questions: string[] }) {
+  const [message, setMessage] = useState("");
+
+  // Difyの埋め込みには入力欄に文を入れておく仕組みがないので、コピーして貼り付けてもらう
+  async function handleAsk(question: string) {
+    const isCopied = await copyText(question);
+    const isOpened = openChat();
+    if (!isCopied) {
+      setMessage(
+        `コピーできませんでした。チャットに「${question}」と入力してください。`,
+      );
+      return;
+    }
+    setMessage(
+      isOpened
+        ? "質問をコピーしました。チャットの入力欄に貼り付けて送ってください。"
+        : "質問をコピーしました。チャットの読み込みが終わったら、右下のボタンから開いて貼り付けてください。",
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-2">
+        {questions.map((question) => (
+          <li key={question}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full bg-background py-2 text-left"
+              onClick={() => handleAsk(question)}
+            >
+              {question}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <p role="status" className="min-h-4 text-xs text-primary">
+        {message}
+      </p>
+    </div>
+  );
+}

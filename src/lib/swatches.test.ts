@@ -6,7 +6,7 @@ import { isDark, swatchBackground, swatchFill } from "@/lib/swatches";
 const UNKNOWN_GRAY = "#c9cdd3"; // 知らない色のときの灰色
 const HEX6 = /^#[0-9a-f]{6}$/;
 
-// 商品データ（data/products.json）に出てくる色の名前（重複なし）
+// 商品データ（src/data/products.json）に出てくる色の名前（重複なし）
 const productColors = [...new Set(products.flatMap((p) => p.colors))];
 
 describe("swatchFill：イラストを塗る色", () => {

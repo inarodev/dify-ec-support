@@ -1,44 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { z } from "zod";
-import {
-  authorize,
-  errorResponse,
-  issuesOf,
-  optionalText,
-  readJson,
-} from "@/lib/api";
-
-describe("optionalText：省略できる文字列の項目", () => {
-  const schema = optionalText(5);
-
-  it("前後の空白を取った文字列にする", () => {
-    assert.equal(schema.parse("  abc \n"), "abc");
-  });
-
-  it("空文字・空白だけ・null・undefinedは、undefined（指定なし）にそろえる", () => {
-    for (const value of ["", "   ", null, undefined]) {
-      assert.equal(schema.parse(value), undefined, JSON.stringify(value));
-    }
-  });
-
-  it("文字数の上限は、空白を取ったあとの長さで数える", () => {
-    assert.equal(schema.parse("  12345  "), "12345");
-    assert.equal(schema.safeParse("123456").success, false);
-  });
-
-  it("文字列以外（数値など）は受け付けない", () => {
-    assert.equal(schema.safeParse(123).success, false);
-    assert.equal(schema.safeParse({}).success, false);
-  });
-
-  it("オブジェクトの項目に使うと、項目がなくても通る", () => {
-    const body = z.object({ name: z.string(), note: optionalText(10) });
-    // 項目がないときは、zodがキーごと省く（{ name: "a" }）。どちらも読むとundefinedになる
-    assert.equal(body.parse({ name: "a" }).note, undefined);
-    assert.equal(body.parse({ name: "a", note: "" }).note, undefined);
-  });
-});
+import { authorize, errorResponse, readJson } from "@/lib/api";
 
 describe("errorResponse：エラーのレスポンス", () => {
   it("指定したステータスで、{ error } のJSONを返す", async () => {
@@ -87,54 +49,10 @@ describe("readJson：本文をJSONとして読む", () => {
   });
 });
 
-describe("issuesOf：zodのエラーを項目ごとの一覧にする", () => {
-  /** 検証に失敗するはずの値を検証し、zodのエラーを取り出す */
-  const errorOf = (schema: z.ZodType, value: unknown): z.ZodError => {
-    const result = schema.safeParse(value);
-    // assert.failは例外を投げて戻らない（never型）ので、この下ではresultが失敗の型に絞られる
-    if (result.success) assert.fail("検証に失敗するはず");
-    return result.error;
-  };
-
-  it("入れ子の項目は「.」でつなぎ、配列は番号を入れる", () => {
-    const schema = z.object({
-      contact: z.object({ email: z.string() }),
-      items: z.array(z.number()),
-    });
-    const issues = issuesOf(
-      errorOf(schema, { contact: { email: 1 }, items: [1, "2"] }),
-    );
-    assert.deepEqual(
-      issues.map((i) => i.field),
-      ["contact.email", "items.1"],
-    );
-    for (const issue of issues) assert.equal(typeof issue.message, "string");
-  });
-
-  it("全体（本文そのもの）のエラーは、項目名が空文字", () => {
-    assert.deepEqual(
-      issuesOf(errorOf(z.object({}), "text")).map((i) => i.field),
-      [""],
-    );
-  });
-
-  it("refineで付けたメッセージとpathを、そのまま返す", () => {
-    const schema = z
-      .object({ tel: z.string() })
-      .refine(() => false, {
-        message: "電話番号の形ではありません",
-        path: ["tel"],
-      });
-    assert.deepEqual(issuesOf(errorOf(schema, { tel: "abc" })), [
-      { field: "tel", message: "電話番号の形ではありません" },
-    ]);
-  });
-});
-
 describe("authorize：共有シークレットの確認", () => {
-  // getCloudflareContext()は、Workersが用意した環境（env）をglobalThisの決まった場所から読むだけの関数。
-  // テストでは、その場所に偽物のenvを置いて、API_SECRETを差し替える（@opennextjs/cloudflareの内部の決まりに頼っている）
+  // getCloudflareContext()が環境を読む場所に、偽物のenvを置く（@opennextjs/cloudflareの内部の決まりに頼っている）
   const contextKey = Symbol.for("__cloudflare-context__");
+  // globalThisの型にはシンボルのキーがないので、asで付ける
   const globals = globalThis as unknown as Record<symbol, unknown>;
   const setSecret = (secret: string | undefined) => {
     globals[contextKey] = {

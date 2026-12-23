@@ -1,17 +1,11 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, it } from "node:test";
-import { createCalendar, replyDue, toJst } from "@/lib/business-days";
+import { replyDue, toJst } from "@/lib/business-days";
 import { CATEGORIES } from "@/lib/categories";
 import { generateDummyData, toReplaceSql } from "@/lib/dummy-data";
+import { shopCalendar as calendar } from "@/lib/shop-calendar";
 
-type Holidays = { closedDays: { date: string }[] };
-const holidays = JSON.parse(
-  readFileSync(join(import.meta.dirname, "../data/holidays.json"), "utf8"),
-) as Holidays;
-const calendar = createCalendar(holidays.closedDays.map((d) => d.date));
-const products = [
+const PRODUCTS = [
   {
     id: "PF-001",
     name: "スビンコットン クルーネックTシャツ",
@@ -20,18 +14,18 @@ const products = [
   },
 ];
 const now = new Date("2026-12-16T03:00:00Z");
-const data = generateDummyData({ now, days: 30, calendar, products });
+const data = generateDummyData({ now, days: 30, calendar, products: PRODUCTS });
 
 describe("ダミーデータ", () => {
   it("同じ日に作れば同じ中身になる", () => {
     assert.deepEqual(
-      generateDummyData({ now, days: 30, calendar, products }),
+      generateDummyData({ now, days: 30, calendar, products: PRODUCTS }),
       data,
     );
   });
 
   it("直近30日分で、今より後の会話はない", () => {
-    const first = toJst(new Date(data.logs[0]!.started_at)).dateKey;
+    const first = toJst(new Date(data.logs[0].started_at)).dateKey;
     assert.equal(first, "2026-11-17");
     assert.ok(
       data.logs.every((l) => Date.parse(l.started_at) <= now.getTime()),
@@ -102,9 +96,9 @@ describe("ダミーデータ", () => {
   it("SQLは消してから入れ直し、'をエスケープする", () => {
     const sql = toReplaceSql({
       logs: [],
-      inquiries: [{ ...data.inquiries[0]!, staff_memo: "O'Brien" }],
+      inquiries: [{ ...data.inquiries[0], staff_memo: "O'Brien" }],
     });
     assert.equal(sql[0], "DELETE FROM inquiries;");
-    assert.ok(sql.at(-1)!.includes("'O''Brien'"));
+    assert.ok(sql.at(-1)?.includes("'O''Brien'"));
   });
 });

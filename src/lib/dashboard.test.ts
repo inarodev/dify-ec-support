@@ -36,11 +36,10 @@ describe("ダッシュボードの集計", () => {
   ];
   const d = summarize(rows, now, 3, calendar);
 
-  it("期間外の行と分類が不明な行は数えず、解決の割合を出す", () => {
+  it("期間外の行と分類が不明な行は数えない", () => {
     assert.equal(d.from, "2026-12-14");
     assert.equal(d.to, "2026-12-16");
     assert.deepEqual([d.total, d.resolved, d.handedOff], [3, 2, 1]);
-    assert.equal(d.resolvedRate, 2 / 3);
   });
 
   it("営業時間外：平日10時〜18時以外と休業日", () => {
@@ -70,7 +69,7 @@ describe("ダッシュボードの集計", () => {
     );
   });
 
-  it("会話がなければ割合はnull", () => {
-    assert.equal(summarize([], now, 7, calendar).resolvedRate, null);
+  it("会話がなければ、件数は0になる", () => {
+    assert.equal(summarize([], now, 7, calendar).total, 0);
   });
 });

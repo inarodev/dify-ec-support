@@ -1,7 +1,7 @@
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Tailwind CSSを、Next.jsのビルド（Turbopack）でCSSに変換する
   turbopack: {
     rules: {
       "*.css": {
@@ -9,10 +9,14 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      { source: "/admin", destination: "/admin/inquiries", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;
 
 // npm run devでも、D1などCloudflareのバインディングを使えるようにする
-import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 initOpenNextCloudflareForDev();

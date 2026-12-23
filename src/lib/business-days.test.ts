@@ -1,28 +1,19 @@
-// 実行：npm test（Node.jsの標準のテスト機能を使う）
-// テストからは拡張子.tsまで書いてimportする（Node.jsがTypeScriptをそのまま読むため）
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, it } from "node:test";
+import holidays from "@/data/holidays.json";
 import {
-  createCalendar,
   formatDateJa,
   isBusinessDay,
   isBusinessHours,
   replyDue,
   toJst,
 } from "@/lib/business-days";
-
-type Holidays = { closedDays: { date: string; name: string }[] };
-const holidays = JSON.parse(
-  readFileSync(join(import.meta.dirname, "../data/holidays.json"), "utf8"),
-) as Holidays;
-const calendar = createCalendar(holidays.closedDays.map((d) => d.date));
+import { shopCalendar as calendar } from "@/lib/shop-calendar";
 
 /** 日本時間の日時（例："2026-12-16 11:00"）をDateにする */
 const jst = (value: string) => new Date(`${value.replace(" ", "T")}:00+09:00`);
 
-describe("data/holidays.json", () => {
+describe("src/data/holidays.json", () => {
   it("日付が正しい形で、重複なく並んでいる", () => {
     const dates = holidays.closedDays.map((d) => d.date);
     for (const date of dates) assert.match(date, /^\d{4}-\d{2}-\d{2}$/);

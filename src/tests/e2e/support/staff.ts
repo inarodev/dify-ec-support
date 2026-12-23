@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { DEMO_PASSWORD, DEMO_USER } from "@/lib/admin/demo-account";
+import { DEMO_PASSWORD, DEMO_USER } from "@/lib/demo-account";
 
 // ログイン済みの状態（クッキー）を保存するファイル。test-results/はgitに入れないので、ここに置く
 export const STAFF_AUTH_FILE = "test-results/.auth/staff.json";
@@ -23,15 +23,11 @@ export async function login(page: Page) {
   await expect(page.getByText(`${DEMO_USER}でログイン中`)).toBeVisible();
 }
 
-/**
- * 詳細ページの「対応の記録」で、ステータスを選ぶ。
- * ラジオボタン本体は見えないように隠し（sr-only）、外側の<label>を押す作りなので、人と同じく<label>の文字を押す
- * （隠したラジオボタンを直接check()すると、上に重なる<label>がクリックを受けると判定されて失敗する）
- */
+/** ラジオボタンは見えないように隠してあるので、人と同じくラベルを押す */
 export async function chooseStatus(page: Page, label: string) {
   const group = page
     .getByRole("region", { name: "対応の記録" })
-    .getByRole("group", { name: "ステータス" });
+    .getByRole("radiogroup", { name: "ステータス" });
   await group.getByText(label, { exact: true }).click();
   await expect(
     group.getByRole("radio", { name: label, exact: true }),

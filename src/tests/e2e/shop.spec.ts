@@ -99,3 +99,24 @@ test("質問の例を押すと、質問をコピーしてチャットの窓を�
     .toBe("今注文したら、いつ届きますか？");
   await expect(chatWindow).toBeVisible();
 });
+
+test("キーボードで、最初に「本文へ移動」を使える", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "キーボードを使わない");
+  await page.keyboard.press("Tab");
+  const skipLink = page.getByRole("link", { name: "本文へ移動" });
+  await expect(skipLink).toBeFocused();
+  await expect(skipLink).toBeInViewport();
+});
+
+test("ないURLでは、404のページとトップへのリンクを出す", async ({ page }) => {
+  const response = await page.goto("/no-such-page");
+  expect(response?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "ページが見つかりません" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "トップへ戻る" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});

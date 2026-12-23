@@ -1,8 +1,3 @@
-// デモ用のダミーの会話ログと問い合わせを、実行した日を基準に作る。
-// 固定の日付で作ると、日がたつにつれてグラフが空いていくため、毎回「今日までの直近の日数分」を作る。
-// 同じ日に作れば同じ中身になる（乱数の種を日付から作るため）。worker.tsのCron（demo-reset.ts）でも、この関数でデータを戻す。
-// scripts/seed-dummy.tsがNode.jsで直接読み込むので、importは拡張子.tsまで書く（tsconfigの@/の別名も使えない）。
-// ここからimportするファイルも同じ書き方にする
 import {
   addDays,
   type Calendar,
@@ -12,10 +7,12 @@ import {
   toJst,
 } from "@/lib/business-days";
 import { type CategoryCode, hasProduct, priorityOf } from "@/lib/categories";
-import { formatInquiryId, type InquiryRow } from "@/lib/inquiry-row";
-import type { HoldReason, Status } from "@/lib/inquiry-status";
+import { formatInquiryId } from "@/lib/inquiry-id";
+import type { Status, StockResult, HoldReason } from "@/lib/inquiry-status";
+import type { LogResult } from "@/schemas/conversation-log";
+import type { InquiryRow } from "@/types/inquiry";
 
-/** デモのデータを作る日数。ダッシュボードもこの日数分を集計する（グラフに空いた日が出ないように） */
+/** ダッシュボードのグラフに空いた日が出ないよう、集計する日数にも同じ値を使う */
 export const DEMO_DAYS = 30;
 
 export type DummyProduct = {
@@ -28,13 +25,13 @@ export type DummyProduct = {
 export type DummyLog = {
   conversation_id: string;
   category: CategoryCode;
-  result: "resolved" | "handed_off";
+  result: LogResult;
   turns: number;
   started_at: string;
   updated_at: string;
 };
 
-/** 種から毎回同じ並びの乱数（0以上1未満）を作る（mulberry32） */
+/** 種が同じなら毎回同じ並びになる乱数（mulberry32） */
 function randomFrom(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -52,7 +49,6 @@ function seedOf(text: string): number {
   return h >>> 0;
 }
 
-/** 重みの付いた候補から1つ選ぶ */
 function pick<T>(
   random: () => number,
   items: readonly (readonly [T, number])[],
@@ -63,18 +59,18 @@ function pick<T>(
     r -= w;
     if (r < 0) return item;
   }
-  return items[items.length - 1]![0];
+  return items[items.length - 1][0];
 }
 
 const pickOne = <T>(random: () => number, items: readonly T[]): T =>
-  items[Math.floor(random() * items.length)]!;
+  items[Math.floor(random() * items.length)];
 
-// 時間帯ごとの来やすさ（日本時間の0時〜23時）。昼休みと夜（20時〜23時）に多く、深夜・早朝は少ない
+// 日本時間の0時〜23時。昼休みと夜に多くする
 const HOUR_WEIGHTS = [
   3, 2, 1, 1, 1, 1, 1, 2, 4, 5, 6, 6, 9, 8, 6, 6, 6, 6, 7, 8, 10, 11, 10, 6,
 ];
 
-// 分類の出やすさと、人に引き継ぐ割合
+// 分類、出やすさ、人に引き継ぐ割合
 const CATEGORY_WEIGHTS: readonly (readonly [CategoryCode, number, number])[] = [
   ["faq", 30, 0],
   ["product", 15, 0],
@@ -125,7 +121,6 @@ const SUMMARIES: Partial<Record<CategoryCode, string[]>> = {
   ],
 };
 
-// ダミーの名前（架空）
 const NAMES = [
   "山田花子",
   "佐藤一郎",
@@ -155,13 +150,10 @@ const MEMOS = [
 
 const HOUR = 60 * 60 * 1000;
 
-/**
- * 期限と今の時刻から、それらしいステータスを決める。
- * 期限から2日以上たったものはすべて対応済み（古いものが残っていると、対応していないショップに見えるため）。
- * 期限を過ぎたばかりのものは少しだけ残し、一覧の「期限切れ」の印が見えるようにする
- */
 function statusFor(random: () => number, dueAt: number, now: number): Status {
+  // 古いものが残っていると、対応していないショップに見えるため
   if (dueAt < now - 2 * 24 * HOUR) return "done";
+  // 一覧の「期限切れ」の印が見えるように、期限を過ぎたばかりのものは少しだけ残す
   if (dueAt < now) {
     return pick(random, [
       ["done", 80],
@@ -179,8 +171,8 @@ function statusFor(random: () => number, dueAt: number, now: number): Status {
 }
 
 /**
- * 今日（日本時間）を含む直近days日分のダミーデータを作る。今の時刻より後の会話は作らない。
- * 会話IDは「dummy-」で始める（Difyの本物の会話と見分けるため）
+ * 固定の日付だと、日がたつにつれてグラフが空いていくので、実行した日までの直近days日分を作る。
+ * 乱数の種を日付から作るので、同じ日なら同じ中身になる
  */
 export function generateDummyData(options: {
   now: Date;
@@ -196,10 +188,7 @@ export function generateDummyData(options: {
 
   for (let offset = days - 1; offset >= 0; offset--) {
     const dateKey = addDays(today, -offset);
-    // 土日は少し多め
-    const count = isWeekend(dateKey)
-      ? 18 + Math.floor(random() * 11)
-      : 12 + Math.floor(random() * 11);
+    const count = (isWeekend(dateKey) ? 18 : 12) + Math.floor(random() * 11);
 
     for (let n = 1; n <= count; n++) {
       const hour = pick(
@@ -214,25 +203,26 @@ export function generateDummyData(options: {
         random,
         CATEGORY_WEIGHTS.map((c) => [c, c[1]] as const),
       );
-      const handedOff = random() < handoffRate;
-      const turns = handedOff
+      const isHandedOff = random() < handoffRate;
+      const turns = isHandedOff
         ? 3 + Math.floor(random() * 4)
         : 1 + Math.floor(random() * 3);
       const updatedAt = Math.min(
         startedAt + turns * (40 + Math.floor(random() * 80)) * 1000,
         now.getTime(),
       );
+      // Difyの本物の会話と見分けられるように「dummy-」で始める
       const conversationId = `dummy-${dateKey}-${String(n).padStart(2, "0")}`;
 
       logs.push({
         conversation_id: conversationId,
         category,
-        result: handedOff ? "handed_off" : "resolved",
+        result: isHandedOff ? "handed_off" : "resolved",
         turns,
         started_at: new Date(startedAt).toISOString(),
         updated_at: new Date(updatedAt).toISOString(),
       });
-      if (handedOff)
+      if (isHandedOff) {
         pending.push(
           makeInquiry(random, {
             category,
@@ -243,11 +233,58 @@ export function generateDummyData(options: {
             products,
           }),
         );
+      }
     }
   }
 
   return { logs, inquiries: numberInquiries(pending) };
 }
+
+type ProductChoice = Pick<InquiryRow, "product_id" | "color" | "size"> & {
+  summary: string;
+};
+
+function chooseProduct(
+  random: () => number,
+  category: CategoryCode,
+  products: DummyProduct[],
+): ProductChoice {
+  if (!hasProduct(category)) {
+    const summary = pickOne(random, SUMMARIES[category] ?? ["問い合わせ"]);
+    return { product_id: null, color: null, size: null, summary };
+  }
+  const { id, name, colors, sizes } = pickOne(random, products);
+  const color = pickOne(random, colors);
+  const size = pickOne(random, sizes);
+  const request =
+    category === "stock" ? "の在庫を確認したい" : "が入荷したら知らせてほしい";
+  const summary = `${name}（${id}）の${color}・${size}${request}`;
+  return { product_id: id, color, size, summary };
+}
+
+function chooseHoldReason(random: () => number): HoldReason {
+  return pick(random, [
+    ["waiting_customer", 4],
+    ["waiting_store", 3],
+    ["waiting_brand", 2],
+    ["other", 1],
+  ] as const);
+}
+
+function chooseStockResult(random: () => number): StockResult {
+  return pick(random, [
+    ["secured", 6],
+    ["sold_in_store", 3],
+    ["reserved_item", 1],
+  ] as const);
+}
+
+const ORDER_CATEGORIES: readonly CategoryCode[] = [
+  "order_change",
+  "delivery_trouble",
+  "wrong_or_defective",
+  "return_exchange",
+];
 
 function makeInquiry(
   random: () => number,
@@ -267,84 +304,51 @@ function makeInquiry(
   const status = statusFor(random, dueAt, now.getTime());
 
   const name = pickOne(random, NAMES);
-  const method = random() < 0.55 ? "email" : "phone";
-  const contactValue =
-    method === "email"
-      ? `customer${String(Math.floor(random() * 900) + 100)}@example.com`
-      : `090-0000-${String(Math.floor(random() * 9000) + 1000)}`;
-
-  // 在庫確認・入荷は商品を決め、要約にも入れる
-  const product = hasProduct(category) ? pickOne(random, products) : null;
-  const color = product ? pickOne(random, product.colors) : null;
-  const size = product ? pickOne(random, product.sizes) : null;
-  const summary = product
-    ? category === "stock"
-      ? `${product.name}（${product.id}）の${color}・${size}の在庫を確認したい`
-      : `${product.name}（${product.id}）の${color}・${size}が入荷したら知らせてほしい`
-    : pickOne(random, SUMMARIES[category] ?? ["問い合わせ"]);
-
-  const needsOrder = [
-    "order_change",
-    "delivery_trouble",
-    "wrong_or_defective",
-    "return_exchange",
-  ].includes(category);
-  const holdReason: HoldReason | null =
-    status === "on_hold"
-      ? pick(random, [
-          ["waiting_customer", 4],
-          ["waiting_store", 3],
-          ["waiting_brand", 2],
-          ["other", 1],
-        ] as const)
-      : null;
-  const done = status === "done";
-  const updatedAt = done
+  const isEmail = random() < 0.55;
+  const contactValue = isEmail
+    ? `customer${String(Math.floor(random() * 900) + 100)}@example.com`
+    : `090-0000-${String(Math.floor(random() * 9000) + 1000)}`;
+  const { summary, ...product } = chooseProduct(random, category, products);
+  const holdReason = status === "on_hold" ? chooseHoldReason(random) : null;
+  const isDone = status === "done";
+  const updatedAt = isDone
     ? Math.min(
         receivedAt + (2 + Math.floor(random() * 20)) * HOUR,
         now.getTime(),
       )
     : receivedAt;
+  const orderNumber = ORDER_CATEGORIES.includes(category)
+    ? `A-${1000 + Math.floor(random() * 9000)}`
+    : null;
+  const preferredTime = isEmail ? null : pickOne(random, PREFERRED_TIMES);
+  const isStock = category === "stock";
+  const stockQuantity = isStock ? 1 + Math.floor(random() * 3) : 0;
+  const contactRecord = isEmail ? "emailed" : "called";
 
   return {
     conversation_id: conversationId,
     category,
     priority: priorityOf(category),
     summary,
-    order_number: needsOrder ? `A-${1000 + Math.floor(random() * 9000)}` : null,
+    order_number: orderNumber,
     customer_name: name,
-    contact_method: method,
+    contact_method: isEmail ? "email" : "phone",
     contact_value: contactValue,
-    preferred_time:
-      method === "phone" ? pickOne(random, PREFERRED_TIMES) : null,
-    product_id: product?.id ?? null,
-    color,
-    size,
-    system_stock: product
-      ? category === "stock"
-        ? 1 + Math.floor(random() * 3)
-        : 0
-      : null,
+    preferred_time: preferredTime,
+    ...product,
+    system_stock: product.product_id ? stockQuantity : null,
     received_at: new Date(receivedAt).toISOString(),
     due_at: due.dueAt,
     status,
     hold_reason: holdReason,
     hold_note: holdReason === "other" ? "配送業者に調査を依頼中" : null,
-    contact_record: done ? (method === "email" ? "emailed" : "called") : null,
-    stock_result:
-      done && category === "stock"
-        ? pick(random, [
-            ["secured", 6],
-            ["sold_in_store", 3],
-            ["reserved_item", 1],
-          ] as const)
-        : null,
-    staff_memo: done && random() < 0.5 ? pickOne(random, MEMOS) : null,
+    contact_record: isDone ? contactRecord : null,
+    stock_result: isDone && isStock ? chooseStockResult(random) : null,
+    staff_memo: isDone && random() < 0.5 ? pickOne(random, MEMOS) : null,
     updated_at: new Date(updatedAt).toISOString(),
   };
 }
 
-/** 受付番号を、受付日（日本時間）ごとに受け付けた順で振る（例：Q-261216-001） */
 function numberInquiries(items: Omit<InquiryRow, "id">[]): InquiryRow[] {
   const sorted = [...items].sort((a, b) =>
     a.received_at.localeCompare(b.received_at),
@@ -358,12 +362,11 @@ function numberInquiries(items: Omit<InquiryRow, "id">[]): InquiryRow[] {
   });
 }
 
-const sqlValue = (value: string | number | null): string =>
-  value === null
-    ? "NULL"
-    : typeof value === "number"
-      ? String(value)
-      : `'${value.replaceAll("'", "''")}'`;
+function sqlValue(value: string | number | null): string {
+  if (value === null) return "NULL";
+  if (typeof value === "number") return String(value);
+  return `'${value.replaceAll("'", "''")}'`;
+}
 
 function insertSql(
   table: string,
@@ -371,14 +374,11 @@ function insertSql(
 ): string[] {
   return rows.map((row) => {
     const columns = Object.keys(row);
-    return `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map((c) => sqlValue(row[c]!)).join(", ")});`;
+    return `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map((c) => sqlValue(row[c])).join(", ")});`;
   });
 }
 
-/**
- * 問い合わせと会話ログを、すべて消してからダミーデータに入れ替えるSQL。
- * デモは毎日この状態に戻す（閲覧者が書き込んだ内容や、テストで入った問い合わせも消える）
- */
+/** 閲覧者が書き込んだ内容も含めて、すべて消してから入れ直すSQL */
 export function toReplaceSql(data: {
   logs: DummyLog[];
   inquiries: InquiryRow[];

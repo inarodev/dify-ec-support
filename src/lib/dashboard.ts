@@ -1,39 +1,36 @@
-// ダッシュボードのグラフ用に、会話ログを集計する。
-// DBから読んだ行を受け取って数えるだけにする（DBなしでテストできるようにするため）。
-// グラフ（クライアントコンポーネント）からも系列名を読むので、サーバー専用のものはimportしない
 import {
   addDays,
   type Calendar,
   isBusinessHours,
   toJst,
 } from "@/lib/business-days";
-import { CATEGORIES, type CategoryCode } from "@/lib/categories";
+import {
+  type CategoryCode,
+  categoryLabel,
+  isCategoryCode,
+} from "@/lib/categories";
+import type { LogResult } from "@/schemas/conversation-log";
 
 export type LogRow = {
   category: string;
-  result: "resolved" | "handed_off";
+  result: LogResult;
   started_at: string;
 };
 
-/** 2系列（ボットで解決／人に引き継ぎ）の件数 */
 export type Split = { resolved: number; handedOff: number };
 
-/** 系列の名前。グラフ・凡例・表で同じ名前を使う */
 export const SERIES_LABELS: Record<keyof Split, string> = {
   resolved: "ボットで解決",
   handedOff: "人に引き継ぎ",
 };
 
 export type Dashboard = {
-  /** 集計した期間（日本時間のYYYY-MM-DD） */
   from: string;
   to: string;
   total: number;
   resolved: number;
   handedOff: number;
-  /** ボットだけで解決した割合（0〜1）。会話がなければnull */
-  resolvedRate: number | null;
-  /** 営業時間外（平日10時〜18時以外）に始まった会話 */
+  /** 営業時間外に始まった会話 */
   afterHours: number;
   byCategory: ({ code: CategoryCode; label: string } & Split)[];
   daily: ({ dateKey: string; label: string } & Split)[];
@@ -71,15 +68,15 @@ export function summarize(
     const startedAt = new Date(row.started_at);
     const { dateKey, hour } = toJst(startedAt);
     const i = dayIndex.get(dateKey);
-    if (i === undefined || !Object.hasOwn(CATEGORIES, row.category)) continue;
+    const { category } = row;
+    if (i === undefined || !isCategoryCode(category)) continue;
 
     const key = row.result === "handed_off" ? "handedOff" : "resolved";
     daily[i][key]++;
     hourly[hour][key]++;
-    const code = row.category as CategoryCode;
-    const split = categories.get(code) ?? { resolved: 0, handedOff: 0 };
+    const split = categories.get(category) ?? { resolved: 0, handedOff: 0 };
     split[key]++;
-    categories.set(code, split);
+    categories.set(category, split);
 
     if (key === "handedOff") handedOff++;
     else resolved++;
@@ -88,7 +85,7 @@ export function summarize(
 
   const total = resolved + handedOff;
   const byCategory = [...categories.entries()]
-    .map(([code, split]) => ({ code, label: CATEGORIES[code].label, ...split }))
+    .map(([code, split]) => ({ code, label: categoryLabel(code), ...split }))
     .sort((a, b) => b.resolved + b.handedOff - (a.resolved + a.handedOff));
 
   return {
@@ -97,7 +94,6 @@ export function summarize(
     total,
     resolved,
     handedOff,
-    resolvedRate: total === 0 ? null : resolved / total,
     afterHours,
     byCategory,
     daily,

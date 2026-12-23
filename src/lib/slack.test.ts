@@ -7,7 +7,7 @@ import {
   notifyNewInquiry,
 } from "@/lib/slack";
 
-const notice: InquiryNotice = {
+const NOTICE: InquiryNotice = {
   id: "Q-261215-001",
   category: "wrong_or_defective",
   priority: "high",
@@ -32,7 +32,7 @@ describe("escapeSlack", () => {
 
 describe("buildSlackMessage", () => {
   it("受付番号・分類・優先度・返答期限・管理画面へのリンクを載せる", () => {
-    const message = buildSlackMessage(notice);
+    const message = buildSlackMessage(NOTICE);
     assert.equal(
       message.text,
       "新しい問い合わせ：Q-261215-001（誤配送・不良・優先度：高）",
@@ -50,7 +50,7 @@ describe("buildSlackMessage", () => {
 
   it("優先度がnormalなら「通常」", () => {
     const message = buildSlackMessage({
-      ...notice,
+      ...NOTICE,
       category: "order_change",
       priority: "normal",
     });
@@ -59,7 +59,7 @@ describe("buildSlackMessage", () => {
 
   it("要約は1行ずつ引用にし、お客さんの文の<>&はリンクやメンションにならないよう置き換える", () => {
     const message = buildSlackMessage({
-      ...notice,
+      ...NOTICE,
       summary: "<!channel> 至急\nA&B",
     });
     const text = allText(message);
@@ -81,6 +81,7 @@ describe("notifyNewInquiry", () => {
       calls.push({ url, init });
       if (response instanceof Error) throw response;
       return response;
+      // fetchのほかの呼び方には対応しないので、asで合わせる
     }) as typeof fetch;
     return calls;
   }
@@ -92,20 +93,20 @@ describe("notifyNewInquiry", () => {
 
   it("onでURLがあれば、WebhookにJSONをPOSTする", async () => {
     const calls = stubFetch(new Response("ok"));
-    await notifyNewInquiry(env, notice);
+    await notifyNewInquiry(env, NOTICE);
     assert.equal(calls.length, 1);
     assert.equal(calls[0].url, env.SLACK_WEBHOOK_URL);
     assert.equal(calls[0].init.method, "POST");
     assert.deepEqual(
       JSON.parse(String(calls[0].init.body)),
-      buildSlackMessage(notice),
+      buildSlackMessage(NOTICE),
     );
   });
 
   it("offのとき、URLがないときは送らない", async () => {
     const calls = stubFetch(new Response("ok"));
-    await notifyNewInquiry({ ...env, SLACK_NOTIFY: "off" }, notice);
-    await notifyNewInquiry({ ...env, SLACK_WEBHOOK_URL: "" }, notice);
+    await notifyNewInquiry({ ...env, SLACK_NOTIFY: "off" }, NOTICE);
+    await notifyNewInquiry({ ...env, SLACK_WEBHOOK_URL: "" }, NOTICE);
     assert.equal(calls.length, 0);
   });
 
@@ -113,8 +114,8 @@ describe("notifyNewInquiry", () => {
     // エラーのログはテストの出力に出さない
     t.mock.method(console, "error", () => {});
     stubFetch(new Response("no", { status: 500 }));
-    await assert.doesNotReject(notifyNewInquiry(env, notice));
+    await assert.doesNotReject(notifyNewInquiry(env, NOTICE));
     stubFetch(new Error("network"));
-    await assert.doesNotReject(notifyNewInquiry(env, notice));
+    await assert.doesNotReject(notifyNewInquiry(env, NOTICE));
   });
 });

@@ -1,6 +1,4 @@
-// 問い合わせの分類。DBには英字のコードで保存し、画面やSlackには日本語の名前を出す
-// 何もimportしない（Node.jsで直接動くscripts/seed-dummy.tsからも読み込まれるため）
-// handoff：人に引き継ぐことがある分類かどうか（問い合わせ登録APIで受け付ける分類）
+/** handoffは、人に引き継ぐことがある分類かどうか */
 export const CATEGORIES = {
   faq: { label: "FAQ", handoff: false },
   product: { label: "商品相談", handoff: false },
@@ -16,17 +14,20 @@ export const CATEGORIES = {
   other: { label: "その他", handoff: false },
 } as const;
 
-// keyof typeofで、上のオブジェクトのキー（"faq" | "product" | ...）を型として取り出す
 export type CategoryCode = keyof typeof CATEGORIES;
 
-/** コード（order_change）でも日本語の名前（注文の変更・キャンセル）でも受け取り、コードにそろえる */
+// Object.keysの結果はstring[]に広がるので、asで元のキーの型に戻す
+export const CATEGORY_CODES = Object.keys(CATEGORIES) as CategoryCode[];
+
+export function isCategoryCode(value: string): value is CategoryCode {
+  return Object.hasOwn(CATEGORIES, value);
+}
+
+/** コード（order_change）でも日本語の名前でも受け取り、コードにそろえる */
 export function toCategoryCode(value: string): CategoryCode | null {
-  const v = value.trim();
-  if (Object.hasOwn(CATEGORIES, v)) return v as CategoryCode;
-  for (const [code, category] of Object.entries(CATEGORIES)) {
-    if (category.label === v) return code as CategoryCode;
-  }
-  return null;
+  const text = value.trim();
+  if (isCategoryCode(text)) return text;
+  return CATEGORY_CODES.find((code) => CATEGORIES[code].label === text) ?? null;
 }
 
 export function categoryLabel(code: CategoryCode): string {
@@ -37,14 +38,14 @@ export function canHandOff(code: CategoryCode): boolean {
   return CATEGORIES[code].handoff;
 }
 
-/** 商品（品番・色・サイズ）を記録する分類か。在庫確認と入荷・予約は、店舗で商品を確かめるため */
+/** 店舗で商品を確かめるため、品番・色・サイズを記録する分類か */
 export function hasProduct(code: CategoryCode): boolean {
   return code === "stock" || code === "restock";
 }
 
 export type Priority = "high" | "normal";
 
-/** 誤配送・不良はお客さんに実害があるため、優先度を高くする */
 export function priorityOf(code: CategoryCode): Priority {
+  // 誤配送・不良は、お客さんに実害があるため
   return code === "wrong_or_defective" ? "high" : "normal";
 }
