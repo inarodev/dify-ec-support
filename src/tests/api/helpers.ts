@@ -25,17 +25,13 @@ if (!secret) {
   );
 }
 
-/**
- * テストで作るデータの目印。会話IDをこれで始めるので、あとでD1から見分けられる。
- * 実行のたびに変える（会話ログは同じ会話IDだと上書きされ、回数が前回から続いてしまうため）
- */
+/** 会話ログは同じ会話IDだと上書きされ、回数が前回から続くので、実行のたびに変える */
 export const RUN_ID = `apitest-${new Date().toISOString().replace(/\D/g, "").slice(0, 14)}-${Math.random().toString(36).slice(2, 6)}`;
 
 export function testConversationId(label: string): string {
   return `${RUN_ID}-${label}`;
 }
 
-/** valid：正しいシークレット、wrong：違うシークレット、none：Authorizationなし、basic：Bearerでない形式 */
 export type Auth = "valid" | "wrong" | "none" | "basic";
 
 function authHeaders(auth: Auth): Record<string, string> {
@@ -43,7 +39,6 @@ function authHeaders(auth: Auth): Record<string, string> {
     case "valid":
       return { Authorization: `Bearer ${secret}` };
     case "wrong":
-      // 正しいシークレットの末尾に1文字足す（必ず別の値になる）
       return { Authorization: `Bearer ${secret}x` };
     case "basic":
       return { Authorization: `Basic ${secret}` };
@@ -78,7 +73,6 @@ async function send<T>(path: string, init: RequestInit): Promise<ApiResult<T>> {
   return { status: response.status, body: body as T };
 }
 
-/** GETで呼ぶ。paramsはクエリ文字列にする */
 export function getApi<T = unknown>(
   path: string,
   params: Record<string, string>,
@@ -89,7 +83,7 @@ export function getApi<T = unknown>(
   });
 }
 
-/** POSTでJSONを送る。bodyが文字列ならそのまま送る（JSONでない本文のテスト用） */
+/** JSONでない本文も試せるように、文字列はそのまま送る */
 export function postApi<T = unknown>(
   path: string,
   body: unknown,
@@ -102,22 +96,16 @@ export function postApi<T = unknown>(
   });
 }
 
-/** 400のときの形：{ error: 文字列, details: [{ field, message }] } */
 export type ErrorBody = {
   error: string;
   details?: { field: string; message: string }[];
 };
 
-/** 401で、本文が{"error":"unauthorized"}であること（docs/api.mdの共通の項） */
 export function assertUnauthorized(result: ApiResult<unknown>) {
   assert.equal(result.status, 401);
   assert.deepEqual(result.body, { error: "unauthorized" });
 }
 
-/**
- * 400で、detailsに「どの項目がなぜだめか」が入っていること。
- * fieldsを渡したときは、その項目がすべてdetailsに入っているかも確かめる
- */
 export function assertBadRequest(
   result: ApiResult<unknown>,
   fields: string[] = [],
@@ -146,7 +134,6 @@ export function assertBadRequest(
   }
 }
 
-/** UTCのISO 8601（例：2026-12-16T02:00:00.000Z）の形 */
 export const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 const execFileAsync = promisify(execFile);
@@ -166,18 +153,16 @@ export async function queryLocalD1<T>(sql: string): Promise<T[]> {
   return results;
 }
 
-/** SQLの文字列リテラルにする（'を''に重ねる） */
 export function sqlString(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
 }
 
-// ---- 返答期限の期待値（docs/api.mdのルールから、実装とは別に計算する） ----
+// 返答期限の期待値は、実装を使わず、docs/api.mdのルールから計算する
 
 const closedDates = new Set(holidays.closedDays.map((d) => d.date));
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
-/** 日本時間の日付（YYYY-MM-DD）と時 */
 export function jstParts(iso: string): { dateKey: string; hour: number } {
   const jst = new Date(Date.parse(iso) + JST_OFFSET_MS);
   return { dateKey: jst.toISOString().slice(0, 10), hour: jst.getUTCHours() };
@@ -187,7 +172,6 @@ function weekday(dateKey: string): number {
   return new Date(`${dateKey}T00:00:00Z`).getUTCDay();
 }
 
-/** 営業日：土日と、src/data/holidays.jsonの休業日（祝日・年末年始）以外 */
 function isBusinessDay(dateKey: string): boolean {
   return (
     weekday(dateKey) !== 0 &&
@@ -205,16 +189,10 @@ function nextDay(dateKey: string): string {
 export type ExpectedDue = {
   sameDay: boolean;
   dueAt: string;
-  /** 「12月21日（月）」の形 */
   dateLabel: string;
   afterHours: boolean;
 };
 
-/**
- * 受け付けた日時から、仕様どおりの返答期限を出す。
- * - 営業日の16時より前の受付は当日中、それ以降と休業日は翌営業日中（その日の18時）
- * - 営業時間（平日10〜18時、休業日を除く）の外なら営業時間外
- */
 export function expectedDue(receivedAt: string): ExpectedDue {
   const { dateKey, hour } = jstParts(receivedAt);
   const sameDay = isBusinessDay(dateKey) && hour < 16;

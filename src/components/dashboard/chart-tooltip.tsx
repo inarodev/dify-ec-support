@@ -1,7 +1,7 @@
 import type { TooltipContentProps } from "recharts";
 import { SERIES } from "@/components/dashboard/series";
-import type { Split } from "@/lib/dashboard";
-import { cn } from "@/lib/utils";
+import { SeriesDot } from "@/components/dashboard/series-dot";
+import type { Split } from "@/types/dashboard";
 
 type Props = Pick<
   TooltipContentProps,
@@ -22,16 +22,13 @@ export function ChartTooltip({
       <p className="font-medium">
         {labelFormatter ? labelFormatter(label, payload) : label}
       </p>
-      {SERIES.map((series) => (
-        <p key={series.key} className="flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className={cn("size-2 rounded-sm", series.dotClass)}
-          />
-          {series.label}
-          <span className="grow pl-3 text-right font-medium">
-            {split[series.key]}件
+      {SERIES.map(({ key, label: name }) => (
+        <p key={key} className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-1.5">
+            <SeriesDot series={key} />
+            {name}
           </span>
+          <span className="font-medium">{split[key]}件</span>
         </p>
       ))}
       <p className="flex justify-between border-t border-border pt-1 text-muted-foreground">

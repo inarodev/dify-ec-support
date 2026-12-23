@@ -1,8 +1,9 @@
 import "server-only";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { type Dashboard, type LogRow, summarize } from "@/lib/dashboard";
+import { summarize } from "@/lib/dashboard";
 import { DEMO_DAYS } from "@/lib/dummy-data";
 import { shopCalendar } from "@/lib/shop-calendar";
+import type { Dashboard, LogRow } from "@/types/dashboard";
 
 export async function getDashboard(): Promise<Dashboard> {
   const now = new Date();

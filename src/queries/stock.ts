@@ -1,6 +1,6 @@
 import "server-only";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import type { ProductRow, StockRow } from "@/lib/stock";
+import type { ProductRow, StockRow } from "@/types/stock";
 
 export async function listProducts(): Promise<ProductRow[]> {
   const { results } = await getCloudflareContext()

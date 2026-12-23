@@ -41,7 +41,7 @@ export function StaffHeader({ staff }: { staff: string }) {
         </Container>
       </div>
       <p className="border-b border-border bg-brand-muted/60 px-5 py-2 text-center text-sm text-muted-foreground">
-        デモです。入力した内容は、ほかの閲覧者にも表示されます。問い合わせの削除はできません。
+        デモのため、個人情報は入力しないでください。入力した内容は、ほかの閲覧者にも表示されます。問い合わせの削除はできません。
       </p>
     </header>
   );

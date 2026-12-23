@@ -1,6 +1,3 @@
-// 会話ログ登録API（POST /api/conversation-logs）の結合テスト
-// 期待値の根拠：docs/api.md（1会話1行にまとめる・結果と分類の決め方）
-// テストで作る会話ログは、会話IDが「apitest-」で始まる
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
@@ -29,7 +26,6 @@ const record = (conversationId: string, category: unknown, result: unknown) =>
     result,
   });
 
-/** 200で、docs/api.mdのレスポンスの形（その会話の今の記録）であること */
 function assertLog(
   response: { status: number; body: Log },
   expected: Pick<Log, "conversation_id" | "category" | "result" | "turns">,
@@ -128,7 +124,6 @@ describe("会話ログ：登録と、同じ会話IDでの更新", () => {
       result: "handed_off",
       turns: 4,
     });
-    // APIの返事とD1の中身が同じ
     assert.deepEqual(await selectLog(id), last);
   });
 });

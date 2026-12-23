@@ -25,33 +25,42 @@ function DetailRow({
 }
 
 function ProductSummary({ inquiry }: { inquiry: InquiryRow }) {
-  const { product_id, color, size, system_stock } = inquiry;
+  const { color, size, system_stock: stock } = inquiry;
 
   return (
     <div className="flex flex-col gap-0.5">
       <span className="flex gap-2">
-        <span className="tabular-nums">{product_id}</span>
+        <span className="tabular-nums">{inquiry.product_id}</span>
         <span>{[color, size].filter(Boolean).join("・")}</span>
       </span>
       <span className="text-sm text-muted-foreground">
-        受付時のシステム上の在庫：{system_stock ?? "不明"}
-        点（実店舗と共有のため、店舗で確認する）
+        受付時のシステム上の在庫：
+        {stock === null ? "不明" : `${stock}点`}
+        （実店舗と共有のため、店舗で確認する）
       </span>
     </div>
   );
 }
 
-type Props = { inquiry: InquiryRow; now: Date };
-
-export function InquiryDetail({ inquiry, now }: Props) {
-  const { hold_reason, hold_note, stock_result } = inquiry;
+export function InquiryDetail({
+  inquiry,
+  now,
+}: {
+  inquiry: InquiryRow;
+  now: Date;
+}) {
+  const {
+    hold_reason: holdReason,
+    hold_note: holdNote,
+    stock_result: stockResult,
+  } = inquiry;
 
   return (
     <section aria-labelledby="detail-heading" className="flex flex-col gap-4">
       <h2 id="detail-heading" className="sr-only">
         問い合わせの内容
       </h2>
-      <Card as="p" className="px-4 py-3">
+      <Card as="p" className="px-4 py-3 text-[16px]/[1.5]">
         {inquiry.summary}
       </Card>
       <Card as="dl" className="px-4 py-0">
@@ -71,16 +80,14 @@ export function InquiryDetail({ inquiry, now }: Props) {
         <DetailRow label="返答期限">
           <DueLabel dueAt={inquiry.due_at} urgency={urgencyOf(inquiry, now)} />
         </DetailRow>
-        {hold_reason && (
+        {holdReason && (
           <DetailRow label="保留の理由">
-            {HOLD_REASONS[hold_reason]}
-            {hold_note && `（${hold_note}）`}
+            {HOLD_REASONS[holdReason]}
+            {holdNote && `（${holdNote}）`}
           </DetailRow>
         )}
-        {stock_result && (
-          <DetailRow label="店舗の確認">
-            {STOCK_RESULTS[stock_result]}
-          </DetailRow>
+        {stockResult && (
+          <DetailRow label="店舗の確認">{STOCK_RESULTS[stockResult]}</DetailRow>
         )}
         <DetailRow label="最終更新">
           <DateTime iso={inquiry.updated_at} />

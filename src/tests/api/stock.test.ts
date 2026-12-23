@@ -1,5 +1,3 @@
-// 在庫確認API（GET /api/stock）の結合テスト
-// 期待値の根拠：docs/api.md、src/data/products.json、db/seed/products.sql（在庫数）
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assertBadRequest, getApi } from "@/tests/api/helpers";
@@ -44,7 +42,6 @@ const sortItems = (items: Item[]) =>
 const NOTE =
   "システム上の在庫数です。実店舗と在庫を共有しているため、実際の在庫はスタッフが確認してご連絡します。";
 
-// PF-001の在庫（db/seed/products.sql）
 const PF001_ITEMS: Item[] = [
   { color: "ホワイト", size: "S", quantity: 5 },
   { color: "ホワイト", size: "M", quantity: 8 },
@@ -250,7 +247,7 @@ describe("在庫：展開していない色・サイズ", () => {
   });
 
   it("展開していないサイズは、size_offeredがfalseで、messageに展開しているサイズが入る", async () => {
-    // PF-001はS〜XLで、XSはない（data/products.json）。XSをSと取り違えないかも確かめる
+    // PF-001はS〜XLで、XSはない（src/data/products.json）。XSをSと取り違えないかも確かめる
     const { status, body } = await stock({
       product: "PF-001",
       color: "ブラック",

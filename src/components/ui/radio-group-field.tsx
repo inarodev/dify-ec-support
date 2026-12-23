@@ -1,6 +1,9 @@
-import { useId } from "react";
+import { type ComponentProps, useId } from "react";
 
-type Props<T extends string> = {
+type Props<T extends string> = Omit<
+  ComponentProps<"fieldset">,
+  "className" | "children" | "defaultValue" | "onChange"
+> & {
   name: string;
   legend: string;
   options: [value: T, label: string][];
@@ -16,12 +19,14 @@ export function RadioGroupField<T extends string>({
   defaultValue,
   error,
   onChange,
+  ...props
 }: Props<T>) {
   const id = useId();
   const errorId = `${id}-error`;
 
   return (
     <fieldset
+      {...props}
       role="radiogroup"
       aria-invalid={Boolean(error)}
       aria-describedby={error ? errorId : undefined}

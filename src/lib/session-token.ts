@@ -1,3 +1,4 @@
+import "server-only";
 import { type SessionPayload, sessionSchema } from "@/schemas/auth";
 
 // クッキーに入れる文字列は「中身.署名」（どちらもbase64url）。署名はHMAC-SHA256

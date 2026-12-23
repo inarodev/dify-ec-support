@@ -23,6 +23,10 @@ export async function saveInquiryAction(
     };
   }
 
+  const parsed = inquiryRecordSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return { status: "error", fieldErrors: fieldErrorsOf(parsed.error) };
+  }
   const parsedId = inquiryIdSchema.safeParse(id);
   const inquiry = parsedId.success ? await getInquiry(parsedId.data) : null;
   if (!inquiry) {
@@ -32,10 +36,6 @@ export async function saveInquiryAction(
     };
   }
 
-  const parsed = inquiryRecordSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { status: "error", fieldErrors: fieldErrorsOf(parsed.error) };
-  }
   const record = parsed.data;
   const isOnHold = record.status === "on_hold";
   await updateInquiry(getCloudflareContext().env.DB, inquiry.id, {

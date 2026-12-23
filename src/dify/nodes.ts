@@ -59,9 +59,9 @@ export function codeNode(
     desc: "",
     code_language: "javascript",
     code: codeNodeSource(fileName),
-    variables: Object.entries(inputs).map(([variable, value_selector]) => ({
+    variables: Object.entries(inputs).map(([variable, selector]) => ({
       variable,
-      value_selector,
+      value_selector: selector,
       value_type: numberInputs.includes(variable) ? "number" : "string",
     })),
     outputs: Object.fromEntries(

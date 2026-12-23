@@ -1,5 +1,10 @@
 import { useRouter } from "next/navigation";
-import { type FormEvent, startTransition, useActionState, useRef } from "react";
+import {
+  startTransition,
+  type SubmitEvent,
+  useActionState,
+  useRef,
+} from "react";
 import type { ActionState } from "@/types/action-state";
 
 const INITIAL_STATE: ActionState = { status: "idle" };
@@ -34,7 +39,7 @@ export function useActionForm(
   const [state, formAction, isPending] = useActionState(submit, INITIAL_STATE);
 
   // actionだけだと、送信が終わったときにReactがフォームを元の値に戻し、入力が消える
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     startTransition(() => formAction(formData));

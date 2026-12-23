@@ -1,3 +1,5 @@
+import type { Calendar } from "@/types/calendar";
+
 // サーバー（Workers）の時計はUTCなので、日本時間に直してから判定する
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"] as const;
@@ -7,8 +9,6 @@ export const OPEN_HOUR = 10;
 export const CLOSE_HOUR = 18;
 /** 営業日のこの時刻より前に受け付けた問い合わせは、その日のうちに返答する */
 export const SAME_DAY_CUTOFF_HOUR = 16;
-
-export type Calendar = { closedDates: ReadonlySet<string> };
 
 /** closedDatesは祝日や年末年始のYYYY-MM-DD。土日は入れなくても休みになる */
 export function createCalendar(closedDates: Iterable<string>): Calendar {

@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { InquiryFilterNav } from "@/components/inquiry/inquiry-filter-nav";
-import { InquiryListHeading } from "@/components/inquiry/inquiry-list-heading";
-import { InquiryTable } from "@/components/inquiry/inquiry-table";
+import { InquiryList } from "@/components/inquiry/inquiry-list";
 import { requireStaff } from "@/lib/auth";
-import { compareForList, matchesFilter } from "@/lib/inquiry-status";
 import { listInquiries } from "@/queries/inquiry";
 import { inquiryFilterSchema } from "@/schemas/inquiry";
 
@@ -20,19 +17,12 @@ export default async function InquiriesPage({
   await requireStaff();
   const parsed = inquiryFilterSchema.safeParse((await searchParams).status);
   if (!parsed.success) notFound();
-  const filter = parsed.data;
-
-  const inquiries = await listInquiries();
-  const now = new Date();
-  const matched = inquiries
-    .filter((inquiry) => matchesFilter(filter, inquiry.status))
-    .sort(compareForList);
 
   return (
-    <>
-      <InquiryListHeading inquiries={inquiries} now={now} />
-      <InquiryFilterNav inquiries={inquiries} current={filter} />
-      <InquiryTable inquiries={matched} now={now} />
-    </>
+    <InquiryList
+      inquiries={await listInquiries()}
+      filter={parsed.data}
+      now={new Date()}
+    />
   );
 }

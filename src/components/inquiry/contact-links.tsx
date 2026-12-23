@@ -4,14 +4,18 @@ import { CONTACT_METHODS } from "@/lib/inquiry-status";
 import type { InquiryRow } from "@/types/inquiry";
 
 export function ContactLinks({ inquiry }: { inquiry: InquiryRow }) {
-  const { id, contact_method, contact_value, preferred_time } = inquiry;
+  const {
+    contact_method: method,
+    contact_value: value,
+    preferred_time: preferredTime,
+  } = inquiry;
 
-  if (contact_method === "email") {
+  if (method === "email") {
     return (
       <div className="flex flex-wrap items-center gap-3">
-        <span className="wrap-anywhere">{contact_value}</span>
+        <span className="wrap-anywhere">{value}</span>
         <ButtonLink
-          href={mailtoHref(contact_value, id)}
+          href={mailtoHref(value, inquiry.id)}
           variant="outline"
           size="sm"
           className="border-primary py-0.5 text-primary"
@@ -26,14 +30,14 @@ export function ContactLinks({ inquiry }: { inquiry: InquiryRow }) {
     <div className="flex flex-wrap items-baseline gap-x-2">
       <span>{CONTACT_METHODS.phone}</span>
       <a
-        href={telHref(contact_value)}
+        href={telHref(value)}
         className="text-primary tabular-nums underline underline-offset-4"
       >
-        {contact_value}
+        {value}
       </a>
-      {preferred_time && (
+      {preferredTime && (
         <span className="text-sm text-muted-foreground">
-          つながりやすい時間：{preferred_time}
+          つながりやすい時間：{preferredTime}
         </span>
       )}
     </div>

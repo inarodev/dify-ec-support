@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { z } from "zod";
-import { optionalText } from "@/schemas/fields";
+import { categoryCode, optionalText } from "@/schemas/fields";
 
 describe("optionalText：省略できる文字列の項目", () => {
   const schema = optionalText(5);
@@ -31,5 +31,25 @@ describe("optionalText：省略できる文字列の項目", () => {
     // 項目がないときは、zodがキーごと省く（{ name: "a" }）。どちらも読むとundefinedになる
     assert.equal(body.parse({ name: "a" }).note, undefined);
     assert.equal(body.parse({ name: "a", note: "" }).note, undefined);
+  });
+});
+
+describe("categoryCode：分類の項目", () => {
+  it("コードでも日本語の名前でも受け付け、コードにそろえる", () => {
+    const schema = categoryCode("分類が違う");
+    assert.equal(schema.parse("order_change"), "order_change");
+    assert.equal(schema.parse("注文の変更・キャンセル"), "order_change");
+    assert.ok(!schema.safeParse("unknown").success);
+  });
+
+  it("分類が違っても、ほかの項目のエラーを一緒に返す", () => {
+    const schema = z
+      .object({ category: categoryCode("分類が違う"), contact: z.string() })
+      .refine(() => false, { message: "連絡先が違う", path: ["contact"] });
+    const { error } = schema.safeParse({ category: "unknown", contact: "x" });
+    assert.deepEqual(
+      error?.issues.map((issue) => issue.message),
+      ["分類が違う", "連絡先が違う"],
+    );
   });
 });

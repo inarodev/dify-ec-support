@@ -21,10 +21,10 @@ export function BrandsSection({ brands }: { brands: Brand[] }) {
               <p className="text-xs text-muted-foreground">{kana}</p>
             </div>
             <p>{concept}</p>
-            <p className="flex gap-1">
-              <span className="text-muted-foreground">サイズ感</span>
-              <span className="font-medium">{sizeFeel}</span>
-            </p>
+            <dl className="flex gap-1">
+              <dt className="text-muted-foreground">サイズ感</dt>
+              <dd className="font-medium">{sizeFeel}</dd>
+            </dl>
           </li>
         ))}
       </ul>

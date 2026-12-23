@@ -33,7 +33,8 @@ export function LoginForm() {
         required
         error={error?.fieldErrors?.password}
       />
-      {error?.message && (
+      {/* 送信中に消さないと、同じエラーが続いたとき、2回目が読み上げられない */}
+      {error?.message && !isPending && (
         <p
           role="alert"
           className="rounded-md border-l-4 border-destructive bg-card px-3 py-2 text-sm text-destructive"

@@ -29,7 +29,8 @@ export function categoryCode(
   return z.string().transform((value, ctx) => {
     const code = toCategoryCode(value);
     if (code !== null && accept(code)) return code;
-    ctx.addIssue({ code: "custom", message });
+    // continueがないと、ほかの項目のエラー（refine）が確かめられずに抜ける
+    ctx.addIssue({ code: "custom", message, continue: true });
     return z.NEVER;
   });
 }

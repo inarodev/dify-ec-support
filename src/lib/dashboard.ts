@@ -1,40 +1,15 @@
-import {
-  addDays,
-  type Calendar,
-  isBusinessHours,
-  toJst,
-} from "@/lib/business-days";
+import { addDays, isBusinessHours, toJst } from "@/lib/business-days";
 import {
   type CategoryCode,
   categoryLabel,
   isCategoryCode,
 } from "@/lib/categories";
-import type { LogResult } from "@/schemas/conversation-log";
-
-export type LogRow = {
-  category: string;
-  result: LogResult;
-  started_at: string;
-};
-
-export type Split = { resolved: number; handedOff: number };
+import type { Dashboard, LogRow, Split } from "@/types/dashboard";
+import type { Calendar } from "@/types/calendar";
 
 export const SERIES_LABELS: Record<keyof Split, string> = {
   resolved: "ボットで解決",
   handedOff: "人に引き継ぎ",
-};
-
-export type Dashboard = {
-  from: string;
-  to: string;
-  total: number;
-  resolved: number;
-  handedOff: number;
-  /** 営業時間外に始まった会話 */
-  afterHours: number;
-  byCategory: ({ code: CategoryCode; label: string } & Split)[];
-  daily: ({ dateKey: string; label: string } & Split)[];
-  hourly: ({ hour: number } & Split)[];
 };
 
 /** 今日を含む直近days日分（日本時間）を集計する。期間外の行は数えない */

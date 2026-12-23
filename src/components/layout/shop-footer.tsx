@@ -7,7 +7,7 @@ export function ShopFooter() {
     <footer className="bg-primary-strong text-primary-foreground/85">
       <Container className="grid gap-8 py-12 text-sm md:grid-cols-2">
         <div className="flex flex-col gap-3">
-          <Logo className="text-base text-primary-foreground" />
+          <Logo className="text-[16px]/[1.5] text-primary-foreground" />
           <p>
             {STORE.region}
             {STORE.street}（{STORE.access}）

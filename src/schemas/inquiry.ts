@@ -51,13 +51,15 @@ export const newInquirySchema = z
     ),
   })
   .refine(
-    ({ contact_method, contact_value }) =>
-      contact_method !== "email" || z.email().safeParse(contact_value).success,
+    (inquiry) =>
+      inquiry.contact_method !== "email" ||
+      z.email().safeParse(inquiry.contact_value).success,
     { message: "メールアドレスの形ではありません", path: ["contact_value"] },
   )
   .refine(
-    ({ contact_method, contact_value }) =>
-      contact_method !== "phone" || isPhoneNumber(contact_value),
+    (inquiry) =>
+      inquiry.contact_method !== "phone" ||
+      isPhoneNumber(inquiry.contact_value),
     { message: "電話番号の形ではありません", path: ["contact_value"] },
   );
 

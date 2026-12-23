@@ -18,6 +18,8 @@ export function ExampleQuestions({ questions }: { questions: string[] }) {
 
   // Difyの埋め込みには入力欄に文を入れておく仕組みがないので、コピーして貼り付けてもらう
   async function handleAsk(question: string) {
+    // 消さないと、続けて押したとき、同じ案内の2回目が読み上げられない
+    setMessage("");
     const isCopied = await copyText(question);
     const isOpened = openChat();
     if (!isCopied) {

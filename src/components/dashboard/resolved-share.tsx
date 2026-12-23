@@ -1,7 +1,7 @@
 import { SERIES } from "@/components/dashboard/series";
+import { SeriesDot } from "@/components/dashboard/series-dot";
 import { Card } from "@/components/ui/card";
-import type { Dashboard } from "@/lib/dashboard";
-import { cn } from "@/lib/utils";
+import type { Dashboard } from "@/types/dashboard";
 
 export function ResolvedShare({ dashboard }: { dashboard: Dashboard }) {
   const { total, resolved, afterHours } = dashboard;
@@ -26,9 +26,9 @@ export function ResolvedShare({ dashboard }: { dashboard: Dashboard }) {
         </p>
       ) : (
         <>
-          <p className="text-4xl font-bold">
+          <p className="flex items-baseline gap-1 text-4xl font-bold">
             {resolvedRate}
-            <span className="pl-1 text-xl">%</span>
+            <span className="text-xl">%</span>
           </p>
           <div
             aria-hidden="true"
@@ -38,13 +38,10 @@ export function ResolvedShare({ dashboard }: { dashboard: Dashboard }) {
             <div className="grow bg-chart-2" />
           </div>
           <dl className="flex flex-wrap gap-x-8 gap-y-1 text-sm">
-            {SERIES.map(({ key, label, dotClass }) => (
+            {SERIES.map(({ key, label }) => (
               <div key={key} className="flex items-center gap-2">
                 <dt className="flex items-center gap-2 text-muted-foreground">
-                  <span
-                    aria-hidden="true"
-                    className={cn("size-2.5 rounded-sm", dotClass)}
-                  />
+                  <SeriesDot series={key} />
                   {label}
                 </dt>
                 <dd className="font-medium">

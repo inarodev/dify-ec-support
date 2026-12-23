@@ -1,6 +1,5 @@
 import {
   addDays,
-  type Calendar,
   isWeekend,
   jstToIso,
   replyDue,
@@ -11,6 +10,7 @@ import { formatInquiryId } from "@/lib/inquiry-id";
 import type { Status, StockResult, HoldReason } from "@/lib/inquiry-status";
 import type { LogResult } from "@/schemas/conversation-log";
 import type { InquiryRow } from "@/types/inquiry";
+import type { Calendar } from "@/types/calendar";
 
 /** ダッシュボードのグラフに空いた日が出ないよう、集計する日数にも同じ値を使う */
 export const DEMO_DAYS = 30;

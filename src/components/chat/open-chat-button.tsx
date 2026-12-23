@@ -14,7 +14,7 @@ export function OpenChatButton({
   const [hasFailed, setHasFailed] = useState(false);
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col">
       <Button
         size="pill"
         className={className}
@@ -22,11 +22,14 @@ export function OpenChatButton({
       >
         {children}
       </Button>
-      {hasFailed && (
-        <p role="status" className="text-xs text-destructive">
-          チャットを読み込み中です。少し待ってから、もう一度押してください。
-        </p>
-      )}
+      {/* 文と同時に要素を足すと読み上げられないことがあるので、空のまま先に置く */}
+      <div role="status">
+        {hasFailed && (
+          <p className="pt-1 text-xs text-destructive">
+            チャットを読み込み中です。少し待ってから、もう一度押してください。
+          </p>
+        )}
+      </div>
     </div>
   );
 }

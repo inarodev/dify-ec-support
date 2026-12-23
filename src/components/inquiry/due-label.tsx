@@ -1,6 +1,7 @@
 import { DateTime } from "@/components/ui/date-time";
-import { remainingLabel, type Urgency } from "@/lib/inquiry-status";
+import { remainingLabel } from "@/lib/inquiry-status";
 import { cn } from "@/lib/utils";
+import type { Urgency } from "@/types/inquiry";
 
 export function DueLabel({
   dueAt,

@@ -15,7 +15,6 @@ test.use({ storageState: STAFF_AUTH_FILE });
 const STATUS_LABELS = Object.values(STATUSES);
 
 test.describe("ログイン", () => {
-  // このグループだけは、ログインしていない状態から始める
   test.use({ storageState: NO_LOGIN });
 
   test("ログインしていないと、一覧・詳細・ダッシュボードはログイン画面に移る", async ({
@@ -42,10 +41,8 @@ test.describe("ログイン", () => {
       page.getByRole("alert").filter({ hasText: "IDかパスワードが違います" }),
     ).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/login$/);
-    // 入れたIDは残り、パスワードだけ入れ直せばよい
     await expect(page.getByLabel("ID", { exact: true })).toHaveValue(DEMO_USER);
 
-    // ログインできていないので、一覧を開くとログイン画面に戻る
     await page.goto("/admin/inquiries");
     await expect(page).toHaveURL(/\/admin\/login$/);
   });
@@ -70,18 +67,15 @@ test("ログアウトすると、ログイン画面に移り、管理画面を�
 });
 
 test.describe("問い合わせの一覧", () => {
-  /** 絞り込みのタブ。タブの文字は「保留3」のように名前と件数なので、名前で始まるものを探す */
   const tab = (page: Page, label: string) =>
     page
       .getByRole("navigation", { name: "ステータスで絞り込む" })
       .getByRole("link", { name: new RegExp(`^${label}`) });
 
-  /** タブに出ている件数 */
   async function countOf(page: Page, label: string) {
     return Number(await tab(page, label).locator("span").textContent());
   }
 
-  // 表の行のうち、見出しの行（columnheader）を除いた、データの行（cell）だけ
   const dataRows = (page: Page) =>
     page.getByRole("row").filter({ has: page.getByRole("cell") });
 
@@ -111,7 +105,7 @@ test.describe("問い合わせの一覧", () => {
     await page.goto("/admin/inquiries");
     for (const label of STATUS_LABELS) {
       await tab(page, label).click();
-      // 押したタブが「今のページ」（aria-current）になるまで待つ。これで表も切り替わっている
+      // 印が付くまで待つと、表も切り替わっている
       await expect(tab(page, label)).toHaveAttribute("aria-current", "page");
       await expect(page).toHaveURL(/\/admin\/inquiries\?status=\w+$/);
 
@@ -123,7 +117,6 @@ test.describe("問い合わせの一覧", () => {
         continue;
       }
       await expect(dataRows(page)).toHaveCount(count);
-      // ステータスは表のいちばん右の列。どの行も、選んだステータスになっている
       const statuses = await dataRows(page)
         .locator("td:last-child")
         .allTextContents();
@@ -133,7 +126,6 @@ test.describe("問い合わせの一覧", () => {
 });
 
 test.describe("問い合わせの詳細", () => {
-  // 「対応の記録」のフォームがある枠。aria-labelledbyの付いた<section>はrole="region"
   const recordForm = (page: Page) =>
     page.getByRole("region", { name: "対応の記録" });
   const statusRadio = (page: Page, label: string) =>
@@ -146,7 +138,6 @@ test.describe("問い合わせの詳細", () => {
   }) => {
     // 対応済みの問い合わせを1件選ぶ（API結合テストが足す問い合わせは未対応なので、重ならない）
     const id = await openFirstInquiry(page, "done");
-    // 書き換えた問い合わせのIDを、レポート（playwright-report）に残す
     test
       .info()
       .annotations.push({ type: "書き換えた問い合わせ", description: id });
@@ -154,7 +145,6 @@ test.describe("問い合わせの詳細", () => {
     const memo = form.getByLabel("対応メモ");
     const saveButton = form.getByRole("button", { name: "対応の記録を保存" });
     await expect(statusRadio(page, "対応済み")).toBeChecked();
-    // 最後に元へ戻すため、元のメモを控えておく
     const originalMemo = await memo.inputValue();
 
     const newMemo = `E2Eテストで保存したメモ（${new Date().toISOString()}）`;
@@ -166,16 +156,14 @@ test.describe("問い合わせの詳細", () => {
     await page.reload();
     await expect(statusRadio(page, "対応中")).toBeChecked();
     await expect(memo).toHaveValue(newMemo);
-    // 見出しの横のステータスの表示も変わっている（この表示にはroleがないので、見出しのすぐ後ろの要素をCSSで探す）
+    // 見出しの横の札にはroleがないので、CSSで探す
     await expect(page.locator("h1 + span")).toHaveText("対応中");
-    // 一覧の「対応中」のタブにも出る
     await page.goto("/admin/inquiries?status=in_progress");
     await expect(
       page.getByRole("table").getByRole("link", { name: id, exact: true }),
     ).toBeVisible();
     await page.goto(`/admin/inquiries/${id}`);
 
-    // 元のステータスとメモに戻す
     await chooseStatus(page, "対応済み");
     await memo.fill(originalMemo);
     await saveButton.click();
@@ -192,7 +180,6 @@ test.describe("問い合わせの詳細", () => {
     const form = recordForm(page);
 
     await chooseStatus(page, "保留");
-    // 保留を選ぶと、理由の選択が出る。「選んでください」のまま保存する
     await expect(form.getByLabel("保留の理由")).toHaveValue("");
     await form.getByRole("button", { name: "対応の記録を保存" }).click();
     // エラーは入力欄のすぐ下に出て、読み上げでも入力欄と結び付いている
@@ -200,7 +187,6 @@ test.describe("問い合わせの詳細", () => {
       "保留にするときは、保留の理由を選んでください。",
     );
 
-    // 理由が「その他」なら、メモも必要
     await form.getByLabel("保留の理由").selectOption({ label: "その他" });
     await form.getByRole("button", { name: "対応の記録を保存" }).click();
     await expect(form.getByLabel("理由のメモ")).toHaveAccessibleDescription(
@@ -208,10 +194,21 @@ test.describe("問い合わせの詳細", () => {
     );
     await expect(statusRadio(page, "保留")).toBeChecked();
 
-    // 保存されていないので、再読み込みすると元の「対応済み」のまま
     await page.reload();
     await expect(statusRadio(page, "対応済み")).toBeChecked();
   });
+});
+
+test("ステータスを切り替えて保留に戻しても、選んだ保留の理由が残る", async ({
+  page,
+}) => {
+  await openFirstInquiry(page, "done");
+  const reason = page.getByLabel("保留の理由");
+  await chooseStatus(page, "保留");
+  await reason.selectOption({ label: "店舗の確認待ち" });
+  await chooseStatus(page, "対応中");
+  await chooseStatus(page, "保留");
+  await expect(reason).toHaveValue("waiting_store");
 });
 
 test("知らない絞り込みや受付番号では、見つからないことを伝える", async ({
@@ -251,7 +248,6 @@ test("ダッシュボードに、割合とグラフ3つと表が出る", async (
   await expect(
     page.getByRole("heading", { level: 1, name: "ダッシュボード" }),
   ).toBeVisible();
-  // いちばん上の「ボットだけで解決できた割合」に、〇〇%の数字が出る
   await expect(
     page
       .getByRole("region", { name: "ボットだけで解決できた割合" })
@@ -259,17 +255,14 @@ test("ダッシュボードに、割合とグラフ3つと表が出る", async (
   ).toBeVisible();
 
   for (const title of ["日別の件数", "時間帯別の件数", "分類別の件数"]) {
-    // 見出しを含む<section>を、グラフの枠として探す（枠にはroleがないので、CSSの要素名＋hasで絞る）
     const panel = page
       .locator("section")
       .filter({ has: page.getByRole("heading", { level: 2, name: title }) });
-    // グラフはRechartsがSVGで描く。棒（.recharts-bar-rectangle）が描かれるまで待つ
     await expect(panel.locator("svg.recharts-surface")).toBeVisible();
     await expect
       .poll(() => panel.locator(".recharts-bar-rectangle").count())
       .toBeGreaterThan(0);
 
-    // 「表で見る」を開くと、同じ数字の表が出る
     const table = panel.getByRole("table");
     await expect(table).toBeHidden();
     await panel.getByText("表で見る").click();

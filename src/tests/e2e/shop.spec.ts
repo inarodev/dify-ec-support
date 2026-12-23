@@ -1,18 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
 import { waitForDifyBubble } from "@/tests/e2e/support/dify";
 
-// ショップのページ（/）のE2Eテスト。PCの幅（desktop）とスマホの幅（mobile、390px）の両方で動く。
-// チャットにメッセージは送らない（LLMの無料枠を使うため）。窓を開くところまで
+// LLMの無料枠を使わないよう、チャットにメッセージは送らず、窓を開くところまでにする
 
-// 質問の例のボタンはクリップボードにコピーするので、読み書きの権限をブラウザに与えておく
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
-/**
- * Difyのチャットの窓（iframe）。アプリ（chat-actions.tsxのgetElementById）と同じく、同じIDの最初の1つを見る。
- * 開発サーバーでは窓が2つ作られるため（下の「窓は1つだけ」のテストで確かめている）、first()を付ける
- */
 const chatWindowOf = (page: Page) =>
-  page.locator("#dify-chatbot-bubble-window").first();
+  page.locator("#dify-chatbot-bubble-window");
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -23,10 +17,9 @@ test("見出しと商品20点が表示される", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "サンプルショップです" }),
   ).toBeVisible();
 
-  // aria-labelledbyの付いた<section>は、role="region"として見出しの文字で探せる
   const items = page.getByRole("region", { name: /商品一覧/ });
   await expect(items.getByRole("heading", { level: 2 })).toContainText("20点");
-  // 商品の<li>の中にも色の<ul>があるので、いちばん外側のリストの直下の<li>だけ数える（:scopeは「この要素自身」）
+  // 商品の中にも色のリストがあるので、直下の項目だけ数える
   await expect(
     items.getByRole("list").first().locator(":scope > li"),
   ).toHaveCount(20);
@@ -45,13 +38,11 @@ test("横にはみ出さない", async ({ page }) => {
 
 test("管理画面へのリンクがない", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  // hrefに/adminを含むリンクが1つもないこと
   await expect(page.locator('a[href*="/admin"]')).toHaveCount(0);
 });
 
 test("Difyのチャットのバブルが出る", async ({ page }) => {
   await waitForDifyBubble(page);
-  // 窓（iframe）は最初は閉じている
   await expect(chatWindowOf(page)).toBeHidden();
 });
 
@@ -73,7 +64,6 @@ test("質問の例を押すと、質問をコピーしてチャットの窓を�
   page,
 }) => {
   await waitForDifyBubble(page);
-  // <aside aria-labelledby>は、role="complementary"として見出しの文字で探せる
   const guide = page.getByRole("complementary", {
     name: "サイズと在庫は、チャットで相談できます",
   });
@@ -81,7 +71,8 @@ test("質問の例を押すと、質問をコピーしてチャットの窓を�
 
   await guide.getByRole("button", { name: "送料はいくらですか？" }).click();
   await expect(chatWindow).toBeVisible();
-  await expect(guide.getByRole("status")).toHaveText(
+  // 「チャットを開く」のボタンにも、空の知らせの欄がある
+  await expect(guide.getByRole("status").filter({ hasText: /./ })).toHaveText(
     "質問をコピーしました。チャットの入力欄に貼り付けて送ってください。",
   );
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(

@@ -1,22 +1,17 @@
 import { expect, type Page } from "@playwright/test";
 import { DEMO_PASSWORD, DEMO_USER } from "@/lib/demo-account";
 
-// ログイン済みの状態（クッキー）を保存するファイル。test-results/はgitに入れないので、ここに置く
 export const STAFF_AUTH_FILE = "test-results/.auth/staff.json";
 
-// ログインしていない状態。test.use({ storageState: NO_LOGIN })で、保存したログイン状態を使わずに始める
 export const NO_LOGIN = { cookies: [], origins: [] };
 
-/** ログイン画面でIDとパスワードを入れて、ログインボタンを押す */
 export async function submitLogin(page: Page, password = DEMO_PASSWORD) {
   await page.goto("/admin/login");
-  // getByLabelは、<label>の文字で入力欄を探す。exact: trueで「ID」と完全に一致するものだけにする
   await page.getByLabel("ID", { exact: true }).fill(DEMO_USER);
   await page.getByLabel("パスワード", { exact: true }).fill(password);
   await page.getByRole("button", { name: "ログイン", exact: true }).click();
 }
 
-/** 正しいIDとパスワードでログインし、一覧が開くまで待つ */
 export async function login(page: Page) {
   await submitLogin(page);
   await expect(page).toHaveURL(/\/admin\/inquiries$/);
@@ -34,15 +29,11 @@ export async function chooseStatus(page: Page, label: string) {
   ).toBeChecked();
 }
 
-/**
- * 一覧の表から、問い合わせの詳細ページを1件開き、受付番号を返す。
- * IDは決め打ちしない（ダミーデータは作り直すと変わるため）。statusで一覧のタブを選べる
- */
+/** 受付番号はダミーデータを作り直すと変わるので、一覧の先頭を開いて受付番号を返す */
 export async function openFirstInquiry(page: Page, status?: string) {
   await page.goto(
     status ? `/admin/inquiries?status=${status}` : "/admin/inquiries",
   );
-  // 表の中のリンクは、受付番号（Q-…）のリンクだけ
   const link = page.getByRole("table").getByRole("link").first();
   const id = (await link.textContent())?.trim() ?? "";
   expect(id).toMatch(/^Q-/);

@@ -1,6 +1,3 @@
-// 問い合わせ登録API（POST /api/inquiries）の結合テスト
-// 期待値の根拠：docs/api.md（項目・分類のコード・受付番号・返答期限）、db/migrations/0001_init.sql（保存先）
-// テストで作る問い合わせは、会話IDが「apitest-」で始まり、名前が「APIテスト」、要約が「【APIテスト】」で始まる
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
@@ -58,7 +55,6 @@ const HANDOFF_CATEGORIES = [
   { code: "account", label: "アカウント・システム" },
   { code: "complaint", label: "要望・クレーム" },
 ];
-// 人に引き継がない分類（コードと日本語の名前）
 const NON_HANDOFF_CATEGORIES = [
   "faq",
   "product",
@@ -87,10 +83,6 @@ function validBody(label: string, overrides: Record<string, unknown> = {}) {
 
 const register = (body: unknown) => postApi<Created>("/api/inquiries", body);
 
-/**
- * 201で、受付番号・分類・優先度・返答期限が仕様どおりであることを確かめる。
- * 返答期限は、返ってきた受付日時（received_at）から仕様のルールで計算した値と比べる
- */
 function assertCreated(
   result: { status: number; body: Created },
   expected: { category: string; label: string; priority: "high" | "normal" },

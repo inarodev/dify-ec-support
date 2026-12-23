@@ -67,9 +67,13 @@ function InquiryTableRow({ inquiry, now }: { inquiry: InquiryRow; now: Date }) {
   );
 }
 
-type Props = { inquiries: InquiryRow[]; now: Date };
-
-export function InquiryTable({ inquiries, now }: Props) {
+export function InquiryTable({
+  inquiries,
+  now,
+}: {
+  inquiries: InquiryRow[];
+  now: Date;
+}) {
   if (inquiries.length === 0) {
     return (
       <p className="py-4 text-muted-foreground">

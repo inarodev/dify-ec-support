@@ -30,14 +30,12 @@ const productSchema = z.object({
   sizes: z.array(z.string()),
   measurements: z.object({
     columns: z.array(z.string()),
-    /** サイズごとの寸法 */
     rows: z.record(z.string(), z.array(z.union([z.number(), z.string()]))),
   }),
   modelWear: z.array(
     z.object({ model: modelKeySchema, size: z.string(), fit: z.string() }),
   ),
   care: z.string(),
-  /** 色ごと、サイズごとの在庫数 */
   stock: z.record(z.string(), z.record(z.string(), z.int().min(0))),
 });
 
@@ -255,7 +253,13 @@ function write(path: string, content: string) {
   writeFileSync(path, content);
 }
 
-const catalog = catalogSchema.parse(JSON.parse(readFileSync(INPUT, "utf8")));
+const parsed = catalogSchema.safeParse(JSON.parse(readFileSync(INPUT, "utf8")));
+if (!parsed.success) {
+  console.error("products.jsonの形が正しくありません。");
+  console.error(z.prettifyError(parsed.error));
+  process.exit(1);
+}
+const catalog = parsed.data;
 
 const errors = validate(catalog);
 if (errors.length > 0) {

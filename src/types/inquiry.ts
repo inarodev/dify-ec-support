@@ -7,7 +7,6 @@ import type {
   StockResult,
 } from "@/lib/inquiry-status";
 
-/** inquiriesテーブルの1行 */
 export type InquiryRow = {
   id: string;
   conversation_id: string | null;
@@ -32,4 +31,12 @@ export type InquiryRow = {
   stock_result: StockResult | null;
   staff_memo: string | null;
   updated_at: string;
+};
+
+export type Urgency = {
+  level: "overdue" | "soon" | null;
+  /** 保留のまま、期限切れか期限が近い */
+  heldTooLong: boolean;
+  /** 期限までの残り（ミリ秒）。期限切れなら負の数 */
+  remainingMs: number;
 };

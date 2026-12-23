@@ -6,9 +6,7 @@ export default function LoginLayout({ children }: LayoutProps<"/admin/login">) {
     <>
       <SelvedgeLine />
       <main id="main">
-        <Container className="flex max-w-96 flex-col gap-6 py-14">
-          {children}
-        </Container>
+        <Container className="max-w-96 py-14">{children}</Container>
       </main>
     </>
   );

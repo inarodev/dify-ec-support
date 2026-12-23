@@ -4,7 +4,6 @@ import { Container } from "@/components/layout/container";
 type Props = {
   id: string;
   title: string;
-  /** 見出しの横に小さく添える文 */
   note?: string;
   children: ReactNode;
 };

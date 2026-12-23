@@ -5,7 +5,6 @@ import { isDark, swatchFill } from "@/lib/swatches";
 type Props = {
   productId: string;
   color: string;
-  /** 読み上げ用の説明 */
   label: string;
   className?: string;
 };

@@ -1,9 +1,13 @@
 import { urgencyOf } from "@/lib/inquiry-status";
 import type { InquiryRow } from "@/types/inquiry";
 
-type Props = { inquiries: InquiryRow[]; now: Date };
-
-export function InquiryListHeading({ inquiries, now }: Props) {
+export function InquiryListHeading({
+  inquiries,
+  now,
+}: {
+  inquiries: InquiryRow[];
+  now: Date;
+}) {
   const urgencies = inquiries.map((inquiry) => urgencyOf(inquiry, now));
   const overdueCount = urgencies.filter((u) => u.level === "overdue").length;
   const heldCount = urgencies.filter((u) => u.heldTooLong).length;

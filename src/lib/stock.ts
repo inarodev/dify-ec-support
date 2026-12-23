@@ -1,15 +1,6 @@
 import { compareSizes, matchColor, matchSize } from "@/lib/product-match";
 import type { StockQuery } from "@/schemas/stock";
-
-export type ProductRow = {
-  id: string;
-  name: string;
-  brand: string;
-  item_type: string;
-  price: number;
-};
-
-export type StockRow = { color: string; size: string; quantity: number };
+import type { ProductRow, StockRow } from "@/types/stock";
 
 const STOCK_NOTE =
   "システム上の在庫数です。実店舗と在庫を共有しているため、実際の在庫はスタッフが確認してご連絡します。";

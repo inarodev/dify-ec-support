@@ -1,3 +1,5 @@
+import type { Urgency } from "@/types/inquiry";
+
 export const STATUSES = {
   open: "未対応",
   in_progress: "対応中",
@@ -6,7 +8,6 @@ export const STATUSES = {
 } as const;
 export type Status = keyof typeof STATUSES;
 
-/** 一覧の絞り込み */
 export const INQUIRY_FILTERS = {
   active: "対応が必要",
   ...STATUSES,
@@ -47,14 +48,6 @@ export const STOCK_RESULTS = {
 export type StockResult = keyof typeof STOCK_RESULTS;
 
 const DUE_SOON_MS = 24 * 60 * 60 * 1000;
-
-export type Urgency = {
-  level: "overdue" | "soon" | null;
-  /** 保留のまま、期限切れか期限が近い */
-  heldTooLong: boolean;
-  /** 期限までの残り（ミリ秒）。期限切れなら負の数 */
-  remainingMs: number;
-};
 
 function levelOf(remainingMs: number): Urgency["level"] {
   if (remainingMs < 0) return "overdue";

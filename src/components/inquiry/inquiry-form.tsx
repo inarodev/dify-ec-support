@@ -13,15 +13,18 @@ import type { InquiryRecord } from "@/schemas/inquiry";
 
 type Props = {
   id: string;
-  /** 店舗の在庫を確認する分類か */
-  hasStock: boolean;
+  needsStockCheck: boolean;
   record: InquiryRecord;
 };
 
-export function InquiryForm({ id, hasStock, record }: Props) {
+export function InquiryForm({ id, needsStockCheck, record }: Props) {
   const { state, error, isPending, formRef, formAction, handleSubmit } =
     useActionForm((formData) => saveInquiryAction(id, formData));
   const [status, setStatus] = useState(record.status);
+  // ステータスを切り替えて戻したときに、選んだ理由が消えないように、ここで持つ
+  const [holdReason, setHoldReason] = useState<string>(
+    record.hold_reason ?? "",
+  );
   const errors = error?.fieldErrors;
 
   return (
@@ -41,9 +44,10 @@ export function InquiryForm({ id, hasStock, record }: Props) {
       />
       {status === "on_hold" && (
         <HoldFields
-          reason={record.hold_reason}
-          note={record.hold_note}
+          reason={holdReason}
+          note={record.hold_note ?? ""}
           errors={errors}
+          onReasonChange={setHoldReason}
         />
       )}
       <RadioGroupField
@@ -53,7 +57,7 @@ export function InquiryForm({ id, hasStock, record }: Props) {
         defaultValue={record.contact_record ?? ""}
         error={errors?.contact_record}
       />
-      {hasStock && (
+      {needsStockCheck && (
         <RadioGroupField
           name="stock_result"
           legend="店舗の在庫を確認した結果"
@@ -75,10 +79,11 @@ export function InquiryForm({ id, hasStock, record }: Props) {
           {isPending ? "保存しています" : "対応の記録を保存"}
         </Button>
         <p role="status" className="text-sm">
-          {state.status === "success" && (
+          {state.status === "success" && !isPending && (
             <span className="text-muted-foreground">保存しました</span>
           )}
-          {error && (
+          {/* 送信中に消さないと、同じエラーが続いたとき、2回目が読み上げられない */}
+          {error && !isPending && (
             <span className="text-destructive">
               {error.message ?? "入力を確かめてください。"}
             </span>

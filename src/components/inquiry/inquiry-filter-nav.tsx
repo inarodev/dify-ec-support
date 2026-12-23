@@ -8,9 +8,13 @@ import { entriesOf } from "@/lib/options";
 import { cn } from "@/lib/utils";
 import type { InquiryRow } from "@/types/inquiry";
 
-type Props = { inquiries: InquiryRow[]; current: InquiryFilter };
-
-export function InquiryFilterNav({ inquiries, current }: Props) {
+export function InquiryFilterNav({
+  inquiries,
+  current,
+}: {
+  inquiries: InquiryRow[];
+  current: InquiryFilter;
+}) {
   return (
     <nav aria-label="ステータスで絞り込む">
       <ul className="flex flex-wrap gap-2">

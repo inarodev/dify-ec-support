@@ -1,4 +1,3 @@
-// 3つのAPIに共通の認証（Authorization: Bearer <API_SECRET>）の結合テスト
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
@@ -15,7 +14,7 @@ import {
 const unauthInquiryId = testConversationId("auth-inquiry");
 const unauthLogId = testConversationId("auth-log");
 
-const endpoints = [
+const ENDPOINTS = [
   {
     name: "GET /api/stock",
     call: (auth: Auth) => getApi("/api/stock", { product: "PF-001" }, auth),
@@ -47,7 +46,7 @@ const endpoints = [
   },
 ];
 
-for (const endpoint of endpoints) {
+for (const endpoint of ENDPOINTS) {
   describe(`認証：${endpoint.name}`, () => {
     it("Authorizationヘッダーがないと401", async () => {
       assertUnauthorized(await endpoint.call("none"));

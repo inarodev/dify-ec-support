@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import {
   Bar,
   BarChart,
@@ -14,7 +13,7 @@ import {
 import { ChartTooltip } from "@/components/dashboard/chart-tooltip";
 import { SERIES } from "@/components/dashboard/series";
 import { CLOSE_HOUR, OPEN_HOUR } from "@/lib/business-days";
-import type { Split } from "@/lib/dashboard";
+import type { LabeledSplit, Split } from "@/types/dashboard";
 
 const AXIS_TICK = { fill: "var(--color-muted-foreground)", fontSize: 11 };
 const AXIS_LINE = { stroke: "var(--color-border)" };
@@ -25,8 +24,7 @@ type Radius = [number, number, number, number];
 const ROUND_TOP: Radius = [4, 4, 0, 0];
 const ROUND_RIGHT: Radius = [0, 4, 4, 0];
 
-// Rechartsは子の要素の種類を直接見るので、部品にせず、要素の配列を返す
-function stackedBars(endRadius: Radius): ReactNode {
+function StackedBars({ endRadius }: { endRadius: Radius }) {
   return SERIES.map(({ key, label, color }, index) => (
     <Bar
       key={key}
@@ -43,10 +41,11 @@ function stackedBars(endRadius: Radius): ReactNode {
   ));
 }
 
-export function DailyChart({ data }: { data: ({ label: string } & Split)[] }) {
+export function DailyChart({ data }: { data: LabeledSplit[] }) {
   return (
     <ResponsiveContainer width="100%" height={240}>
       <BarChart
+        aria-label="日別の件数のグラフ"
         data={data}
         margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
         barCategoryGap={2}
@@ -66,16 +65,17 @@ export function DailyChart({ data }: { data: ({ label: string } & Split)[] }) {
           allowDecimals={false}
         />
         <Tooltip content={ChartTooltip} cursor={CURSOR} />
-        {stackedBars(ROUND_TOP)}
+        <StackedBars endRadius={ROUND_TOP} />
       </BarChart>
     </ResponsiveContainer>
   );
 }
 
-export function HourlyChart({ data }: { data: ({ hour: number } & Split)[] }) {
+export function HourlyChart({ data }: { data: (Split & { hour: number })[] }) {
   return (
     <ResponsiveContainer width="100%" height={240}>
       <BarChart
+        aria-label="時間帯別の件数のグラフ"
         data={data}
         margin={{ top: 24, right: 8, bottom: 0, left: -16 }}
         barCategoryGap={2}
@@ -112,23 +112,20 @@ export function HourlyChart({ data }: { data: ({ hour: number } & Split)[] }) {
           cursor={CURSOR}
           labelFormatter={(hour) => `${hour}時台`}
         />
-        {stackedBars(ROUND_TOP)}
+        <StackedBars endRadius={ROUND_TOP} />
       </BarChart>
     </ResponsiveContainer>
   );
 }
 
-export function CategoryChart({
-  data,
-}: {
-  data: ({ label: string } & Split)[];
-}) {
+export function CategoryChart({ data }: { data: LabeledSplit[] }) {
   return (
     <ResponsiveContainer
       width="100%"
       height={Math.max(160, data.length * 30 + 20)}
     >
       <BarChart
+        aria-label="分類別の件数のグラフ"
         data={data}
         layout="vertical"
         margin={{ top: 0, right: 16, bottom: 0, left: 0 }}
@@ -151,7 +148,7 @@ export function CategoryChart({
           width={132}
         />
         <Tooltip content={ChartTooltip} cursor={CURSOR} />
-        {stackedBars(ROUND_RIGHT)}
+        <StackedBars endRadius={ROUND_RIGHT} />
       </BarChart>
     </ResponsiveContainer>
   );

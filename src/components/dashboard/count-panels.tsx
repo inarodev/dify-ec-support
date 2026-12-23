@@ -4,7 +4,7 @@ import {
   HourlyChart,
 } from "@/components/dashboard/charts";
 import { CountPanel } from "@/components/dashboard/count-panel";
-import type { Dashboard } from "@/lib/dashboard";
+import type { Dashboard } from "@/types/dashboard";
 
 export function CountPanels({ dashboard }: { dashboard: Dashboard }) {
   const { daily, hourly, byCategory } = dashboard;
