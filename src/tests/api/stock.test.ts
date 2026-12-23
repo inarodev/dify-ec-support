@@ -1,5 +1,5 @@
 // 在庫確認API（GET /api/stock）の結合テスト
-// 期待値の根拠：docs/api.md、data/products.json、db/seed/products.sql（在庫数）
+// 期待値の根拠：docs/api.md、src/data/products.json、db/seed/products.sql（在庫数）
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assertBadRequest, getApi } from "@/tests/api/helpers";
@@ -31,12 +31,8 @@ function assertFound(
   body: Found | NotFound,
   id: string,
 ): asserts body is Found {
-  assert.equal(
-    body.found,
-    true,
-    `商品が1つに決まっていません：${JSON.stringify(body)}`,
-  );
-  assert.equal((body as Found).product.id, id);
+  assert.ok(body.found, `商品が1つに決まっていません：${JSON.stringify(body)}`);
+  assert.equal(body.product.id, id);
 }
 
 /** 並び順は仕様にないので、色・サイズの順に並べ替えてから比べる */
@@ -297,9 +293,9 @@ describe("在庫：商品が1つに決まらない", () => {
   it("「Tシャツ」は3点の候補と、docs/api.mdの例どおりのmessageが返る", async () => {
     const { status, body } = await stock({ product: "Tシャツ" });
     assert.equal(status, 200);
-    assert.equal(body.found, false);
-    const { candidates, message } = body as NotFound;
-    // Tシャツはdata/products.jsonでPF-001・LW-001・PT-001の3点
+    assert.ok(!body.found);
+    const { candidates, message } = body;
+    // Tシャツはsrc/data/products.jsonでPF-001・LW-001・PT-001の3点
     assert.deepEqual(
       [...candidates].sort((a, b) => a.id.localeCompare(b.id)),
       [
@@ -330,8 +326,8 @@ describe("在庫：商品が1つに決まらない", () => {
   it("当てはまる商品がないときは、found：falseで候補が空", async () => {
     const { status, body } = await stock({ product: "存在しない商品" });
     assert.equal(status, 200);
-    assert.equal(body.found, false);
-    assert.deepEqual((body as NotFound).candidates, []);
+    assert.ok(!body.found);
+    assert.deepEqual(body.candidates, []);
     assert.ok(
       body.message.includes("存在しない商品"),
       `messageに問い合わせた名前がありません：${body.message}`,

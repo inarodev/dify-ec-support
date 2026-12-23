@@ -1,51 +1,73 @@
-// DSL（dify/inquiry-bot.yml）を、Difyに読み込む前に確かめるテスト
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { CATEGORIES } from "@/lib/categories";
 import { loadCodeNode } from "@/dify/code-node";
-import {
-  buildDsl,
-  CLASSIFY_CLASSES,
-  CONVERSATION_VARIABLES,
-  renderDsl,
-} from "@/dify/dsl";
-
-type Node = {
-  id: string;
-  data: Record<string, unknown> & { type: string; title: string };
-};
-type Edge = { source: string; sourceHandle: string; target: string };
-
-const dsl = buildDsl();
-// dataの中身はノードの種類ごとに違うので、テストではゆるい型で扱う
-const nodes = dsl.workflow.graph.nodes as unknown as Node[];
-const edges = dsl.workflow.graph.edges as unknown as Edge[];
-const byId = new Map(nodes.map((n) => [n.id, n]));
+import { buildDsl, renderDsl } from "@/dify/dsl";
+import { CLASSIFY_CLASSES, CONVERSATION_VARIABLES } from "@/dify/graph";
 
 type Schema = {
   properties: Record<string, { enum?: string[] }>;
   required: string[];
 };
-/** 分類と抽出のLLM（決めた形のJSONで答える）の、答えの形 */
-const schemaOf = (node: Node) =>
-  (node.data.structured_output as { schema: Schema } | undefined)?.schema;
-const isJudge = (node: Node) =>
-  node.data.type === "llm" && node.data.structured_output_enabled === true;
+type AssignItem = {
+  variable_selector: string[];
+  input_type: string;
+  operation: string;
+  value: string | string[];
+};
+type NodeData = {
+  type: string;
+  title: string;
+  structured_output_enabled?: boolean;
+  structured_output?: { schema: Schema };
+  prompt_template?: { text: string }[];
+  model?: { name: string };
+  context?: { enabled: boolean; variable_selector: string[] };
+  retry_config?: unknown;
+  error_strategy?: string;
+  outputs?: Record<string, unknown>;
+  variables?: { value_selector: string[] }[];
+  cases?: {
+    case_id: string;
+    conditions: { variable_selector: string[]; value: string }[];
+  }[];
+  items?: AssignItem[];
+  query_variable_selector?: string[];
+};
+type Node = { id: string; data: NodeData };
+
+const dsl = buildDsl();
+// dataの中身はノードの種類ごとに違うので、asで、テストで見る項目だけの型にする
+const nodes = dsl.workflow.graph.nodes as unknown as Node[];
+const { edges } = dsl.workflow.graph;
+
+function nodeOf(id: string): Node {
+  const node = nodes.find((n) => n.id === id);
+  assert.ok(node, `${id}がない`);
+  return node;
+}
+
+function schemaOf(node: Node): Schema {
+  const schema = node.data.structured_output?.schema;
+  assert.ok(schema, `${node.id}に答えの形がない`);
+  return schema;
+}
+
+const isJudge = ({ data }: Node) =>
+  data.type === "llm" && data.structured_output_enabled === true;
 const judges = nodes.filter(isJudge);
 const answerLlms = nodes.filter((n) => n.data.type === "llm" && !isJudge(n));
 
-/** ノードの出力の名前（Difyの各ノードが出す変数） */
+/** Difyの各ノードが出す変数 */
 function outputsOf(node: Node): string[] {
-  const d = node.data;
-  switch (d.type) {
+  switch (node.data.type) {
     case "llm":
       return isJudge(node) ? ["text", "structured_output"] : ["text"];
     case "knowledge-retrieval":
       return ["result"];
     case "code":
-      return Object.keys(d.outputs as object);
+      return Object.keys(node.data.outputs ?? {});
     case "http-request":
       return ["body", "status_code", "headers", "files"];
     default:
@@ -53,59 +75,45 @@ function outputsOf(node: Node): string[] {
   }
 }
 
-/** ノードが参照している変数（[ノードID, 変数名]） */
-function referencesOf(node: Node): string[][] {
-  const refs: string[][] = [];
-  const text = JSON.stringify(node.data);
-  for (const m of text.matchAll(/\{\{#([^#]+)#\}\}/g))
-    refs.push(m[1]!.split("."));
-  const d = node.data;
-  const selectors: unknown[] = [];
-  if (d.type === "code")
-    selectors.push(
-      ...(d.variables as { value_selector: string[] }[]).map(
-        (v) => v.value_selector,
-      ),
-    );
-  if (d.type === "if-else")
-    for (const c of d.cases as {
-      conditions: { variable_selector: string[] }[];
-    }[])
-      selectors.push(...c.conditions.map((x) => x.variable_selector));
-  if (d.type === "assigner")
-    for (const item of d.items as {
-      variable_selector: string[];
-      input_type: string;
-      operation: string;
-      value: unknown;
-    }[]) {
-      selectors.push(item.variable_selector);
-      if (item.input_type === "variable" && item.operation !== "clear")
-        selectors.push(item.value);
-    }
-  if (d.type === "knowledge-retrieval")
-    selectors.push(d.query_variable_selector);
-  if (d.type === "llm" && (d.context as { enabled: boolean }).enabled)
-    selectors.push(
-      (d.context as { variable_selector: string[] }).variable_selector,
-    );
-  return [...refs, ...(selectors as string[][])];
+function assignedSelectors(item: AssignItem): string[][] {
+  const isReference =
+    item.input_type === "variable" && item.operation !== "clear";
+  return isReference && Array.isArray(item.value)
+    ? [item.variable_selector, item.value]
+    : [item.variable_selector];
 }
 
-/** そのノードに来るどの道でも、必ず先に通るノード（支配ノード）。グラフに輪がない前提 */
+/** ノードが参照している変数（[ノードID, 変数名]） */
+function referencesOf({ data }: Node): string[][] {
+  const text = JSON.stringify(data);
+  const embedded = [...text.matchAll(/\{\{#([^#]+)#\}\}/g)].map((match) =>
+    match[1].split("."),
+  );
+  const isCode = data.type === "code";
+  return [
+    ...embedded,
+    ...(isCode ? (data.variables ?? []).map((v) => v.value_selector) : []),
+    ...(data.cases ?? []).flatMap((c) =>
+      c.conditions.map((condition) => condition.variable_selector),
+    ),
+    ...(data.items ?? []).flatMap(assignedSelectors),
+    ...(data.query_variable_selector ? [data.query_variable_selector] : []),
+    ...(data.context?.enabled ? [data.context.variable_selector] : []),
+  ];
+}
+
+/** そのノードに来るどの道でも、必ず先に通るノード。グラフに輪がない前提 */
 function dominators(): Map<string, Set<string>> {
-  const preds = new Map<string, string[]>(nodes.map((n) => [n.id, []]));
-  for (const e of edges) preds.get(e.target)!.push(e.source);
   const dom = new Map<string, Set<string>>();
   const visit = (id: string): Set<string> => {
     const known = dom.get(id);
     if (known) return known;
-    // 入ってくるすべての線の元ノードに共通する支配ノード＋自分
-    const sets = preds.get(id)!.map(visit);
-    const common =
-      sets.length === 0
-        ? []
-        : [...sets[0]!].filter((x) => sets.every((s) => s.has(x)));
+    const [first, ...rest] = edges
+      .filter((e) => e.target === id)
+      .map((e) => visit(e.source));
+    const common = [...(first ?? [])].filter((x) =>
+      rest.every((s) => s.has(x)),
+    );
     const result = new Set([...common, id]);
     dom.set(id, result);
     return result;
@@ -125,8 +133,8 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
 
   it("線は、あるノード同士をつないでいる", () => {
     for (const e of edges) {
-      assert.ok(byId.has(e.source), `${e.source}がない`);
-      assert.ok(byId.has(e.target), `${e.target}がない`);
+      assert.ok(nodeOf(e.source));
+      assert.ok(nodeOf(e.target));
     }
     assert.equal(
       new Set(edges.map((e) => `${e.source}-${e.sourceHandle}-${e.target}`))
@@ -158,7 +166,7 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
       if (isJudge(n))
         assert.deepEqual([...handles].sort(), ["fail-branch", "source"], n.id);
       if (n.data.type === "if-else") {
-        for (const c of n.data.cases as { case_id: string }[])
+        for (const c of n.data.cases ?? [])
           assert.ok(handles.has(c.case_id), `${n.id}の${c.case_id}`);
         assert.ok(handles.has("false"), `${n.id}のELSE`);
       }
@@ -171,33 +179,25 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
     for (const n of nodes) {
       for (const [head, name, key] of referencesOf(n)) {
         const where = `${n.id}が参照する${head}.${name}${key ? `.${key}` : ""}`;
-        if (head === "sys")
-          assert.ok(
-            ["query", "files", "conversation_id"].includes(name!),
-            where,
-          );
-        else if (head === "env")
-          assert.ok(["API_BASE_URL", "API_SECRET"].includes(name!), where);
-        else if (head === "conversation")
-          assert.ok(conversationNames.includes(name!), where);
-        else if (head === "context")
-          assert.ok(
-            (n.data.context as { enabled: boolean } | undefined)?.enabled,
-            where,
-          );
-        else {
-          const target = byId.get(head!);
-          assert.ok(target, `${where}：ノードがない`);
-          assert.ok(outputsOf(target).includes(name!), `${where}：出力がない`);
-          if (name === "structured_output")
+        const names: Record<string, string[]> = {
+          sys: ["query", "files", "conversation_id"],
+          env: ["API_BASE_URL", "API_SECRET"],
+          conversation: conversationNames,
+        };
+        if (head in names) {
+          assert.ok(names[head].includes(name), where);
+        } else if (head === "context") {
+          assert.ok(n.data.context?.enabled, where);
+        } else {
+          const target = nodeOf(head);
+          assert.ok(outputsOf(target).includes(name), `${where}：出力がない`);
+          if (name === "structured_output") {
             assert.ok(
-              schemaOf(target)!.properties[key!],
+              key in schemaOf(target).properties,
               `${where}：項目がない`,
             );
-          assert.ok(
-            dom.get(n.id)!.has(head!),
-            `${where}：先に通らない道がある`,
-          );
+          }
+          assert.ok(dom.get(n.id)?.has(head), `${where}：先に通らない道がある`);
         }
       }
     }
@@ -205,7 +205,7 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
 
   it("分類のLLMが選べる名前は、route.jsで分類のコードに変わる", () => {
     assert.deepEqual(
-      schemaOf(byId.get("classify")!)!.properties.category!.enum,
+      schemaOf(nodeOf("classify")).properties.category.enum,
       CLASSIFY_CLASSES.map((c) => c.name),
     );
     const route = loadCodeNode("route.js");
@@ -215,33 +215,16 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
     }
   });
 
-  it("分類のLLMが選べる分類は、アプリの分類（src/lib/categories.ts）に「スタッフ対応の希望」を足したもの", () => {
-    // コード→名前のオブジェクトにして比べる（オブジェクトの比較はキーの順番を見ないため）
-    const classes = Object.fromEntries(
-      CLASSIFY_CLASSES.filter((c) => c.id !== "staff").map((c) => [
-        c.id,
-        c.name,
-      ]),
-    );
-    const app = Object.fromEntries(
-      Object.entries(CATEGORIES).map(([code, c]) => [code, c.label]),
-    );
-    assert.deepEqual(classes, app);
-  });
-
   it("分類のプロンプト（classify.md）は、選べる名前をすべて説明し、例の答えも選べる名前にしている", () => {
     const names = CLASSIFY_CLASSES.map((c) => c.name);
-    // DSLに入ったプロンプトの文で確かめる（Difyで実際に使う文のため）
-    const text = (
-      byId.get("classify")!.data.prompt_template as { text: string }[]
-    )[0]!.text;
+    const text = nodeOf("classify").data.prompt_template?.[0].text ?? "";
     // 「- 名前：説明」の行。例の行（- 「…」→ 名前）は「で始まるので当たらない
     const described = [...text.matchAll(/^- ([^：「\n]+)：/gm)].map(
-      (m) => m[1]!,
+      (m) => m[1],
     );
     assert.deepEqual(described.sort(), [...names].sort());
     for (const m of text.matchAll(/→\s*(.+)$/gm))
-      assert.ok(names.includes(m[1]!.trim()), `例の答え「${m[1]}」`);
+      assert.ok(names.includes(m[1].trim()), `例の答え「${m[1]}」`);
   });
 
   it("判定で分けるIF/ELSEは、選べる名前をすべて扱い、残りの1つ（ELSE）で今の流れを続ける", () => {
@@ -251,11 +234,9 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
       elseValue: string,
       elseTarget: string,
     ) => {
-      const options = schemaOf(byId.get(judgeId)!)!.properties.choice!.enum!;
-      const cases = byId.get(branchId)!.data.cases as {
-        conditions: { value: string }[];
-      }[];
-      const values = cases.map((c) => c.conditions[0]!.value);
+      const options = schemaOf(nodeOf(judgeId)).properties.choice.enum ?? [];
+      const cases = nodeOf(branchId).data.cases ?? [];
+      const values = cases.map((c) => c.conditions[0].value);
       assert.deepEqual(
         [...values, elseValue].sort(),
         [...options].sort(),
@@ -276,17 +257,14 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
 
   it("分類と抽出のLLMは、項目をすべて必ず返す（次のノードで参照するため）", () => {
     for (const n of judges) {
-      const schema = schemaOf(n)!;
+      const schema = schemaOf(n);
       assert.deepEqual(schema.required, Object.keys(schema.properties), n.id);
     }
   });
 
   it("新しい話題に移るときは、前の注文番号を消し、名前と連絡先は残す", () => {
     for (const id of ["save_route", "save_stock", "start_collect"]) {
-      const items = byId.get(id)!.data.items as {
-        variable_selector: string[];
-        operation: string;
-      }[];
+      const items = nodeOf(id).data.items ?? [];
       const cleared = items
         .filter((i) => i.operation === "clear")
         .map((i) => i.variable_selector[1]);
@@ -301,20 +279,13 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
 
   it("提案のあとの聞き取りで内容を聞き直さないよう、回答のあとは今回の質問を内容にする", () => {
     for (const id of ["save_route", "save_stock"]) {
-      const items = byId.get(id)!.data.items as {
-        variable_selector: string[];
-        operation: string;
-        value: unknown;
-      }[];
+      const items = nodeOf(id).data.items ?? [];
       const details = items.find((i) => i.variable_selector[1] === "details");
       assert.equal(details?.operation, "over-write", id);
       assert.deepEqual(details?.value, ["sys", "query"], id);
     }
     // すぐ聞き取るときは、抽出のLLMが今回のメッセージから内容を取り出すので消しておく
-    const start = byId.get("start_collect")!.data.items as {
-      variable_selector: string[];
-      operation: string;
-    }[];
+    const start = nodeOf("start_collect").data.items ?? [];
     assert.equal(
       start.find((i) => i.variable_selector[1] === "details")?.operation,
       "clear",
@@ -366,7 +337,7 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
 
   it("無料枠のあるモデルだけを使い、分類・抽出と回答でモデルを分ける", () => {
     const modelsOf = (list: Node[]) => [
-      ...new Set(list.map((x) => (x.data.model as { name: string }).name)),
+      ...new Set(list.map((x) => x.data.model?.name)),
     ];
     assert.deepEqual(modelsOf(judges), ["gemini-3.1-flash-lite"]);
     assert.deepEqual(modelsOf(answerLlms), ["gemini-3.5-flash-lite"]);

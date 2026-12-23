@@ -1,80 +1,82 @@
-// data/products.jsonから、Difyのナレッジ用Markdownと、D1のシードSQLを生成する。
-// 実行：node scripts/generate-products.ts
-// 商品データの正はproducts.jsonだけにし、ナレッジとD1で価格や色の表記がずれないようにする。
-
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { z } from "zod";
+import { yen } from "@/lib/catalog";
 
-// as constを付けると、配列の中身が「ただのstring」ではなく決まった文字列として扱われる。
-// そこから「この4つのどれか」という型（Category）を作れる。
-const CATEGORIES = ["トップス", "ボトムス", "アウター", "小物"] as const;
-type Category = (typeof CATEGORIES)[number];
+const categorySchema = z.enum(["トップス", "ボトムス", "アウター", "小物"]);
+const modelKeySchema = z.enum(["men", "women"]);
 
-type ModelKey = "men" | "women";
+const brandSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  kana: z.string(),
+  concept: z.string(),
+  sizeFeel: z.string(),
+  sizeAdvice: z.string(),
+  sizeNotation: z.string(),
+});
 
-type Brand = {
-  id: string;
-  name: string;
-  kana: string;
-  concept: string;
-  sizeFeel: string;
-  sizeAdvice: string;
-  sizeNotation: string;
-};
+const productSchema = z.object({
+  id: z.string(),
+  brandId: z.string(),
+  name: z.string(),
+  category: categorySchema,
+  itemType: z.string(),
+  gender: z.enum(["レディース", "メンズ", "ユニセックス"]),
+  price: z.int(),
+  material: z.string(),
+  description: z.string(),
+  colors: z.array(z.string()),
+  sizes: z.array(z.string()),
+  measurements: z.object({
+    columns: z.array(z.string()),
+    /** サイズごとの寸法 */
+    rows: z.record(z.string(), z.array(z.union([z.number(), z.string()]))),
+  }),
+  modelWear: z.array(
+    z.object({ model: modelKeySchema, size: z.string(), fit: z.string() }),
+  ),
+  care: z.string(),
+  /** 色ごと、サイズごとの在庫数 */
+  stock: z.record(z.string(), z.record(z.string(), z.int().min(0))),
+});
 
-type Model = { label: string; height: number; usualSize: string };
+const catalogSchema = z.object({
+  brands: z.array(brandSchema),
+  models: z.record(
+    modelKeySchema,
+    z.object({ label: z.string(), height: z.number(), usualSize: z.string() }),
+  ),
+  products: z.array(productSchema),
+});
 
-type Product = {
-  id: string;
-  brandId: string;
-  name: string;
-  category: Category;
-  itemType: string;
-  gender: "レディース" | "メンズ" | "ユニセックス";
-  price: number;
-  material: string;
-  description: string;
-  colors: string[];
-  sizes: string[];
-  measurements: {
-    columns: string[];
-    // Record<K, V>は「キーがK、値がV」のオブジェクトの型。ここでは「サイズ名 → 寸法の配列」
-    rows: Record<string, (number | string)[]>;
-  };
-  modelWear: { model: ModelKey; size: string; fit: string }[];
-  care: string;
-  // 色 → サイズ → 在庫数
-  stock: Record<string, Record<string, number>>;
-};
-
-type Catalog = {
-  brands: Brand[];
-  models: Record<ModelKey, Model>;
-  products: Product[];
-};
+type Category = z.infer<typeof categorySchema>;
+type Brand = z.infer<typeof brandSchema>;
+type Product = z.infer<typeof productSchema>;
+type Catalog = z.infer<typeof catalogSchema>;
+type Item = Product & { brand: Brand };
 
 const ROOT = join(import.meta.dirname, "../..");
 const INPUT = join(ROOT, "src/data/products.json");
 const KNOWLEDGE_OUT = join(ROOT, "knowledge/products.md");
 const SEED_OUT = join(ROOT, "db/seed/products.sql");
 
-// Difyでチャンクを区切る文字列。ナレッジ作成時の「区切り文字」に同じものを入れる
+// Difyのナレッジを作るとき、「区切り文字」に同じものを入れる（docs/dify-setup.md）
 const CHUNK_SEPARATOR = "\n\n---\n\n";
 
-// 仕様書の価格帯（税込）
+// 税込の価格帯（docs/specification.md）
 function priceRange(p: Product): [number, number] {
   if (p.category === "アウター") return [30000, 50000];
   if (p.category === "小物") return [5000, 15000];
   if (p.category === "ボトムス") return [15000, 22000];
   if (p.itemType === "Tシャツ") return [6000, 9000];
-  return [12000, 25000]; // シャツ・ニット
+  return [12000, 25000];
 }
 
 function sameList(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
-// データの矛盾を探す。1つでも見つかれば生成しない
 function validate(catalog: Catalog): string[] {
   const errors: string[] = [];
   const brandIds = new Set(catalog.brands.map((b) => b.id));
@@ -87,47 +89,42 @@ function validate(catalog: Catalog): string[] {
     seenIds.add(p.id);
 
     if (!brandIds.has(p.brandId)) err(`ブランド${p.brandId}が見つかりません`);
-    if (!p.id.startsWith(`${p.brandId}-`))
+    if (!p.id.startsWith(`${p.brandId}-`)) {
       err("品番の頭がブランドIDと合っていません");
-    // includesの引数はCategory型を求めるため、JSONから来た値をstringとして比べる
-    if (!(CATEGORIES as readonly string[]).includes(p.category))
-      err(`カテゴリ「${p.category}」は使えません`);
+    }
 
     const [min, max] = priceRange(p);
-    if (!Number.isInteger(p.price) || p.price < min || p.price > max) {
+    if (p.price < min || p.price > max) {
       err(`価格${p.price}円が価格帯（${min}〜${max}円）の外です`);
     }
 
     const rowSizes = Object.keys(p.measurements.rows);
-    if (!sameList(rowSizes, p.sizes))
+    if (!sameList(rowSizes, p.sizes)) {
       err("サイズ表のサイズがsizesと一致しません");
+    }
     for (const [size, values] of Object.entries(p.measurements.rows)) {
-      if (values.length !== p.measurements.columns.length)
+      if (values.length !== p.measurements.columns.length) {
         err(`サイズ表の${size}の列数が合いません`);
+      }
     }
 
-    if (!sameList(Object.keys(p.stock), p.colors))
+    if (!sameList(Object.keys(p.stock), p.colors)) {
       err("在庫の色がcolorsと一致しません");
+    }
     for (const [color, bySize] of Object.entries(p.stock)) {
-      if (!sameList(Object.keys(bySize), p.sizes))
+      if (!sameList(Object.keys(bySize), p.sizes)) {
         err(`在庫の${color}のサイズがsizesと一致しません`);
-      for (const [size, quantity] of Object.entries(bySize)) {
-        if (!Number.isInteger(quantity) || quantity < 0)
-          err(`在庫の${color}・${size}が0以上の整数ではありません`);
       }
     }
 
     for (const w of p.modelWear) {
-      if (!(w.model in catalog.models)) err(`モデル${w.model}が見つかりません`);
-      if (!p.sizes.includes(w.size))
+      if (!p.sizes.includes(w.size)) {
         err(`モデルの着用サイズ${w.size}がsizesにありません`);
+      }
     }
   }
   return errors;
 }
-
-// src/lib/catalog.tsのyenと同じ。catalog.tsはJSONをimport属性なしで読むので、Node.jsで直接動くこのスクリプトからは読み込めない
-const yen = (n: number) => `${n.toLocaleString("ja-JP")}円`;
 
 function table(header: string[], rows: (string | number)[][]): string {
   const line = (cells: (string | number)[]) => `| ${cells.join(" | ")} |`;
@@ -151,22 +148,17 @@ function brandChunk(brand: Brand, products: Product[]): string {
   ].join("\n");
 }
 
-function categoryChunk(
-  category: Category,
-  products: Product[],
-  brands: Map<string, Brand>,
-): string {
-  const rows = products
+function categoryChunk(category: Category, items: Item[]): string {
+  const rows = items
     .filter((p) => p.category === category)
     .map((p) => [
       p.id,
       p.name,
       p.itemType,
-      brands.get(p.brandId)!.name,
+      p.brand.name,
       p.gender,
       yen(p.price),
     ]);
-  // 「!」は「ここでは必ず値がある」とTypeScriptに伝える書き方。品番のブランドはvalidateで確認済み
   return [
     `## 商品一覧：${category}`,
     "",
@@ -174,11 +166,8 @@ function categoryChunk(
   ].join("\n");
 }
 
-function productChunk(
-  p: Product,
-  brand: Brand,
-  models: Record<ModelKey, Model>,
-): string {
+function productChunk(p: Item, models: Catalog["models"]): string {
+  const { brand } = p;
   const lines = [
     `## ${p.name}（${p.id}）`,
     "",
@@ -209,11 +198,7 @@ function productChunk(
   return lines.join("\n");
 }
 
-function buildKnowledge(catalog: Catalog): {
-  markdown: string;
-  chunks: string[];
-} {
-  const brands = new Map(catalog.brands.map((b) => [b.id, b]));
+function buildChunks(catalog: Catalog, items: Item[]): string[] {
   const intro = [
     "<!-- このファイルはsrc/data/products.jsonから自動で生成しています。直接編集せず、npm run generate:productsで作り直してください。 -->",
     "",
@@ -221,34 +206,29 @@ function buildKnowledge(catalog: Catalog): {
     "",
     `SAMPLE SELECT SHOPで扱う${catalog.brands.length}ブランド・${catalog.products.length}点の商品情報です。在庫の有無はこの資料ではわかりません。`,
   ].join("\n");
-  const chunks = [
+  return [
     intro,
-    ...catalog.brands.map((b) => brandChunk(b, catalog.products)),
-    ...CATEGORIES.map((c) => categoryChunk(c, catalog.products, brands)),
-    ...catalog.products.map((p) =>
-      productChunk(p, brands.get(p.brandId)!, catalog.models),
-    ),
+    ...catalog.brands.map((brand) => brandChunk(brand, items)),
+    ...categorySchema.options.map((category) => categoryChunk(category, items)),
+    ...items.map((item) => productChunk(item, catalog.models)),
   ];
-  return { markdown: chunks.join(CHUNK_SEPARATOR) + "\n", chunks };
 }
 
-// SQLの文字列。シングルクォートは2つ重ねてエスケープする
 const sqlText = (s: string) => `'${s.replaceAll("'", "''")}'`;
 
-function buildSeed(catalog: Catalog): string {
-  const brands = new Map(catalog.brands.map((b) => [b.id, b]));
-  const productValues = catalog.products.map((p) =>
+function buildSeed(items: Item[]): string {
+  const productValues = items.map((p) =>
     [
       sqlText(p.id),
       sqlText(p.name),
-      sqlText(brands.get(p.brandId)!.name),
+      sqlText(p.brand.name),
       sqlText(p.category),
       sqlText(p.itemType),
       sqlText(p.gender),
       p.price,
     ].join(", "),
   );
-  const stockValues = catalog.products.flatMap((p) =>
+  const stockValues = items.flatMap((p) =>
     Object.entries(p.stock).flatMap(([color, bySize]) =>
       Object.entries(bySize).map(([size, quantity]) =>
         [sqlText(p.id), sqlText(color), sqlText(size), quantity].join(", "),
@@ -275,8 +255,7 @@ function write(path: string, content: string) {
   writeFileSync(path, content);
 }
 
-// JSON.parseの戻り値は型がわからない（any）ので、asでCatalog型として扱う。中身はvalidateで確かめる
-const catalog = JSON.parse(readFileSync(INPUT, "utf8")) as Catalog;
+const catalog = catalogSchema.parse(JSON.parse(readFileSync(INPUT, "utf8")));
 
 const errors = validate(catalog);
 if (errors.length > 0) {
@@ -285,9 +264,13 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-const { markdown, chunks } = buildKnowledge(catalog);
-write(KNOWLEDGE_OUT, markdown);
-write(SEED_OUT, buildSeed(catalog));
+const items = catalog.products.flatMap((product): Item[] => {
+  const brand = catalog.brands.find(({ id }) => id === product.brandId);
+  return brand ? [{ ...product, brand }] : [];
+});
+const chunks = buildChunks(catalog, items);
+write(KNOWLEDGE_OUT, `${chunks.join(CHUNK_SEPARATOR)}\n`);
+write(SEED_OUT, buildSeed(items));
 
 const stockCells = catalog.products.flatMap((p) =>
   Object.values(p.stock).flatMap((bySize) => Object.values(bySize)),

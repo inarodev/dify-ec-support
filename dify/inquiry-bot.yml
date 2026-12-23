@@ -1,5 +1,5 @@
 # SAMPLE SELECT SHOPチャットサポート（Difyのチャットフロー）
-# src/scripts/build-dify-dsl.tsで生成するファイル。直接編集せず、dify/prompts/・dify/code/・src/dify/dsl.tsを直して作り直す
+# src/scripts/build-dify-dsl.tsで生成するファイル。直接編集せず、dify/prompts/・dify/code/・src/dify/を直して作り直す
 app:
   description: SAMPLE SELECT SHOP（架空のセレクトショップ）のお問い合わせに答えるチャットボット。ポートフォリオ用のデモ
   icon: 🛒

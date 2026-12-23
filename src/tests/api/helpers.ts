@@ -1,11 +1,8 @@
-// APIの結合テストで共通に使う処理。
-// 動いている開発サーバー（next dev）にHTTPでリクエストを送り、ローカルのD1を読んで結果を確かめる。
-// 実行：npm run test:api（API_SECRETは.dev.varsから環境変数で渡される）
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import holidays from "@/data/holidays.json";
 
 const ROOT = join(import.meta.dirname, "../../..");
 
@@ -77,7 +74,7 @@ async function send<T>(path: string, init: RequestInit): Promise<ApiResult<T>> {
   } catch {
     body = text;
   }
-  // 型はテストの側で指定する（中身は各テストのassertで確かめる）
+  // 中身は各テストのassertで確かめるので、型はasでテストの側の指定に合わせる
   return { status: response.status, body: body as T };
 }
 
@@ -130,6 +127,7 @@ export function assertBadRequest(
     400,
     `400のはずが${result.status}：${JSON.stringify(result.body)}`,
   );
+  // 形はこの下で確かめる
   const body = result.body as ErrorBody;
   assert.equal(typeof body.error, "string");
   assert.ok(body.error.length > 0);
@@ -153,23 +151,19 @@ export const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 const execFileAsync = promisify(execFile);
 
-/**
- * ローカルのD1をSELECTで読む（wrangler d1 execute --local）。
- * 読み取りだけに限り、--remoteは付けない（本番のDBには触らない）
- */
+/** 本番のDBに触らないよう、--remoteは付けず、SELECTだけに限る */
 export async function queryLocalD1<T>(sql: string): Promise<T[]> {
-  if (!/^\s*SELECT\b/i.test(sql))
+  if (!/^\s*SELECT\b/i.test(sql)) {
     throw new Error("queryLocalD1はSELECTだけを実行できます");
+  }
   const { stdout } = await execFileAsync(
     "npx",
     ["wrangler", "d1", "execute", "DB", "--local", "--json", "--command", sql],
     { cwd: ROOT, maxBuffer: 10 * 1024 * 1024 },
   );
-  // 念のため、JSONの始まり（[）より前に何か出ていても読み飛ばす
-  const parsed = JSON.parse(stdout.slice(stdout.indexOf("["))) as {
-    results: T[];
-  }[];
-  return parsed[0].results;
+  // JSONより前に、wranglerのお知らせが出ることがある
+  const [{ results }] = JSON.parse(stdout.slice(stdout.indexOf("[")));
+  return results;
 }
 
 /** SQLの文字列リテラルにする（'を''に重ねる） */
@@ -179,11 +173,6 @@ export function sqlString(value: string): string {
 
 // ---- 返答期限の期待値（docs/api.mdのルールから、実装とは別に計算する） ----
 
-const holidays = JSON.parse(
-  readFileSync(join(ROOT, "src/data/holidays.json"), "utf8"),
-) as {
-  closedDays: { date: string }[];
-};
 const closedDates = new Set(holidays.closedDays.map((d) => d.date));
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
@@ -198,7 +187,7 @@ function weekday(dateKey: string): number {
   return new Date(`${dateKey}T00:00:00Z`).getUTCDay();
 }
 
-/** 営業日：土日と、data/holidays.jsonの休業日（祝日・年末年始）以外 */
+/** 営業日：土日と、src/data/holidays.jsonの休業日（祝日・年末年始）以外 */
 function isBusinessDay(dateKey: string): boolean {
   return (
     weekday(dateKey) !== 0 &&
