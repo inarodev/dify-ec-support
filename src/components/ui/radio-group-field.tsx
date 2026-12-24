@@ -48,7 +48,7 @@ export function RadioGroupField<T extends string>({
             />
             <label
               htmlFor={`${id}-${value}`}
-              className="block cursor-pointer rounded-md border border-border bg-card px-3 py-1.5 text-sm peer-checked:border-primary peer-checked:bg-accent peer-checked:font-medium peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary"
+              className="block cursor-pointer rounded-md border border-input bg-card px-3 py-1.5 text-sm peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary hover:border-primary"
             >
               {label}
             </label>

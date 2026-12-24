@@ -26,7 +26,7 @@ export function Field({ label, error, children }: Props) {
         id,
         // iPhoneは、16pxより小さい入力欄を押すと画面を拡大してしまう
         className:
-          "w-full rounded-md border border-border bg-card px-3 py-2 text-[16px]/[1.5] aria-invalid:border-destructive",
+          "w-full rounded-md border border-input bg-card px-3 py-2 text-[16px]/[1.5] aria-invalid:border-destructive",
         "aria-invalid": Boolean(error),
         "aria-describedby": error ? errorId : undefined,
       })}

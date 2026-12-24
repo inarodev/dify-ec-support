@@ -11,6 +11,8 @@
   --color-muted-foreground: #4a5672;
   --color-accent: #dce3ee;
   --color-border: #c9d1dc;
+  /* 入力欄やボタンなど、操作できる部品の枠。背景との差を3:1以上にする（WCAG 1.4.11） */
+  --color-input: #7a869c;
   --color-destructive: #b8322a;
   /* 明るい黄土色は白地で読みにくいので、文字にはwarning-foregroundを使う */
   --color-warning: #c08a1e;

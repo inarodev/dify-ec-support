@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 const VARIANTS = {
   primary: "bg-primary text-primary-foreground hover:bg-primary-strong",
   outline:
-    "border border-border bg-card hover:border-primary hover:bg-accent/40",
+    "border border-input bg-card hover:border-primary hover:bg-accent/40",
 };
 
 const SIZES = {
