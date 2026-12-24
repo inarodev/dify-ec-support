@@ -100,6 +100,31 @@ export function ifElse(
   };
 }
 
+/** 知識検索の結果があれば「found」、空なら「false」（ELSE）の線へ進む。資料が空のまま渡すと、LLMが答えを作ってしまう */
+export function ifFound(title: string, retrievalNode: string) {
+  return {
+    type: "if-else",
+    title,
+    desc: "",
+    cases: [
+      {
+        case_id: "found",
+        id: "found",
+        logical_operator: "and",
+        conditions: [
+          {
+            id: stableId(`${title}:found`),
+            varType: "array[object]",
+            variable_selector: [retrievalNode, "result"],
+            comparison_operator: "not empty",
+            value: "",
+          },
+        ],
+      },
+    ],
+  };
+}
+
 // Geminiは混雑で失敗することがある
 const RETRY = { retry_enabled: true, max_retries: 3, retry_interval: 2000 };
 

@@ -1,6 +1,6 @@
 // Difyのコードノード「日時と営業日」（JavaScript）
 // 今の日本時間から、窓口が営業中か、今注文したらいつ発送・お届けかを計算し、LLMに渡す説明文を作る。
-// CLOSED_DATESには、DSLを作るときにdata/holidays.jsonの休業日（祝日・年末年始）が入る。
+// CLOSED_DATESには、DSLを作るときにsrc/data/holidays.jsonの休業日（祝日・年末年始）が入る。
 
 const CLOSED_DATES = /* @closed-dates */ [];
 

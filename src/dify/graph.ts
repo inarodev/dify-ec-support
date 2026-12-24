@@ -7,6 +7,7 @@ import {
   field,
   http,
   ifElse,
+  ifFound,
   judge,
   llm,
   overwrite,
@@ -239,25 +240,51 @@ export function buildGraph() {
   );
   link("route", "group");
 
+  // Difyの無料プランは、7日間使われないナレッジを自動で無効にする。そのときは検索の結果が空になる
+  add(
+    "answer_no_docs",
+    9,
+    -1,
+    answer("回答：資料を確認できない", prompt("answer-no-docs.md")),
+  );
+  link("answer_no_docs", "save_route");
+
   add("kr_rules", 7, 0, retrieval("知識検索：ルール", [DATASETS.rules], QUERY));
+  add("found_rules", 8, 0, ifFound("ルールの資料があるか", "kr_rules"));
   add(
     "llm_rules",
-    8,
+    9,
     0,
     llm("LLM：FAQ・発送日の確認", "answer-rules.md", "kr_rules"),
   );
   add(
     "answer_rules",
-    9,
+    10,
     0,
     answer("回答：FAQ・発送日の確認", "{{#llm_rules.text#}}"),
   );
   link("group", "kr_rules", "answer_rules");
-  chain("kr_rules", "llm_rules", "answer_rules", "save_route");
+  chain("kr_rules", "found_rules");
+  link("found_rules", "llm_rules", "found");
+  link("found_rules", "answer_no_docs", "false");
+  chain("llm_rules", "answer_rules", "save_route");
 
+  // 商品とルールをまとめて検索すると、商品だけが無効でも結果が空にならないので、先に商品だけで確かめる
+  add(
+    "kr_product_check",
+    7,
+    1,
+    retrieval("知識検索：商品があるか", [DATASETS.products], QUERY),
+  );
+  add(
+    "found_products",
+    8,
+    1,
+    ifFound("商品の資料があるか", "kr_product_check"),
+  );
   add(
     "kr_products",
-    7,
+    9,
     1,
     retrieval(
       "知識検索：商品・ルール",
@@ -267,17 +294,20 @@ export function buildGraph() {
   );
   add(
     "llm_products",
-    8,
+    10,
     1,
     llm("LLM：商品相談", "answer-products.md", "kr_products"),
   );
   add(
     "answer_products",
-    9,
+    11,
     1,
     answer("回答：商品相談", "{{#llm_products.text#}}"),
   );
-  link("group", "kr_products", "answer_products");
+  link("group", "kr_product_check", "answer_products");
+  chain("kr_product_check", "found_products");
+  link("found_products", "kr_products", "found");
+  link("found_products", "answer_no_docs", "false");
   chain("kr_products", "llm_products", "answer_products", "save_route");
 
   add(
@@ -286,15 +316,31 @@ export function buildGraph() {
     2,
     retrieval("知識検索：ルール（案内）", [DATASETS.rules], QUERY),
   );
+  add("found_offer", 8, 2, ifFound("ルールの資料があるか（案内）", "kr_offer"));
+  add(
+    "offer_no_docs",
+    11,
+    2,
+    answer("回答：資料を確認できない（提案）", prompt("offer-no-docs.md")),
+  );
   add(
     "llm_offer",
-    8,
+    9,
     2,
     llm("LLM：案内と、スタッフ対応の提案", "offer.md", "kr_offer"),
   );
-  add("answer_offer", 9, 2, answer("回答：案内と提案", "{{#llm_offer.text#}}"));
+  add(
+    "answer_offer",
+    10,
+    2,
+    answer("回答：案内と提案", "{{#llm_offer.text#}}"),
+  );
   link("group", "kr_offer", "offer");
-  chain("kr_offer", "llm_offer", "answer_offer", "save_route");
+  chain("kr_offer", "found_offer");
+  link("found_offer", "llm_offer", "found");
+  link("found_offer", "offer_no_docs", "false");
+  chain("llm_offer", "answer_offer", "save_route");
+  link("offer_no_docs", "save_route");
 
   add("llm_other", 8, 3, llm("LLM：その他", "other.md"));
   add("answer_other", 9, 3, answer("回答：その他", "{{#llm_other.text#}}"));
@@ -305,7 +351,7 @@ export function buildGraph() {
   // 内容を今回の質問にするのは、提案に「お願いします」と名前だけ返されたとき、内容を聞き直さないため
   add(
     "save_route",
-    10,
+    12,
     1.5,
     assigner("会話変数の更新（分類の結果）", [
       overwrite("stage", ["route", "next_stage"]),

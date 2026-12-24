@@ -405,6 +405,18 @@ workflow:
       - data:
           isInIteration: false
           isInLoop: false
+          sourceType: answer
+          targetType: assigner
+        id: answer_no_docs-source-save_route-target
+        source: answer_no_docs
+        sourceHandle: source
+        target: save_route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
           sourceType: if-else
           targetType: knowledge-retrieval
         id: group-answer_rules-kr_rules-target
@@ -418,11 +430,35 @@ workflow:
           isInIteration: false
           isInLoop: false
           sourceType: knowledge-retrieval
-          targetType: llm
-        id: kr_rules-source-llm_rules-target
+          targetType: if-else
+        id: kr_rules-source-found_rules-target
         source: kr_rules
         sourceHandle: source
+        target: found_rules
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: llm
+        id: found_rules-found-llm_rules-target
+        source: found_rules
+        sourceHandle: found
         target: llm_rules
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: answer
+        id: found_rules-false-answer_no_docs-target
+        source: found_rules
+        sourceHandle: "false"
+        target: answer_no_docs
         targetHandle: target
         type: custom
         zIndex: 0
@@ -455,10 +491,46 @@ workflow:
           isInLoop: false
           sourceType: if-else
           targetType: knowledge-retrieval
-        id: group-answer_products-kr_products-target
+        id: group-answer_products-kr_product_check-target
         source: group
         sourceHandle: answer_products
+        target: kr_product_check
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: knowledge-retrieval
+          targetType: if-else
+        id: kr_product_check-source-found_products-target
+        source: kr_product_check
+        sourceHandle: source
+        target: found_products
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: knowledge-retrieval
+        id: found_products-found-kr_products-target
+        source: found_products
+        sourceHandle: found
         target: kr_products
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: answer
+        id: found_products-false-answer_no_docs-target
+        source: found_products
+        sourceHandle: "false"
+        target: answer_no_docs
         targetHandle: target
         type: custom
         zIndex: 0
@@ -514,11 +586,35 @@ workflow:
           isInIteration: false
           isInLoop: false
           sourceType: knowledge-retrieval
-          targetType: llm
-        id: kr_offer-source-llm_offer-target
+          targetType: if-else
+        id: kr_offer-source-found_offer-target
         source: kr_offer
         sourceHandle: source
+        target: found_offer
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: llm
+        id: found_offer-found-llm_offer-target
+        source: found_offer
+        sourceHandle: found
         target: llm_offer
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: if-else
+          targetType: answer
+        id: found_offer-false-offer_no_docs-target
+        source: found_offer
+        sourceHandle: "false"
+        target: offer_no_docs
         targetHandle: target
         type: custom
         zIndex: 0
@@ -541,6 +637,18 @@ workflow:
           targetType: assigner
         id: answer_offer-source-save_route-target
         source: answer_offer
+        sourceHandle: source
+        target: save_route
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          isInLoop: false
+          sourceType: answer
+          targetType: assigner
+        id: offer_no_docs-source-save_route-target
+        source: offer_no_docs
         sourceHandle: source
         target: save_route
         targetHandle: target
@@ -968,7 +1076,7 @@ workflow:
           code: |
             // Difyのコードノード「日時と営業日」（JavaScript）
             // 今の日本時間から、窓口が営業中か、今注文したらいつ発送・お届けかを計算し、LLMに渡す説明文を作る。
-            // CLOSED_DATESには、DSLを作るときにdata/holidays.jsonの休業日（祝日・年末年始）が入る。
+            // CLOSED_DATESには、DSLを作るときにsrc/data/holidays.jsonの休業日（祝日・年末年始）が入る。
 
             const CLOSED_DATES = ["2026-01-01","2026-01-02","2026-01-03","2026-01-04","2026-01-12","2026-02-11","2026-02-23","2026-03-20","2026-04-29","2026-05-03","2026-05-04","2026-05-05","2026-05-06","2026-07-20","2026-08-11","2026-09-21","2026-09-22","2026-09-23","2026-10-12","2026-11-03","2026-11-23","2026-12-29","2026-12-30","2026-12-31","2027-01-01","2027-01-02","2027-01-03","2027-01-04","2027-01-11","2027-02-11","2027-02-23","2027-03-21","2027-03-22","2027-04-29","2027-05-03","2027-05-04","2027-05-05","2027-07-19","2027-08-11","2027-09-20","2027-09-23","2027-10-11","2027-11-03","2027-11-23","2027-12-29","2027-12-30","2027-12-31","2028-01-01","2028-01-02","2028-01-03","2028-01-04"];
 
@@ -1620,6 +1728,24 @@ workflow:
         width: 242
         zIndex: 0
       - data:
+          type: answer
+          title: 回答：資料を確認できない
+          desc: ""
+          answer: 申し訳ございません。ただいまショップの資料を確認できず、正確なお答えができません。送料・発送・返品などの基本のルールは、ページ下の「ご利用ガイド」でもご覧いただけます。
+          variables: []
+        id: answer_no_docs
+        position:
+          x: 2960
+          "y": -90
+        positionAbsolute:
+          x: 2960
+          "y": -90
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
           type: knowledge-retrieval
           title: 知識検索：ルール
           desc: ""
@@ -1647,6 +1773,32 @@ workflow:
           "y": 80
         positionAbsolute:
           x: 2320
+          "y": 80
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: if-else
+          title: ルールの資料があるか
+          desc: ""
+          cases:
+            - case_id: found
+              id: found
+              logical_operator: and
+              conditions:
+                - id: c176d4ca-bb04-482e-ab87-5c0235f9461c
+                  varType: array[object]
+                  variable_selector: [ kr_rules, result ]
+                  comparison_operator: not empty
+                  value: ""
+        id: found_rules
+        position:
+          x: 2640
+          "y": 80
+        positionAbsolute:
+          x: 2640
           "y": 80
         sourcePosition: right
         targetPosition: left
@@ -1720,10 +1872,10 @@ workflow:
               value: ただいま混み合っています（デモのため無料枠で運用しています）。お手数ですが、少し時間をおいてからもう一度お試しください。
         id: llm_rules
         position:
-          x: 2640
+          x: 2960
           "y": 80
         positionAbsolute:
-          x: 2640
+          x: 2960
           "y": 80
         sourcePosition: right
         targetPosition: left
@@ -1738,11 +1890,71 @@ workflow:
           variables: []
         id: answer_rules
         position:
-          x: 2960
+          x: 3280
           "y": 80
         positionAbsolute:
-          x: 2960
+          x: 3280
           "y": 80
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: knowledge-retrieval
+          title: 知識検索：商品があるか
+          desc: ""
+          dataset_ids: [ dcb900d9-73c9-4e6a-91b1-74700faed494 ]
+          query_variable_selector: [ sys, query ]
+          query_attachment_selector: []
+          retrieval_mode: multiple
+          multiple_retrieval_config:
+            top_k: 4
+            score_threshold: null
+            reranking_enable: false
+            reranking_mode: weighted_score
+            weights:
+              weight_type: customized
+              vector_setting:
+                vector_weight: 0.7
+                embedding_provider_name: langgenius/gemini/google
+                embedding_model_name: gemini-embedding-001
+              keyword_setting:
+                keyword_weight: 0.3
+          metadata_filtering_mode: disabled
+        id: kr_product_check
+        position:
+          x: 2320
+          "y": 250
+        positionAbsolute:
+          x: 2320
+          "y": 250
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: if-else
+          title: 商品の資料があるか
+          desc: ""
+          cases:
+            - case_id: found
+              id: found
+              logical_operator: and
+              conditions:
+                - id: 0a05cb80-8931-4918-aedf-8384fa2f846a
+                  varType: array[object]
+                  variable_selector: [ kr_product_check, result ]
+                  comparison_operator: not empty
+                  value: ""
+        id: found_products
+        position:
+          x: 2640
+          "y": 250
+        positionAbsolute:
+          x: 2640
+          "y": 250
         sourcePosition: right
         targetPosition: left
         type: custom
@@ -1772,10 +1984,10 @@ workflow:
           metadata_filtering_mode: disabled
         id: kr_products
         position:
-          x: 2320
+          x: 2960
           "y": 250
         positionAbsolute:
-          x: 2320
+          x: 2960
           "y": 250
         sourcePosition: right
         targetPosition: left
@@ -1847,10 +2059,10 @@ workflow:
               value: ただいま混み合っています（デモのため無料枠で運用しています）。お手数ですが、少し時間をおいてからもう一度お試しください。
         id: llm_products
         position:
-          x: 2640
+          x: 3280
           "y": 250
         positionAbsolute:
-          x: 2640
+          x: 3280
           "y": 250
         sourcePosition: right
         targetPosition: left
@@ -1865,10 +2077,10 @@ workflow:
           variables: []
         id: answer_products
         position:
-          x: 2960
+          x: 3600
           "y": 250
         positionAbsolute:
-          x: 2960
+          x: 3600
           "y": 250
         sourcePosition: right
         targetPosition: left
@@ -1903,6 +2115,50 @@ workflow:
           "y": 420
         positionAbsolute:
           x: 2320
+          "y": 420
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: if-else
+          title: ルールの資料があるか（案内）
+          desc: ""
+          cases:
+            - case_id: found
+              id: found
+              logical_operator: and
+              conditions:
+                - id: 559789be-7a23-487b-ae96-fca032bdf0fe
+                  varType: array[object]
+                  variable_selector: [ kr_offer, result ]
+                  comparison_operator: not empty
+                  value: ""
+        id: found_offer
+        position:
+          x: 2640
+          "y": 420
+        positionAbsolute:
+          x: 2640
+          "y": 420
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 242
+        zIndex: 0
+      - data:
+          type: answer
+          title: 回答：資料を確認できない（提案）
+          desc: ""
+          answer: 申し訳ございません。ただいまショップの資料を確認できず、正確なご案内ができません。スタッフからご連絡いたしましょうか？
+          variables: []
+        id: offer_no_docs
+        position:
+          x: 3600
+          "y": 420
+        positionAbsolute:
+          x: 3600
           "y": 420
         sourcePosition: right
         targetPosition: left
@@ -1980,10 +2236,10 @@ workflow:
               value: ただいま混み合っています（デモのため無料枠で運用しています）。お手数ですが、少し時間をおいてからもう一度お試しください。
         id: llm_offer
         position:
-          x: 2640
+          x: 2960
           "y": 420
         positionAbsolute:
-          x: 2640
+          x: 2960
           "y": 420
         sourcePosition: right
         targetPosition: left
@@ -1998,10 +2254,10 @@ workflow:
           variables: []
         id: answer_offer
         position:
-          x: 2960
+          x: 3280
           "y": 420
         positionAbsolute:
-          x: 2960
+          x: 3280
           "y": 420
         sourcePosition: right
         targetPosition: left
@@ -2139,10 +2395,10 @@ workflow:
               value: []
         id: save_route
         position:
-          x: 3280
+          x: 3920
           "y": 335
         positionAbsolute:
-          x: 3280
+          x: 3920
           "y": 335
         sourcePosition: right
         targetPosition: left
@@ -2411,6 +2667,7 @@ workflow:
                 - 色やサイズがまだ決まっていないとき：在庫の一覧をもとに、どの色・サイズかを聞く
                 - 展開していない色・サイズのとき：展開している色・サイズを案内する
                 - 商品が見つからない・候補が複数あるとき：商品名か品番を確かめる
+                - 「在庫を確認できませんでした」とあるとき：システムの不具合で在庫を調べられないことをお詫びし、時間をおいてもう一度お試しいただくよう伝える。商品が見つからないとは書かず、商品名や品番も聞き直さない
 
                 在庫の確認結果：
                 {{#stock_result.message#}}
@@ -3095,7 +3352,7 @@ workflow:
                 次のように返事を書いてください。
 
                 - 会話の中でまだお詫びをしていなければ、分類が「誤配送・不良」「要望・クレーム」「配送トラブル」のときは、最初にお詫びを伝える
-                - 聞き取りを始めたばかりなら、資料をもとに大事な条件を1〜2文で案内する（例：キャンセルは発送準備に入る前まで）
+                - 聞き取りを始めたばかりなら、資料をもとに大事な条件を1〜2文で案内する（例：キャンセルは発送準備に入る前まで）。下の「資料」に何も書かれていなければ、条件（金額・期限など）は案内しない
                 - 分類が「誤配送・不良」なら、送料は当店が負担し、正しい商品・良品と交換することを伝える。内容に届いた商品の状態（違う商品・サイズ・色か、ほつれ・汚れなどか）が書かれていなければ、足りない項目と一緒に聞く
                 - 入力の問題があれば、やわらかく伝えてもう一度聞く
                 - まだ足りない項目だけを、まとめて1回で聞く。すでに答えてもらった項目は聞かない
