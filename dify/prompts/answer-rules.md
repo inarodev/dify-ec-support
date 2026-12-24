@@ -12,4 +12,4 @@
 {{#clock.context#}}
 
 資料：
-{{#context#}}
+{{#docs_rules.text#}}

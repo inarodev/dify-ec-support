@@ -7,7 +7,6 @@ import {
   field,
   http,
   ifElse,
-  ifFound,
   judge,
   llm,
   overwrite,
@@ -17,13 +16,18 @@ import {
   type Selector,
   setText,
 } from "@/dify/nodes";
+import type { Dataset } from "@/dify/code-node";
 import { CATEGORY_CODES, categoryLabel } from "@/lib/categories";
 import type { LogResult } from "@/schemas/conversation-log";
 
 // Difyで作ったナレッジのID（docs/dify-setup.md）
-const DATASETS = {
-  rules: "c8f47fad-9a3d-4184-a0eb-88534a499281", // ショップのルール
-  products: "dcb900d9-73c9-4e6a-91b1-74700faed494", // 商品データ
+const RULES: Dataset = {
+  id: "c8f47fad-9a3d-4184-a0eb-88534a499281",
+  fileName: "rules.md",
+};
+const PRODUCTS: Dataset = {
+  id: "dcb900d9-73c9-4e6a-91b1-74700faed494",
+  fileName: "products.md",
 };
 
 type Data = Record<string, unknown>;
@@ -93,6 +97,30 @@ export function buildGraph() {
     edges.push({ source, sourceHandle, target });
   const chain = (...ids: string[]) =>
     ids.slice(1).forEach((id, i) => link(ids[i], id));
+
+  // ナレッジを検索し、資料をそろえる。LLMは、プロンプトの{{#docs_〜.text#}}で受け取る
+  const search = (
+    name: string,
+    col: number,
+    row: number,
+    use: string,
+    datasets: Dataset[],
+    query: Selector,
+  ) => {
+    add(`kr_${name}`, col, row, retrieval(`知識検索：${use}`, datasets, query));
+    add(
+      `docs_${name}`,
+      col + 1,
+      row,
+      codeNode(
+        `資料をそろえる：${use}`,
+        "docs.js",
+        { chunks: [`kr_${name}`, "result"] },
+        { types: { chunks: "array[object]" }, datasets },
+      ),
+    );
+    link(`kr_${name}`, `docs_${name}`);
+  };
 
   // チャットフローはメッセージごとに最初から動くので、毎回、会話の段階で行き先を変える
   add("start", 0, 4, { type: "start", title: "開始", desc: "", variables: [] });
@@ -240,23 +268,8 @@ export function buildGraph() {
   );
   link("route", "group");
 
-  // Difyの無料プランは、7日間使われないナレッジを自動で無効にする。そのときは検索の結果が空になる
-  add(
-    "answer_no_docs",
-    9,
-    -1,
-    answer("回答：資料を確認できない", prompt("answer-no-docs.md")),
-  );
-  link("answer_no_docs", "save_route");
-
-  add("kr_rules", 7, 0, retrieval("知識検索：ルール", [DATASETS.rules], QUERY));
-  add("found_rules", 8, 0, ifFound("ルールの資料があるか", "kr_rules"));
-  add(
-    "llm_rules",
-    9,
-    0,
-    llm("LLM：FAQ・発送日の確認", "answer-rules.md", "kr_rules"),
-  );
+  search("rules", 7, 0, "ルール", [RULES], QUERY);
+  add("llm_rules", 9, 0, llm("LLM：FAQ・発送日の確認", "answer-rules.md"));
   add(
     "answer_rules",
     10,
@@ -264,71 +277,21 @@ export function buildGraph() {
     answer("回答：FAQ・発送日の確認", "{{#llm_rules.text#}}"),
   );
   link("group", "kr_rules", "answer_rules");
-  chain("kr_rules", "found_rules");
-  link("found_rules", "llm_rules", "found");
-  link("found_rules", "answer_no_docs", "false");
-  chain("llm_rules", "answer_rules", "save_route");
+  chain("docs_rules", "llm_rules", "answer_rules", "save_route");
 
-  // 商品とルールをまとめて検索すると、商品だけが無効でも結果が空にならないので、先に商品だけで確かめる
-  add(
-    "kr_product_check",
-    7,
-    1,
-    retrieval("知識検索：商品があるか", [DATASETS.products], QUERY),
-  );
-  add(
-    "found_products",
-    8,
-    1,
-    ifFound("商品の資料があるか", "kr_product_check"),
-  );
-  add(
-    "kr_products",
-    9,
-    1,
-    retrieval(
-      "知識検索：商品・ルール",
-      [DATASETS.products, DATASETS.rules],
-      QUERY,
-    ),
-  );
-  add(
-    "llm_products",
-    10,
-    1,
-    llm("LLM：商品相談", "answer-products.md", "kr_products"),
-  );
+  search("products", 7, 1, "商品・ルール", [PRODUCTS, RULES], QUERY);
+  add("llm_products", 9, 1, llm("LLM：商品相談", "answer-products.md"));
   add(
     "answer_products",
-    11,
+    10,
     1,
     answer("回答：商品相談", "{{#llm_products.text#}}"),
   );
-  link("group", "kr_product_check", "answer_products");
-  chain("kr_product_check", "found_products");
-  link("found_products", "kr_products", "found");
-  link("found_products", "answer_no_docs", "false");
-  chain("kr_products", "llm_products", "answer_products", "save_route");
+  link("group", "kr_products", "answer_products");
+  chain("docs_products", "llm_products", "answer_products", "save_route");
 
-  add(
-    "kr_offer",
-    7,
-    2,
-    retrieval("知識検索：ルール（案内）", [DATASETS.rules], QUERY),
-  );
-  add("found_offer", 8, 2, ifFound("ルールの資料があるか（案内）", "kr_offer"));
-  add(
-    "offer_no_docs",
-    11,
-    2,
-    answer("回答：資料を確認できない（提案）", prompt("offer-no-docs.md")),
-  );
-  add(
-    "llm_offer",
-    9,
-    2,
-    llm("LLM：案内と、スタッフ対応の提案", "offer.md", "kr_offer"),
-  );
+  search("offer", 7, 2, "ルール（案内）", [RULES], QUERY);
+  add("llm_offer", 9, 2, llm("LLM：案内と、スタッフ対応の提案", "offer.md"));
   add(
     "answer_offer",
     10,
@@ -336,11 +299,7 @@ export function buildGraph() {
     answer("回答：案内と提案", "{{#llm_offer.text#}}"),
   );
   link("group", "kr_offer", "offer");
-  chain("kr_offer", "found_offer");
-  link("found_offer", "llm_offer", "found");
-  link("found_offer", "offer_no_docs", "false");
-  chain("llm_offer", "answer_offer", "save_route");
-  link("offer_no_docs", "save_route");
+  chain("docs_offer", "llm_offer", "answer_offer", "save_route");
 
   add("llm_other", 8, 3, llm("LLM：その他", "other.md"));
   add("answer_other", 9, 3, answer("回答：その他", "{{#llm_other.text#}}"));
@@ -351,7 +310,7 @@ export function buildGraph() {
   // 内容を今回の質問にするのは、提案に「お願いします」と名前だけ返されたとき、内容を聞き直さないため
   add(
     "save_route",
-    12,
+    11,
     1.5,
     assigner("会話変数の更新（分類の結果）", [
       overwrite("stage", ["route", "next_stage"]),
@@ -410,7 +369,7 @@ export function buildGraph() {
         body: ["stock_api", "body"],
         status_code: ["stock_api", "status_code"],
       },
-      ["status_code"],
+      { types: { status_code: "number" } },
     ),
   );
   add("llm_stock", 10, 4, llm("LLM：在庫の案内", "stock.md"));
@@ -534,25 +493,24 @@ export function buildGraph() {
   chain("reset_stop", "answer_cancel", "log");
 
   add("save_collect", 11, 7, assigner("聞き取った内容を保存", saveCollected));
-  add(
-    "kr_ask",
+  search(
+    "ask",
     12,
     7,
-    retrieval(
-      "知識検索：ルール（聞き取り）",
-      [DATASETS.rules],
-      ["collect", "category_label"],
-    ),
+    "ルール（聞き取り）",
+    [RULES],
+    ["collect", "category_label"],
   );
-  add("llm_ask", 13, 7, llm("LLM：足りない項目を聞く", "ask.md", "kr_ask"));
+  add("llm_ask", 14, 7, llm("LLM：足りない項目を聞く", "ask.md"));
   add(
     "answer_ask",
-    14,
+    15,
     7,
     answer("回答：足りない項目を聞く", "{{#llm_ask.text#}}"),
   );
   link("collect_status", "save_collect", "false");
-  chain("save_collect", "kr_ask", "llm_ask", "answer_ask", "log");
+  link("save_collect", "kr_ask");
+  chain("docs_ask", "llm_ask", "answer_ask", "log");
 
   add(
     "register_api",
@@ -574,7 +532,7 @@ export function buildGraph() {
         status_code: ["register_api", "status_code"],
         next_open_label: ["clock", "next_open_label"],
       },
-      ["status_code"],
+      { types: { status_code: "number" } },
     ),
   );
   add(

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { codeNodeSource, loadCodeNode } from "@/dify/code-node";
+import { codeNodeSource, type Dataset, loadCodeNode } from "@/dify/code-node";
 
 // ノードの形は、Difyのソースコード（web/app/components/workflow/nodes/*/default.tsとgraphon）に合わせている
 
@@ -50,19 +50,23 @@ export function codeNode(
   title: string,
   fileName: string,
   inputs: Record<string, Selector>,
-  numberInputs: string[] = [],
+  options: {
+    types?: Record<string, "number" | "array[object]">; // 書かなければstring
+    datasets?: Dataset[];
+  } = {},
 ) {
-  const outputs = Object.keys(loadCodeNode(fileName)({}));
+  const { types = {}, datasets } = options;
+  const outputs = Object.keys(loadCodeNode(fileName, datasets)({}));
   return {
     type: "code",
     title,
     desc: "",
     code_language: "javascript",
-    code: codeNodeSource(fileName),
+    code: codeNodeSource(fileName, datasets),
     variables: Object.entries(inputs).map(([variable, selector]) => ({
       variable,
       value_selector: selector,
-      value_type: numberInputs.includes(variable) ? "number" : "string",
+      value_type: types[variable] ?? "string",
     })),
     outputs: Object.fromEntries(
       outputs.map((name) => [name, { type: "string", children: null }]),
@@ -97,31 +101,6 @@ export function ifElse(
         ],
       };
     }),
-  };
-}
-
-/** 知識検索の結果があれば「found」、空なら「false」（ELSE）の線へ進む。資料が空のまま渡すと、LLMが答えを作ってしまう */
-export function ifFound(title: string, retrievalNode: string) {
-  return {
-    type: "if-else",
-    title,
-    desc: "",
-    cases: [
-      {
-        case_id: "found",
-        id: "found",
-        logical_operator: "and",
-        conditions: [
-          {
-            id: stableId(`${title}:found`),
-            varType: "array[object]",
-            variable_selector: [retrievalNode, "result"],
-            comparison_operator: "not empty",
-            value: "",
-          },
-        ],
-      },
-    ],
   };
 }
 
@@ -190,16 +169,12 @@ export const field = (node: string, name: string): Selector => [
   name,
 ];
 
-export function retrieval(
-  title: string,
-  datasetIds: string[],
-  query: Selector,
-) {
+export function retrieval(title: string, datasets: Dataset[], query: Selector) {
   return {
     type: "knowledge-retrieval",
     title,
     desc: "",
-    dataset_ids: datasetIds,
+    dataset_ids: datasets.map((d) => d.id),
     query_variable_selector: query,
     query_attachment_selector: [],
     retrieval_mode: "multiple",
@@ -223,7 +198,7 @@ export function retrieval(
 }
 
 /** 回答を書くLLM。やり直しても失敗したら（無料枠の上限など）、混み合っている旨の定型文を返す */
-export function llm(title: string, promptFile: string, contextNode?: string) {
+export function llm(title: string, promptFile: string) {
   return {
     type: "llm",
     title,
@@ -236,9 +211,7 @@ export function llm(title: string, promptFile: string, contextNode?: string) {
         text: prompt(promptFile),
       },
     ],
-    context: contextNode
-      ? { enabled: true, variable_selector: [contextNode, "result"] }
-      : { enabled: false, variable_selector: [] },
+    context: { enabled: false, variable_selector: [] },
     memory: memory(10),
     vision: { enabled: false },
     retry_config: RETRY,

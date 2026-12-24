@@ -27,19 +27,15 @@ type NodeData = {
   retry_config?: unknown;
   error_strategy?: string;
   outputs?: Record<string, unknown>;
+  code?: string;
   variables?: { value_selector: string[] }[];
   cases?: {
     case_id: string;
-    conditions: {
-      variable_selector: string[];
-      comparison_operator: string;
-      value: string;
-    }[];
+    conditions: { variable_selector: string[]; value: string }[];
   }[];
   items?: AssignItem[];
   query_variable_selector?: string[];
   dataset_ids?: string[];
-  answer?: string;
 };
 type Node = { id: string; data: NodeData };
 
@@ -327,32 +323,22 @@ describe("DSL（dify/inquiry-bot.yml）", () => {
     }
   });
 
-  it("資料が空なら、LLMに答えさせず、金額や日数のない定型文を返す", () => {
-    const dom = dominators();
-    const checks: [llm: string, check: string, fallback: string][] = [
-      ["llm_rules", "found_rules", "answer_no_docs"],
-      ["llm_products", "found_products", "answer_no_docs"],
-      ["llm_offer", "found_offer", "offer_no_docs"],
-    ];
-    for (const [llmId, checkId, fallbackId] of checks) {
-      const conditions = (nodeOf(checkId).data.cases ?? []).flatMap(
-        (c) => c.conditions,
+  it("知識検索のあとは必ず資料をそろえ、検索したナレッジの全文をすべて持っている", () => {
+    const searches = nodes.filter((n) => n.data.type === "knowledge-retrieval");
+    assert.equal(searches.length, 4);
+    for (const n of searches) {
+      const next = edges.filter((e) => e.source === n.id);
+      const docsId = n.id.replace("kr_", "docs_");
+      assert.deepEqual(
+        next.map((e) => e.target),
+        [docsId],
       );
-      assert.equal(conditions.length, 1, checkId);
-      const [condition] = conditions;
-      assert.equal(condition.comparison_operator, "not empty", checkId);
-      // 2つのナレッジをまとめて検索すると、片方だけが無効なときに気づけない
-      const retrieval = nodeOf(condition.variable_selector[0]);
-      assert.equal(retrieval.data.dataset_ids?.length, 1, checkId);
-
-      assert.ok(dom.get(llmId)?.has(checkId), `${llmId}の前に確かめる`);
-      const next = edges.find(
-        (e) => e.source === checkId && e.sourceHandle === "false",
-      );
-      assert.equal(next?.target, fallbackId, checkId);
-      const text = nodeOf(fallbackId).data.answer ?? "";
-      assert.match(text, /確認できず/, fallbackId);
-      assert.doesNotMatch(text, /\d|\{\{#/, fallbackId);
+      const code = nodeOf(docsId).data.code ?? "";
+      for (const id of n.data.dataset_ids ?? [])
+        assert.ok(
+          code.includes(`{"id":"${id}","text":"# `),
+          `${docsId}：${id}`,
+        );
     }
   });
 

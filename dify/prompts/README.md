@@ -3,7 +3,7 @@
 チャットフローの各ノードに入れる文章です。DSLを作るときに、このフォルダのファイルを各ノードに埋め込みます。
 
 - `{{#ノードID.変数#}}`はDifyの変数の書き方。そのままDSLに入る（例：`{{#clock.context#}}`は「日時と営業日」の説明文）
-- `{{#context#}}`は、LLMノードの「コンテキスト」に設定した知識検索の結果
+- `{{#docs_rules.text#}}`などの`docs_〜`は、「資料をそろえる」のコードノード（`dify/code/docs.js`）の結果。ナレッジの検索結果か、見つからないときは資料の全文
 - `{{> tone}}`は、DSLを作るときに`_tone.md`の中身に置き換わる（口調と共通のルールを1か所で管理するため）
 - 「分類・抽出」のプロンプトは、答えを決めた形（JSON）で返すLLMノードに入る。返す項目の名前と選択肢は`src/dify/graph.ts`で決めている
 
@@ -21,4 +21,4 @@
 | `ask.md` | LLM：足りない項目を聞く | システムプロンプト |
 | `extract.md` | 抽出：聞き取り | システムプロンプト（分類・抽出） |
 | `stock-params.md` | 抽出：商品・色・サイズ | システムプロンプト（分類・抽出） |
-| `answer-busy.md`・`answer-cancel.md`・`answer-decline.md`・`answer-no-docs.md`・`answer-register-error.md`・`answer-summary.md`・`offer-no-docs.md` | 回答ノード（LLMを使わない定型文） | 回答 |
+| `answer-busy.md`・`answer-cancel.md`・`answer-decline.md`・`answer-register-error.md`・`answer-summary.md` | 回答ノード（LLMを使わない定型文） | 回答 |

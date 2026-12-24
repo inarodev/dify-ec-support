@@ -55,7 +55,7 @@
 - デザインのデータはない。今の見た目を正とし、変えるときは報告する。セクションに英語の見出しは付けない（404とエラーのページには付ける）
 - 全ページがnoindexなので、`sitemap.ts`は空の一覧を返す
 - `dify/`には、Difyに読み込ませるものだけを置く（プロンプト、コードノードのJavaScript、生成したDSL）。コードノードはDifyがJavaScriptしか動かせないので`.js`のままにする。整形すると中身が変わり、Difyへの読み込み直しが要るので、`dify/`は整形しない
-- `dify/prompts/`か`dify/code/`を変えたら`npm run build:dify`でDSLを作り直し、Difyへの読み込み直しが要ることを報告する
+- `dify/prompts/`・`dify/code/`・`knowledge/`を変えたら`npm run build:dify`でDSLを作り直し、Difyへの読み込み直しが要ることを報告する
 - 商品と在庫は`src/data/products.json`が元。変えたら`npm run generate:products`で作り直す
 - リポジトリは公開する。シークレットと実在の個人情報を入れない。ダミーは、住所は「東京都XXX」、電話は`03-XXXX-XXXX`、メールは`example.com`にする
 

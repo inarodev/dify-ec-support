@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { canHandOff, CATEGORY_CODES, categoryLabel } from "@/lib/categories";
-import { loadCodeNode } from "@/dify/code-node";
+import { knowledgeText, loadCodeNode } from "@/dify/code-node";
 
 const clock = loadCodeNode("clock.js");
 const route = loadCodeNode("route.js");
 const collect = loadCodeNode("collect.js");
 const stockResult = loadCodeNode("stock_result.js");
 const registerResult = loadCodeNode("register_result.js");
+
+const PRODUCTS = { id: "products-id", fileName: "products.md" };
+const RULES = { id: "rules-id", fileName: "rules.md" };
 
 /** 日本時間の日時（例："2026-12-16 11:00"）をISO 8601にする */
 const jst = (value: string) => `${value.replace(" ", "T")}:00+09:00`;
@@ -495,5 +498,48 @@ describe("登録の結果を整理", () => {
       }).ok,
       "no",
     );
+  });
+});
+
+describe("資料をそろえる", () => {
+  const hit = (dataset: { id: string }, content: string) => ({
+    content,
+    metadata: { dataset_id: dataset.id },
+  });
+  const rulesOnly = loadCodeNode("docs.js", [RULES]);
+  const both = loadCodeNode("docs.js", [PRODUCTS, RULES]);
+
+  it("検索で見つかれば、その部分だけを渡す", () => {
+    const chunks = [hit(RULES, "送料の説明"), hit(RULES, "支払いの説明")];
+    assert.deepEqual(rulesOnly({ chunks }), {
+      text: "送料の説明\n\n支払いの説明",
+      source: "search",
+    });
+  });
+
+  it("検索の結果が空なら（ナレッジが無効のとき）、資料の全文を渡す", () => {
+    for (const chunks of [[], null, undefined]) {
+      const out = rulesOnly({ chunks });
+      assert.equal(out.source, "full");
+      assert.equal(out.text, knowledgeText(RULES));
+      assert.match(String(out.text), /送料は全国一律660円/);
+    }
+    const { text } = both({ chunks: [] });
+    assert.equal(text, `${knowledgeText(PRODUCTS)}\n\n${knowledgeText(RULES)}`);
+  });
+
+  it("商品だけが無効で、ルールしか見つからないときは、商品の全文を足す", () => {
+    const out = both({ chunks: [hit(RULES, "送料の説明")] });
+    assert.equal(out.source, "full");
+    assert.equal(out.text, `送料の説明\n\n${knowledgeText(PRODUCTS)}`);
+  });
+
+  it("商品が見つかれば、ルールが見つからなくても全文は足さない", () => {
+    const out = both({ chunks: [hit(PRODUCTS, "ワッチキャップの説明")] });
+    assert.deepEqual(out, { text: "ワッチキャップの説明", source: "search" });
+  });
+
+  it("資料の全文に、生成したファイルの注意書きは入れない", () => {
+    assert.match(knowledgeText(PRODUCTS), /^# 商品データ/);
   });
 });
