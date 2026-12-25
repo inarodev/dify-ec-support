@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Container } from "@/components/layout/container";
+import { ShopContainer } from "@/components/layout/shop-container";
 import { PageMessage } from "@/components/layout/page-message";
 import { ShopFrame } from "@/components/layout/shop-frame";
 
@@ -8,13 +8,13 @@ export const metadata: Metadata = { title: "ページが見つかりません" }
 export default function NotFound() {
   return (
     <ShopFrame>
-      <Container>
+      <ShopContainer>
         <PageMessage
           title="ページが見つかりません"
           titleEn="Not Found"
           link={{ href: "/", label: "トップへ戻る" }}
         />
-      </Container>
+      </ShopContainer>
     </ShopFrame>
   );
 }

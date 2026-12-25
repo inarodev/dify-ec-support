@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { openChat } from "@/lib/dify-chat";
 
 async function copyText(text: string): Promise<boolean> {
@@ -40,14 +39,13 @@ export function ExampleQuestions({ questions }: { questions: string[] }) {
       <ul className="flex flex-col gap-2">
         {questions.map((question) => (
           <li key={question}>
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full bg-background py-2 text-left"
+            <button
+              type="button"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-left text-sm hover:border-primary hover:bg-accent/40"
               onClick={() => handleAsk(question)}
             >
               {question}
-            </Button>
+            </button>
           </li>
         ))}
       </ul>

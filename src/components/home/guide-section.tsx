@@ -1,4 +1,4 @@
-import { Section } from "@/components/layout/section";
+import { ShopSection } from "@/components/layout/shop-section";
 import { STORE } from "@/config/site";
 import { CLOSE_HOUR, OPEN_HOUR } from "@/lib/business-days";
 
@@ -27,7 +27,7 @@ const GUIDE = [
 
 export function GuideSection() {
   return (
-    <Section id="guide" title="ご利用ガイド">
+    <ShopSection id="guide" title="ご利用ガイド">
       <dl className="grid gap-x-8 gap-y-6 md:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
         {GUIDE.map(({ term, text }) => (
           <div
@@ -39,6 +39,6 @@ export function GuideSection() {
           </div>
         ))}
       </dl>
-    </Section>
+    </ShopSection>
   );
 }

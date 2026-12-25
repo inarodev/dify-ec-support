@@ -1,10 +1,10 @@
 import { BrandLogo } from "@/components/home/brand-logo";
-import { Section } from "@/components/layout/section";
+import { ShopSection } from "@/components/layout/shop-section";
 import type { Brand } from "@/lib/catalog";
 
 export function BrandsSection({ brands }: { brands: Brand[] }) {
   return (
-    <Section id="brands" title="取り扱いブランド">
+    <ShopSection id="brands" title="取り扱いブランド">
       <p className="text-sm text-muted-foreground">
         ブランドごとにサイズ感が違います。迷ったら、チャットで身長と普段のサイズを伝えてください。
       </p>
@@ -28,6 +28,6 @@ export function BrandsSection({ brands }: { brands: Brand[] }) {
           </li>
         ))}
       </ul>
-    </Section>
+    </ShopSection>
   );
 }

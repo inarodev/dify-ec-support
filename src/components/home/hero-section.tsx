@@ -1,6 +1,6 @@
 import { ChatGuide } from "@/components/home/chat-guide";
 import { Garment } from "@/components/home/garment";
-import { Container } from "@/components/layout/container";
+import { ShopContainer } from "@/components/layout/shop-container";
 import type { Product } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +15,7 @@ export function HeroSection({ products }: { products: Product[] }) {
   const names = new Map(products.map(({ id, name }) => [id, name]));
 
   return (
-    <Container className="grid gap-6 pt-6 md:grid-cols-[minmax(0,1fr)_clamp(17.5rem,28%,22rem)]">
+    <ShopContainer className="grid gap-6 pt-6 md:grid-cols-[minmax(0,1fr)_clamp(17.5rem,28%,22rem)]">
       <section className="flex flex-col justify-center gap-8 overflow-hidden rounded-md bg-accent px-6 py-8 md:px-8">
         {/* auto-phraseは、「架/空」のような言葉の途中での改行を避ける */}
         <div className="flex max-w-144 flex-col gap-4 [word-break:auto-phrase]">
@@ -53,6 +53,6 @@ export function HeroSection({ products }: { products: Product[] }) {
         </ul>
       </section>
       <ChatGuide />
-    </Container>
+    </ShopContainer>
   );
 }

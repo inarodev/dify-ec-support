@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { OpenChatButton } from "@/components/chat/open-chat-button";
-import { Container } from "@/components/layout/container";
+import { ShopContainer } from "@/components/layout/shop-container";
 import { Logo } from "@/components/layout/logo";
 import { SelvedgeLine } from "@/components/layout/selvedge-line";
 import { SHOP_NAV } from "@/config/site";
@@ -8,7 +8,7 @@ import { SHOP_NAV } from "@/config/site";
 export function ShopHeader() {
   return (
     <header className="sticky top-0 z-20 bg-card">
-      <Container className="flex items-center justify-center gap-8 py-4 md:justify-start">
+      <ShopContainer className="flex items-center justify-center gap-8 py-4 md:justify-start">
         <Link href="/" className="shrink-0">
           <Logo className="md:text-lg" />
         </Link>
@@ -30,7 +30,7 @@ export function ShopHeader() {
         <div className="hidden grow justify-end md:flex">
           <OpenChatButton className="py-1.5">チャットで相談</OpenChatButton>
         </div>
-      </Container>
+      </ShopContainer>
       <SelvedgeLine />
     </header>
   );

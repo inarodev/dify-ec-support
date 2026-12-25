@@ -1,8 +1,8 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { openChat } from "@/lib/dify-chat";
+import { cn } from "@/lib/utils";
 
 export function OpenChatButton({
   className,
@@ -15,13 +15,16 @@ export function OpenChatButton({
 
   return (
     <div className="flex flex-col">
-      <Button
-        size="pill"
-        className={className}
+      <button
+        type="button"
+        className={cn(
+          "rounded-2xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-strong",
+          className,
+        )}
         onClick={() => setHasFailed(!openChat())}
       >
         {children}
-      </Button>
+      </button>
       {/* 文と同時に要素を足すと読み上げられないことがあるので、空のまま先に置く */}
       <div role="status">
         {hasFailed && (

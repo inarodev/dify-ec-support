@@ -1,11 +1,11 @@
-import { Container } from "@/components/layout/container";
+import { ShopContainer } from "@/components/layout/shop-container";
 import { Logo } from "@/components/layout/logo";
 import { STORE } from "@/config/site";
 
 export function ShopFooter() {
   return (
     <footer className="bg-primary-strong text-primary-foreground/85">
-      <Container className="grid gap-8 py-12 text-sm md:grid-cols-2">
+      <ShopContainer className="grid gap-8 py-12 text-sm md:grid-cols-2">
         <div className="flex flex-col gap-3">
           <Logo className="text-[16px]/[1.5] text-primary-foreground" />
           <p>
@@ -19,7 +19,7 @@ export function ShopFooter() {
         <p>
           ポートフォリオ用のデモです。ショップ・商品・ブランド・住所は架空です。
         </p>
-      </Container>
+      </ShopContainer>
     </footer>
   );
 }

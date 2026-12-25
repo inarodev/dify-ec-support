@@ -1,6 +1,5 @@
 import { ExampleQuestions } from "@/components/chat/example-questions";
 import { OpenChatButton } from "@/components/chat/open-chat-button";
-import { Card } from "@/components/ui/card";
 
 const EXAMPLES = [
   "送料はいくらですか？",
@@ -12,10 +11,9 @@ const EXAMPLES = [
 
 export function ChatGuide() {
   return (
-    <Card
-      as="aside"
+    <aside
       aria-labelledby="chat-heading"
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-4 rounded-md border border-border bg-card p-5"
     >
       <div className="flex flex-col gap-2">
         <h2 id="chat-heading" className="font-bold">
@@ -43,6 +41,6 @@ export function ChatGuide() {
           このデモは無料枠のLLM（Gemini）で動かしています。アクセスが集中した日は利用上限に達し、応答しないことがあります。
         </p>
       </div>
-    </Card>
+    </aside>
   );
 }

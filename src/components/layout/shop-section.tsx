@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Container } from "@/components/layout/container";
+import { ShopContainer } from "@/components/layout/shop-container";
 
 type Props = {
   id: string;
@@ -8,7 +8,7 @@ type Props = {
   children: ReactNode;
 };
 
-export function Section({ id, title, note, children }: Props) {
+export function ShopSection({ id, title, note, children }: Props) {
   const headingId = `${id}-heading`;
 
   return (
@@ -17,7 +17,7 @@ export function Section({ id, title, note, children }: Props) {
       aria-labelledby={headingId}
       className="scroll-mt-16 pt-16 md:pt-20"
     >
-      <Container className="flex flex-col gap-6">
+      <ShopContainer className="flex flex-col gap-6">
         <h2
           id={headingId}
           className="flex items-baseline gap-3 text-2xl font-bold"
@@ -30,7 +30,7 @@ export function Section({ id, title, note, children }: Props) {
           )}
         </h2>
         {children}
-      </Container>
+      </ShopContainer>
     </section>
   );
 }
