@@ -36,10 +36,12 @@ export function LoginForm() {
         error={error?.fieldErrors?.password}
       />
       {/* 送信中に消さないと、同じエラーが続いたとき、2回目が読み上げられない */}
-      {error?.message && !isPending && (
+      {error && !isPending && (
         <Alert variant="destructive">
           <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription>{error.message}</AlertDescription>
+          <AlertDescription>
+            {error.message ?? "入力を確かめてください。"}
+          </AlertDescription>
         </Alert>
       )}
       <Button type="submit" disabled={isPending}>

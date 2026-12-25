@@ -28,16 +28,17 @@ export function CountPanels({ dashboard }: { dashboard: Dashboard }) {
       >
         <HourlyChart data={hourly} />
       </CountPanel>
-      <CountPanel
-        id="category"
-        className="md:col-span-2"
-        title="分類別の件数"
-        note="FAQや商品相談はボットだけで答え、注文の変更や誤配送などはスタッフに引き継ぎます。"
-        labelHeading="分類"
-        rows={byCategory}
-      >
-        <CategoryChart data={byCategory} />
-      </CountPanel>
+      <div className="md:col-span-2">
+        <CountPanel
+          id="category"
+          title="分類別の件数"
+          note="FAQや商品相談はボットだけで答え、注文の変更や誤配送などはスタッフに引き継ぎます。"
+          labelHeading="分類"
+          rows={byCategory}
+        >
+          <CategoryChart data={byCategory} />
+        </CountPanel>
+      </div>
     </div>
   );
 }

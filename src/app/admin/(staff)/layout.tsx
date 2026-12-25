@@ -9,7 +9,7 @@ export default async function StaffLayout({ children }: LayoutProps<"/admin">) {
     <>
       <StaffHeader staff={staff} />
       <main id="main" className="py-8">
-        <Container className="flex flex-col gap-8">{children}</Container>
+        <Container className="flex flex-col gap-6">{children}</Container>
       </main>
     </>
   );

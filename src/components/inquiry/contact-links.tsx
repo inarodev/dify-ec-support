@@ -1,7 +1,8 @@
 import { MailIcon } from "lucide-react";
-import { ButtonLink } from "@/components/ui/button-link";
+import { buttonVariants } from "@/components/ui/button";
 import { mailtoHref, telHref } from "@/lib/format";
 import { CONTACT_METHODS } from "@/lib/inquiry-status";
+import { cn } from "@/lib/utils";
 import type { InquiryRow } from "@/types/inquiry";
 
 export function ContactLinks({ inquiry }: { inquiry: InquiryRow }) {
@@ -15,14 +16,13 @@ export function ContactLinks({ inquiry }: { inquiry: InquiryRow }) {
     return (
       <div className="flex flex-wrap items-center gap-3">
         <span className="wrap-anywhere">{value}</span>
-        <ButtonLink
+        <a
           href={mailtoHref(value, inquiry.id)}
-          variant="outline"
-          size="sm"
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
         >
           <MailIcon aria-hidden="true" data-icon="inline-start" />
           メーラーで開く
-        </ButtonLink>
+        </a>
       </div>
     );
   }

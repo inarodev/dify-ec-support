@@ -7,7 +7,7 @@ import { SITE_NAME } from "@/config/site";
 
 export function LoginPanel() {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <p className="text-sm text-muted-foreground">{SITE_NAME}</p>
         <PageHeading title="スタッフ画面にログイン">

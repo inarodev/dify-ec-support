@@ -1,3 +1,5 @@
+import type { SelectOption } from "@/types/field";
+
 // 「コード: 表示名」の一覧（STATUSESなど）を、選択肢として並べたり検証に使ったりするための関数。
 // Object.keysとObject.entriesの結果はキーがstringに広がるので、asで元のキーの型に戻す
 
@@ -14,7 +16,7 @@ export function entriesOf<K extends string>(
 /** 選択欄やラジオボタンに渡す形にする */
 export function optionsOf<K extends string>(
   options: Record<K, string>,
-): { value: K; label: string }[] {
+): (SelectOption & { value: K })[] {
   return entriesOf(options).map(([value, label]) => ({ value, label }));
 }
 

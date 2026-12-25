@@ -1,5 +1,5 @@
-import { ShopContainer } from "@/components/layout/shop-container";
 import { Logo } from "@/components/layout/logo";
+import { ShopContainer } from "@/components/layout/shop-container";
 import { STORE } from "@/config/site";
 
 export function ShopFooter() {

@@ -19,7 +19,6 @@ type Props = {
   note?: string;
   labelHeading: string;
   rows: LabeledSplit[];
-  className?: string;
   children: ReactNode;
 };
 
@@ -29,11 +28,10 @@ export function CountPanel({
   note,
   labelHeading,
   rows,
-  className,
   children,
 }: Props) {
   return (
-    <Section id={id} title={title} className={className}>
+    <Section id={id} title={title}>
       <Card className="grow">
         <CardContent className="flex flex-col gap-4">
           {note && <p className="text-muted-foreground">{note}</p>}

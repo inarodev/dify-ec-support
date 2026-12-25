@@ -1,7 +1,7 @@
 "use client";
 
-import { ShopContainer } from "@/components/layout/shop-container";
 import { PageMessage } from "@/components/layout/page-message";
+import { ShopContainer } from "@/components/layout/shop-container";
 import { ShopFrame } from "@/components/layout/shop-frame";
 
 export default function ErrorPage() {

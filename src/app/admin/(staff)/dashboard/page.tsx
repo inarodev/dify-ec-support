@@ -19,8 +19,10 @@ export default async function DashboardPage() {
   return (
     <>
       <DashboardHeading dashboard={dashboard} />
-      <ResolvedShare dashboard={dashboard} />
-      <CountPanels dashboard={dashboard} />
+      <div className="flex flex-col gap-8">
+        <ResolvedShare dashboard={dashboard} />
+        <CountPanels dashboard={dashboard} />
+      </div>
     </>
   );
 }

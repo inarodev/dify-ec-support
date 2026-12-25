@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { type ComponentProps, useId } from "react";
 import {
   Field,
   FieldError,
@@ -8,31 +8,34 @@ import {
   FieldTitle,
 } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import type { SelectOption } from "@/types/field";
 
-type Props<T extends string> = {
-  name: string;
+type Props<T extends string> = Omit<
+  ComponentProps<typeof RadioGroup>,
+  "render" | "children" | "className" | "defaultValue" | "onChange"
+> & {
   legend: string;
-  options: { value: T; label: string }[];
+  options: (SelectOption & { value: T })[];
   defaultValue: T;
   error?: string;
   onChange?: (value: T) => void;
 };
 
 export function RadioGroupField<T extends string>({
-  name,
   legend,
   options,
   defaultValue,
   error,
   onChange,
+  ...props
 }: Props<T>) {
   const id = useId();
   const errorId = `${id}-error`;
 
   return (
     <RadioGroup
+      {...props}
       render={<FieldSet />}
-      name={name}
       defaultValue={defaultValue}
       onValueChange={onChange}
       aria-invalid={Boolean(error)}

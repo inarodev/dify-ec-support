@@ -60,8 +60,8 @@ test("ダッシュボードに違反がない（「表で見る」を開いた�
   await expect
     .poll(() => page.locator(".recharts-bar-rectangle").count())
     .toBeGreaterThan(0);
-  for (const summary of await page.getByText("表で見る").all())
-    await summary.click();
+  for (const trigger of await page.getByText("表で見る").all())
+    await trigger.click();
   await expect(page.getByRole("table")).toHaveCount(3);
 
   expect(await findA11yViolations(page)).toEqual([]);

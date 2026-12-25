@@ -95,6 +95,7 @@ AIのモデルは無料枠のものを使っているため、混雑時はエラ
 | `wrangler.jsonc` | Cloudflare Workersの設定 |
 | `AGENTS.md` | AIに渡す、コードの書き方のルール。言語やフレームワークごとのルールは`docs/typescript.md`など |
 | `docs/specification.md` | 仕様書 |
+| `docs/design.md` | スタッフ画面の見た目の決まり（ほかの2つのデモアプリと共通） |
 | `docs/api.md` | APIの仕様 |
 | `docs/chatflow-design.md` | チャットフローの設計 |
 | `docs/dify-setup.md` | Difyの画面での設定手順（ナレッジの作成、DSLの読み込み） |

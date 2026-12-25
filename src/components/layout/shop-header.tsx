@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { OpenChatButton } from "@/components/chat/open-chat-button";
-import { ShopContainer } from "@/components/layout/shop-container";
 import { Logo } from "@/components/layout/logo";
 import { SelvedgeLine } from "@/components/layout/selvedge-line";
+import { ShopContainer } from "@/components/layout/shop-container";
 import { SHOP_NAV } from "@/config/site";
 
 export function ShopHeader() {
