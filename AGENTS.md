@@ -9,7 +9,7 @@
 - どの案件でも：`docs/typescript.md`、`docs/markup.md`、`docs/tailwind.md`
 - Next.jsの案件：`docs/nextjs.md`、`docs/react.md`
 - Astroの案件：`docs/astro.md`（Reactの部品を使うときは`docs/react.md`も）
-- 資料：`docs/specification.md`（仕様）、`docs/api.md`（Difyから呼ぶAPI）、`docs/chatflow-design.md`（チャットフロー）
+- 資料：`docs/specification.md`（仕様）、`docs/design.md`（スタッフ画面の見た目。3つのアプリで共通）、`docs/api.md`（Difyから呼ぶAPI）、`docs/chatflow-design.md`（チャットフロー）
 
 資料とルールが食い違うときは、資料を優先する。
 
@@ -49,10 +49,12 @@
 
 ## このプロジェクトだけの決まり
 
-- UIライブラリ：なし（グラフだけRecharts）
+- UIライブラリ：スタッフ画面はshadcn/ui（Base UI版）。グラフだけRecharts。入れ方・寸法・色は`docs/design.md`に従う。`src/components/ui/`のshadcn/uiの部品は公式の書き方のまま残し、`docs/`の書き方のルールに合わせて書き換えない
+- `docs/design.md`にない部品（`radio-group`・`table`・`collapsible`）も、同じ決まりで直して使う。入力欄の部品は、エラー中でもフォーカスの輪が見えるように`aria-invalid:not-focus-visible:`にしてある
+- ショップのページは`docs/design.md`の対象外で、shadcn/uiを使わない。書体と文字の大きさは、`ShopFrame`の`data-theme="shop"`と`globals.css`で切り替える
 - `"use cache"`と`cacheComponents`は使わない。公開先のCloudflare（OpenNext）がまだ完全には対応していない。管理画面のデータはDifyと毎日の初期化でいつでも変わるので、毎回DBから読む
 - ショップとスタッフ画面でページの枠が違うので、`<header>`・`<main>`・`<footer>`は`src/app/layout.tsx`でなく、`(shop)`と`admin`のそれぞれの`layout.tsx`に置く
-- デザインのデータはない。今の見た目を正とし、変えるときは報告する。セクションに英語の見出しは付けない（404とエラーのページには付ける）
+- デザインのデータはない。`docs/design.md`と今の見た目を正とし、変えるときは報告する。セクションに英語の見出しは付けない（404とエラーのページには付ける）
 - 全ページがnoindexなので、`sitemap.ts`は空の一覧を返す
 - `dify/`には、Difyに読み込ませるものだけを置く（プロンプト、コードノードのJavaScript、生成したDSL）。コードノードはDifyがJavaScriptしか動かせないので`.js`のままにする。整形すると中身が変わり、Difyへの読み込み直しが要るので、`dify/`は整形しない
 - `dify/prompts/`・`dify/code/`・`knowledge/`を変えたら`npm run build:dify`でDSLを作り直し、Difyへの読み込み直しが要ることを報告する

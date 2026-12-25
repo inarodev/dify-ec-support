@@ -52,7 +52,7 @@ flowchart LR
 | --- | --- |
 | ボット | Dify（チャットフロー） |
 | LLM | Gemini 3.5 Flash-Lite（回答）、Gemini 3.1 Flash-Lite（分類・抽出）。どちらも無料枠 |
-| 画面・API | Next.js（App Router、TypeScript）、Tailwind CSS、Recharts（ダッシュボードのグラフ） |
+| 画面・API | Next.js（App Router、TypeScript）、Tailwind CSS、shadcn/ui（スタッフ画面の部品）、Recharts（ダッシュボードのグラフ） |
 | デプロイ | Cloudflare Workers |
 | DB | Cloudflare D1 |
 | 通知 | Slack（Incoming Webhook）。デモでは設定していない |
