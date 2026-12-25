@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 
 const zenKaku = Zen_Kaku_Gothic_New({
   weight: ["400", "500", "700"],
-  // 日本語の字は使う分だけ後から読み込まれる。先に読み込むのは英数字だけ
-  subsets: ["latin"],
+  // 先読みすると、subsetsがlatinだけでも日本語の字が全部（約3MB）読み込まれる。止めると、使う字の分だけになる
+  preload: false,
   variable: "--font-zen-kaku",
   display: "swap",
 });
