@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { codeNodeSource, type Dataset, loadCodeNode } from "@/dify/code-node";
+import { codeNodeSource, loadCodeNode } from "@/dify/code-node";
+import type { Dataset, Selector } from "@/types/dify";
 
 // ノードの形は、Difyのソースコード（web/app/components/workflow/nodes/*/default.tsとgraphon）に合わせている
 
@@ -17,8 +18,6 @@ const gemini = (name: string) => ({
 // 無料枠の回数（1分15回・1日500回）はモデルごとに別なので、2つに分ける
 const CLASSIFY_MODEL = gemini("gemini-3.1-flash-lite"); // 分類と抽出
 const ANSWER_MODEL = gemini("gemini-3.5-flash-lite"); // 回答
-
-export type Selector = string[];
 
 /** DSLを作り直しても差分が出ないように、同じ名前からは同じIDを作る */
 export function stableId(name: string): string {

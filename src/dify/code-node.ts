@@ -2,12 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
 import holidays from "@/data/holidays.json";
+import type { Dataset } from "@/types/dify";
 
 const CODE_DIR = join(import.meta.dirname, "../../dify/code");
 const KNOWLEDGE_DIR = join(import.meta.dirname, "../../knowledge");
-
-/** Difyのナレッジと、そこに登録したファイル（knowledge/の中） */
-export type Dataset = { id: string; fileName: string };
 
 type Values = Record<string, unknown>;
 

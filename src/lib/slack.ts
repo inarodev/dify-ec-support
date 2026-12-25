@@ -1,18 +1,6 @@
 import "server-only";
-import {
-  type CategoryCode,
-  categoryLabel,
-  type Priority,
-} from "@/lib/categories";
-
-export type InquiryNotice = {
-  id: string;
-  category: CategoryCode;
-  priority: Priority;
-  summary: string;
-  dueLabel: string;
-  adminUrl: string;
-};
+import { categoryLabel } from "@/lib/categories";
+import type { InquiryNotice } from "@/types/slack";
 
 /** お客さんの文が、Slackのリンクやメンションにならないようにする */
 export function escapeSlack(text: string): string {

@@ -13,12 +13,13 @@ import {
   prompt,
   QUERY,
   retrieval,
-  type Selector,
   setText,
 } from "@/dify/nodes";
-import type { Dataset } from "@/dify/code-node";
 import { CATEGORY_CODES, categoryLabel } from "@/lib/categories";
+import { CONTACT_METHODS } from "@/lib/inquiry-status";
+import { entriesOf, keysOf } from "@/lib/options";
 import type { LogResult } from "@/schemas/conversation-log";
+import type { Dataset, Selector } from "@/types/dify";
 
 // Difyで作ったナレッジのID（docs/dify-setup.md）
 const RULES: Dataset = {
@@ -44,10 +45,18 @@ export const CLASSIFY_CLASSES = [
   { id: "other", name: categoryLabel("other") },
 ];
 
+// 値は、dify/code/のroute.jsとstock_result.jsにも書いている
+const STAGES = {
+  offered: "スタッフ対応を提案中",
+  collecting: "聞き取り中",
+};
+
 export const CONVERSATION_VARIABLES: [string, string][] = [
   [
     "stage",
-    "会話の段階。空：通常、offered：スタッフ対応を提案中、collecting：聞き取り中",
+    `会話の段階。空：通常、${entriesOf(STAGES)
+      .map(([stage, label]) => `${stage}：${label}`)
+      .join("、")}`,
   ],
   ["handoff_category", "提案中・聞き取り中の分類のコード"],
   [
@@ -57,7 +66,7 @@ export const CONVERSATION_VARIABLES: [string, string][] = [
   ["customer_name", "聞き取った名前"],
   ["order_number", "聞き取った注文番号"],
   ["details", "聞き取った問い合わせの内容"],
-  ["contact_method", "連絡方法（email・phone）"],
+  ["contact_method", `連絡方法（${keysOf(CONTACT_METHODS).join("・")}）`],
   ["contact_value", "メールアドレスか電話番号"],
   ["preferred_time", "電話がつながりやすい時間帯"],
   ["product_id", "在庫を調べた商品の品番"],
@@ -436,7 +445,9 @@ export function buildGraph() {
       },
       {
         name: "new_contact_method",
-        description: "希望する連絡方法（「メール」か「電話」）。なければ空文字",
+        description: `希望する連絡方法（${Object.values(CONTACT_METHODS)
+          .map((label) => `「${label}」`)
+          .join("か")}）。なければ空文字`,
       },
       {
         name: "new_contact_value",

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { insertInquiry, type InquiryToInsert } from "@/lib/inquiry-store";
+import { insertInquiry } from "@/lib/inquiry-store";
 import { newInquirySchema } from "@/schemas/inquiry";
+import type { InquiryToInsert } from "@/types/inquiry";
 
 // D1の偽物。insertInquiryが使うメソッドだけを持ち、送られたSQLと値を記録する
 type Call = { sql: string; values: unknown[] };

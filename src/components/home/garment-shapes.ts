@@ -1,5 +1,5 @@
 /** 服を平置きした形。200×240の枠に描くSVGのパス */
-export type Shape = {
+type Shape = {
   body: string;
   /** 襟やリブなど、bodyと同じ色で重ねるもの */
   parts?: string[];

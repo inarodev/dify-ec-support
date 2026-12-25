@@ -78,7 +78,7 @@ export function formatDateJa(dateKey: string): string {
   return `${month}月${day}日（${weekdayJa(dateKey)}）`;
 }
 
-export type ReplyDue = {
+type ReplyDue = {
   dueDate: string;
   /** UTCのISO文字列 */
   dueAt: string;

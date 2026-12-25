@@ -32,22 +32,16 @@ export function testConversationId(label: string): string {
   return `${RUN_ID}-${label}`;
 }
 
-export type Auth = "valid" | "wrong" | "none" | "basic";
+const AUTH_HEADERS = {
+  valid: { Authorization: `Bearer ${secret}` },
+  wrong: { Authorization: `Bearer ${secret}x` },
+  basic: { Authorization: `Basic ${secret}` },
+  none: {},
+};
 
-function authHeaders(auth: Auth): Record<string, string> {
-  switch (auth) {
-    case "valid":
-      return { Authorization: `Bearer ${secret}` };
-    case "wrong":
-      return { Authorization: `Bearer ${secret}x` };
-    case "basic":
-      return { Authorization: `Basic ${secret}` };
-    case "none":
-      return {};
-  }
-}
+export type Auth = keyof typeof AUTH_HEADERS;
 
-export type ApiResult<T> = { status: number; body: T };
+type ApiResult<T> = { status: number; body: T };
 
 async function send<T>(path: string, init: RequestInit): Promise<ApiResult<T>> {
   let response: Response;
@@ -79,7 +73,7 @@ export function getApi<T = unknown>(
   auth: Auth = "valid",
 ) {
   return send<T>(`${path}?${new URLSearchParams(params)}`, {
-    headers: authHeaders(auth),
+    headers: AUTH_HEADERS[auth],
   });
 }
 
@@ -91,12 +85,12 @@ export function postApi<T = unknown>(
 ) {
   return send<T>(path, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...authHeaders(auth) },
+    headers: { "Content-Type": "application/json", ...AUTH_HEADERS[auth] },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 }
 
-export type ErrorBody = {
+type ErrorBody = {
   error: string;
   details?: { field: string; message: string }[];
 };
@@ -186,7 +180,7 @@ function nextDay(dateKey: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-export type ExpectedDue = {
+type ExpectedDue = {
   sameDay: boolean;
   dueAt: string;
   dateLabel: string;

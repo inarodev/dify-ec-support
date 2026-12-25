@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import {
-  buildSlackMessage,
-  escapeSlack,
-  type InquiryNotice,
-  notifyNewInquiry,
-} from "@/lib/slack";
+import { buildSlackMessage, escapeSlack, notifyNewInquiry } from "@/lib/slack";
+import type { InquiryNotice } from "@/types/slack";
 
 const NOTICE: InquiryNotice = {
   id: "Q-261215-001",

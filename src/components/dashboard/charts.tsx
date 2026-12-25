@@ -13,7 +13,7 @@ import {
 import { ChartTooltip } from "@/components/dashboard/chart-tooltip";
 import { SERIES } from "@/components/dashboard/series";
 import { CLOSE_HOUR, OPEN_HOUR } from "@/lib/business-days";
-import type { LabeledSplit, Split } from "@/types/dashboard";
+import type { Dashboard, LabeledSplit } from "@/types/dashboard";
 
 const AXIS_TICK = { fill: "var(--color-muted-foreground)", fontSize: 11 };
 const AXIS_LINE = { stroke: "var(--color-border)" };
@@ -71,7 +71,7 @@ export function DailyChart({ data }: { data: LabeledSplit[] }) {
   );
 }
 
-export function HourlyChart({ data }: { data: (Split & { hour: number })[] }) {
+export function HourlyChart({ data }: { data: Dashboard["hourly"] }) {
   return (
     <ResponsiveContainer width="100%" height={240}>
       <BarChart

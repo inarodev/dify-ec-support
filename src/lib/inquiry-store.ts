@@ -1,13 +1,7 @@
 import { toJst } from "@/lib/business-days";
-import type { Priority } from "@/lib/categories";
 import { formatInquiryId, inquiryIdPrefix } from "@/lib/inquiry-id";
-import type { InquiryRecord, NewInquiry } from "@/schemas/inquiry";
-
-export type InquiryToInsert = NewInquiry & {
-  priority: Priority;
-  received_at: string;
-  due_at: string;
-};
+import type { InquiryRecord } from "@/schemas/inquiry";
+import type { InquiryToInsert } from "@/types/inquiry";
 
 const MAX_ATTEMPTS = 3;
 

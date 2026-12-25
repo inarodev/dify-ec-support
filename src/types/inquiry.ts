@@ -1,4 +1,4 @@
-import type { CategoryCode, Priority } from "@/lib/categories";
+import type { CategoryCode } from "@/lib/categories";
 import type {
   ContactMethod,
   ContactRecord,
@@ -6,6 +6,9 @@ import type {
   Status,
   StockResult,
 } from "@/lib/inquiry-status";
+import type { NewInquiry } from "@/schemas/inquiry";
+
+export type Priority = "high" | "normal";
 
 export type InquiryRow = {
   id: string;
@@ -31,6 +34,13 @@ export type InquiryRow = {
   stock_result: StockResult | null;
   staff_memo: string | null;
   updated_at: string;
+};
+
+/** 受け付けた問い合わせに、保存するときの値を足したもの */
+export type InquiryToInsert = NewInquiry & {
+  priority: Priority;
+  received_at: string;
+  due_at: string;
 };
 
 export type Urgency = {

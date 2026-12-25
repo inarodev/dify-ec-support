@@ -1,4 +1,4 @@
-export type ProductForMatch = {
+type ProductForMatch = {
   id: string;
   name: string;
   brand: string;

@@ -6,11 +6,12 @@ import { products } from "@/lib/catalog";
 import { DEMO_DAYS, generateDummyData, toReplaceSql } from "@/lib/dummy-data";
 import { shopCalendar } from "@/lib/shop-calendar";
 
+const TARGETS = ["--local", "--remote"];
+
 const target = process.argv[2];
-if (target !== "--local" && target !== "--remote") {
-  console.error(
-    "npm run db:dummy:localか、npm run db:dummy:remoteで実行してください",
-  );
+if (!TARGETS.includes(target)) {
+  const commands = TARGETS.map((t) => t.replace("--", "npm run db:dummy:"));
+  console.error(`${commands.join("か、")}で実行してください`);
   process.exit(1);
 }
 

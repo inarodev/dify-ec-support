@@ -15,14 +15,14 @@ import type { Calendar } from "@/types/calendar";
 /** ダッシュボードのグラフに空いた日が出ないよう、集計する日数にも同じ値を使う */
 export const DEMO_DAYS = 30;
 
-export type DummyProduct = {
+type DummyProduct = {
   id: string;
   name: string;
   colors: string[];
   sizes: string[];
 };
 
-export type DummyLog = {
+type DummyLog = {
   conversation_id: string;
   category: CategoryCode;
   result: LogResult;

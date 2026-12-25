@@ -1,3 +1,5 @@
+import type { Priority } from "@/types/inquiry";
+
 /** handoffは、人に引き継ぐことがある分類かどうか */
 export const CATEGORIES = {
   faq: { label: "FAQ", handoff: false },
@@ -42,8 +44,6 @@ export function canHandOff(code: CategoryCode): boolean {
 export function hasProduct(code: CategoryCode): boolean {
   return code === "stock" || code === "restock";
 }
-
-export type Priority = "high" | "normal";
 
 export function priorityOf(code: CategoryCode): Priority {
   // 誤配送・不良は、お客さんに実害があるため
