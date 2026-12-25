@@ -1,16 +1,6 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans_JP } from "next/font/google";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/config/site";
 import "@/app/globals.css";
-
-const plex = IBM_Plex_Sans_JP({
-  weight: ["400", "500", "600"],
-  subsets: ["latin"],
-  variable: "--font-plex",
-  display: "swap",
-  // 使うのはスタッフ画面だけ。先読みすると、ショップのページでも読み込まれてしまう
-  preload: false,
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -29,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ja" className={plex.variable}>
+    <html lang="ja">
       <body className="flex min-h-dvh flex-col">{children}</body>
     </html>
   );
