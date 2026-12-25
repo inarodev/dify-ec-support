@@ -10,7 +10,7 @@ export function CountPanels({ dashboard }: { dashboard: Dashboard }) {
   const { daily, hourly, byCategory } = dashboard;
 
   return (
-    <div className="grid gap-8 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
       <CountPanel
         id="daily"
         title="日別の件数"
