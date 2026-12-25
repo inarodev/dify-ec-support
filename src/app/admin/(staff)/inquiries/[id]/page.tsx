@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { InquiryDetail } from "@/components/inquiry/inquiry-detail";
 import { InquiryHeading } from "@/components/inquiry/inquiry-heading";
 import { InquiryRecordCard } from "@/components/inquiry/inquiry-record-card";
+import { PageColumns } from "@/components/layout/page-columns";
 import { requireStaff } from "@/lib/auth";
 import { getInquiry } from "@/queries/inquiry";
 import { inquiryIdSchema } from "@/schemas/inquiry";
@@ -31,10 +32,9 @@ export default async function InquiryPage({
   return (
     <>
       <InquiryHeading inquiry={inquiry} />
-      <div className="grid items-start gap-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <PageColumns aside={<InquiryRecordCard inquiry={inquiry} />}>
         <InquiryDetail inquiry={inquiry} now={new Date()} />
-        <InquiryRecordCard inquiry={inquiry} />
-      </div>
+      </PageColumns>
     </>
   );
 }

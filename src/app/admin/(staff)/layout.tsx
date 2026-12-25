@@ -1,4 +1,5 @@
 import { Container } from "@/components/layout/container";
+import { SkipLink } from "@/components/layout/skip-link";
 import { StaffHeader } from "@/components/layout/staff-header";
 import { requireStaff } from "@/lib/auth";
 
@@ -7,11 +8,10 @@ export default async function StaffLayout({ children }: LayoutProps<"/admin">) {
 
   return (
     <>
+      <SkipLink />
       <StaffHeader staff={staff} />
-      <main id="main">
-        <Container className="flex max-w-288 flex-col gap-6 py-8">
-          {children}
-        </Container>
+      <main id="main" className="py-8">
+        <Container className="flex flex-col gap-8">{children}</Container>
       </main>
     </>
   );

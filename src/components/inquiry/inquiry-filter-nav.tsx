@@ -1,11 +1,10 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button-link";
 import {
   INQUIRY_FILTERS,
   type InquiryFilter,
   matchesFilter,
 } from "@/lib/inquiry-status";
 import { entriesOf } from "@/lib/options";
-import { cn } from "@/lib/utils";
 import type { InquiryRow } from "@/types/inquiry";
 
 export function InquiryFilterNav({
@@ -25,22 +24,19 @@ export function InquiryFilterNav({
           ).length;
           return (
             <li key={filter}>
-              <Link
+              <ButtonLink
                 href={
                   filter === "active"
                     ? "/admin/inquiries"
                     : `/admin/inquiries?status=${filter}`
                 }
                 aria-current={isCurrent ? "page" : undefined}
-                className={cn(
-                  "flex gap-1.5 rounded-2xl border border-input bg-card px-3.5 py-1 text-sm hover:border-primary",
-                  isCurrent &&
-                    "border-primary bg-primary text-primary-foreground",
-                )}
+                variant={isCurrent ? "default" : "outline"}
+                size="sm"
               >
                 {label}
                 <span className="tabular-nums">{count}</span>
-              </Link>
+              </ButtonLink>
             </li>
           );
         })}

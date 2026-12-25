@@ -1,20 +1,15 @@
 import type { Metadata } from "next";
-import { Archivo, Zen_Kaku_Gothic_New } from "next/font/google";
+import { IBM_Plex_Sans_JP } from "next/font/google";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/config/site";
 import "@/app/globals.css";
 
-const zenKaku = Zen_Kaku_Gothic_New({
-  weight: ["400", "500", "700"],
-  // 日本語の字は使う分だけ後から読み込まれる。先に読み込むのは英数字だけ
+const plex = IBM_Plex_Sans_JP({
+  weight: ["400", "500", "600"],
   subsets: ["latin"],
-  variable: "--font-zen-kaku",
+  variable: "--font-plex",
   display: "swap",
-});
-const archivo = Archivo({
-  subsets: ["latin"],
-  axes: ["wdth"],
-  variable: "--font-archivo",
-  display: "swap",
+  // 使うのはスタッフ画面だけ。先読みすると、ショップのページでも読み込まれてしまう
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -34,16 +29,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ja" className={`${zenKaku.variable} ${archivo.variable}`}>
-      <body className="flex min-h-dvh flex-col">
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-30 focus:rounded-md focus:bg-card focus:px-4 focus:py-2"
-        >
-          本文へ移動
-        </a>
-        {children}
-      </body>
+    <html lang="ja" className={plex.variable}>
+      <body className="flex min-h-dvh flex-col">{children}</body>
     </html>
   );
 }

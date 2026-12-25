@@ -156,8 +156,10 @@ test.describe("問い合わせの詳細", () => {
     await page.reload();
     await expect(statusRadio(page, "対応中")).toBeChecked();
     await expect(memo).toHaveValue(newMemo);
-    // 見出しの横の札にはroleがないので、CSSで探す
-    await expect(page.locator("h1 + span")).toHaveText("対応中");
+    // 見出しの下の札にはroleがないので、CSSで探す
+    await expect(page.locator("main [data-slot=badge]").first()).toHaveText(
+      "対応中",
+    );
     await page.goto("/admin/inquiries?status=in_progress");
     await expect(
       page.getByRole("table").getByRole("link", { name: id, exact: true }),

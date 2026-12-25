@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export function StaffNavLink({
+export function NavLink({
   href,
   children,
 }: {
@@ -19,8 +19,8 @@ export function StaffNavLink({
       href={href}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "block border-b-2 border-transparent px-1 py-3 text-sm font-medium text-muted-foreground hover:text-foreground",
-        isActive && "border-brand text-foreground",
+        "block rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground",
+        isActive && "bg-accent text-accent-foreground hover:bg-accent",
       )}
     >
       {children}

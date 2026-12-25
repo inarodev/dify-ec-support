@@ -1,4 +1,5 @@
-import { ButtonLink } from "@/components/ui/button";
+import { MailIcon } from "lucide-react";
+import { ButtonLink } from "@/components/ui/button-link";
 import { mailtoHref, telHref } from "@/lib/format";
 import { CONTACT_METHODS } from "@/lib/inquiry-status";
 import type { InquiryRow } from "@/types/inquiry";
@@ -18,8 +19,8 @@ export function ContactLinks({ inquiry }: { inquiry: InquiryRow }) {
           href={mailtoHref(value, inquiry.id)}
           variant="outline"
           size="sm"
-          className="border-primary py-0.5 text-primary"
         >
+          <MailIcon aria-hidden="true" data-icon="inline-start" />
           メーラーで開く
         </ButtonLink>
       </div>

@@ -1,24 +1,52 @@
 import type { ComponentProps } from "react";
-import { Field } from "@/components/ui/field";
+import { FormField } from "@/components/ui/form-field";
+import {
+  NativeSelect,
+  NativeSelectOptGroup,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import type { SelectOption, SelectOptionGroup } from "@/types/field";
 
-type Props = Omit<ComponentProps<"select">, "id" | "className" | "children"> & {
-  label: string;
-  error?: string;
-  options: [value: string, label: string][];
-};
+type Props = Omit<
+  ComponentProps<"select">,
+  "id" | "className" | "children" | "size"
+> &
+  Omit<ComponentProps<typeof FormField>, "children"> & {
+    options: SelectOption[];
+    /** optionsの後ろに、見出しを付けて並べる */
+    groups?: SelectOptionGroup[];
+  };
 
-export function SelectField({ label, error, options, ...props }: Props) {
+function Options({ options }: { options: SelectOption[] }) {
+  return options.map(({ value, label }) => (
+    <NativeSelectOption key={value} value={value}>
+      {label}
+    </NativeSelectOption>
+  ));
+}
+
+export function SelectField({
+  label,
+  labelVariant,
+  isOptional,
+  error,
+  className,
+  options,
+  groups = [],
+  ...props
+}: Props) {
   return (
-    <Field label={label} error={error}>
+    <FormField {...{ label, labelVariant, isOptional, error, className }}>
       {(control) => (
-        <select {...props} {...control}>
-          {options.map(([value, optionLabel]) => (
-            <option key={value} value={value}>
-              {optionLabel}
-            </option>
+        <NativeSelect className="w-full" {...props} {...control}>
+          <Options options={options} />
+          {groups.map((group) => (
+            <NativeSelectOptGroup key={group.label} label={group.label}>
+              <Options options={group.options} />
+            </NativeSelectOptGroup>
           ))}
-        </select>
+        </NativeSelect>
       )}
-    </Field>
+    </FormField>
   );
 }

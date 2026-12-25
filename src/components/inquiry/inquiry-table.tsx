@@ -3,6 +3,15 @@ import { DueLabel } from "@/components/inquiry/due-label";
 import { StatusBadge } from "@/components/inquiry/status-badge";
 import { Card } from "@/components/ui/card";
 import { DateTime } from "@/components/ui/date-time";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { categoryLabel } from "@/lib/categories";
 import { CONTACT_METHODS, urgencyOf } from "@/lib/inquiry-status";
 import { cn } from "@/lib/utils";
@@ -19,16 +28,16 @@ function InquiryTableRow({ inquiry, now }: { inquiry: InquiryRow; now: Date }) {
   const urgency = urgencyOf(inquiry, now);
 
   return (
-    <tr className="border-b border-border/70 align-top last:border-b-0 hover:bg-background">
-      <td
+    <TableRow className="*:px-4 *:py-3 *:align-top">
+      <TableCell
         className={cn(
-          "border-l-4 border-l-transparent px-4 py-3",
+          "border-l-4 border-l-transparent",
           urgency.level && LEVEL_STYLES[urgency.level],
         )}
       >
         <DueLabel dueAt={inquiry.due_at} urgency={urgency} />
-      </td>
-      <td className="px-4 py-3 whitespace-nowrap">
+      </TableCell>
+      <TableCell>
         <div className="flex flex-col gap-0.5">
           <Link
             href={`/admin/inquiries/${inquiry.id}`}
@@ -40,8 +49,8 @@ function InquiryTableRow({ inquiry, now }: { inquiry: InquiryRow; now: Date }) {
             受付 <DateTime iso={inquiry.received_at} />
           </span>
         </div>
-      </td>
-      <td className="px-4 py-3">
+      </TableCell>
+      <TableCell className="whitespace-normal">
         <div className="flex flex-col gap-0.5">
           <span className="flex gap-2 text-xs text-muted-foreground">
             {categoryLabel(inquiry.category)}
@@ -51,19 +60,19 @@ function InquiryTableRow({ inquiry, now }: { inquiry: InquiryRow; now: Date }) {
           </span>
           <span>{inquiry.summary}</span>
         </div>
-      </td>
-      <td className="px-4 py-3 whitespace-nowrap">
+      </TableCell>
+      <TableCell>
         <div className="flex flex-col gap-0.5">
           <span>{inquiry.customer_name}</span>
           <span className="text-xs text-muted-foreground">
             {CONTACT_METHODS[inquiry.contact_method]}
           </span>
         </div>
-      </td>
-      <td className="px-4 py-3">
+      </TableCell>
+      <TableCell>
         <StatusBadge status={inquiry.status} />
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -83,30 +92,30 @@ export function InquiryTable({
   }
 
   return (
-    <Card className="overflow-x-auto p-0">
-      <table className="w-full min-w-190 text-sm">
-        <caption className="sr-only">
+    <Card className="py-0">
+      <Table className="min-w-190">
+        <TableCaption className="sr-only">
           問い合わせの一覧（返答期限が近い順）
-        </caption>
-        <thead className="border-b border-border text-left whitespace-nowrap text-muted-foreground">
-          <tr>
+        </TableCaption>
+        <TableHeader>
+          <TableRow>
             {HEADINGS.map((heading) => (
-              <th
+              <TableHead
                 key={heading}
                 scope="col"
-                className="px-4 py-2.5 font-medium first:pl-4.5"
+                className="px-4 text-muted-foreground first:pl-4.5"
               >
                 {heading}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {inquiries.map((inquiry) => (
             <InquiryTableRow key={inquiry.id} inquiry={inquiry} now={now} />
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </Card>
   );
 }

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { ContactLinks } from "@/components/inquiry/contact-links";
 import { DueLabel } from "@/components/inquiry/due-label";
-import { Card } from "@/components/ui/card";
+import { Section } from "@/components/layout/section";
+import { Card, CardContent } from "@/components/ui/card";
 import { DateTime } from "@/components/ui/date-time";
 import { hasProduct } from "@/lib/categories";
 import { HOLD_REASONS, STOCK_RESULTS, urgencyOf } from "@/lib/inquiry-status";
@@ -15,7 +16,7 @@ function DetailRow({
   children: ReactNode;
 }) {
   return (
-    <div className="flex gap-3 border-b border-border/70 py-2.5 last:border-b-0">
+    <div className="flex items-baseline gap-3 py-2.5 last:pb-0">
       <dt className="w-30 shrink-0 text-sm text-muted-foreground">{label}</dt>
       <dd className="min-w-0 grow">
         {children || <span className="text-muted-foreground">なし</span>}
@@ -56,43 +57,47 @@ export function InquiryDetail({
   } = inquiry;
 
   return (
-    <section aria-labelledby="detail-heading" className="flex flex-col gap-4">
-      <h2 id="detail-heading" className="sr-only">
-        問い合わせの内容
-      </h2>
-      <Card as="p" className="px-4 py-3 text-[16px]/[1.5]">
-        {inquiry.summary}
+    <Section id="detail" title="問い合わせの内容">
+      <Card>
+        <CardContent className="flex flex-col gap-4 text-base">
+          <p>{inquiry.summary}</p>
+          <dl className="divide-y divide-border border-t border-border">
+            <DetailRow label="お客さま">{inquiry.customer_name}</DetailRow>
+            <DetailRow label="連絡先">
+              <ContactLinks inquiry={inquiry} />
+            </DetailRow>
+            <DetailRow label="注文番号">{inquiry.order_number}</DetailRow>
+            {hasProduct(inquiry.category) && (
+              <DetailRow label="商品">
+                {inquiry.product_id && <ProductSummary inquiry={inquiry} />}
+              </DetailRow>
+            )}
+            <DetailRow label="受付">
+              <DateTime iso={inquiry.received_at} />
+            </DetailRow>
+            <DetailRow label="返答期限">
+              <DueLabel
+                dueAt={inquiry.due_at}
+                urgency={urgencyOf(inquiry, now)}
+              />
+            </DetailRow>
+            {holdReason && (
+              <DetailRow label="保留の理由">
+                {HOLD_REASONS[holdReason]}
+                {holdNote && `（${holdNote}）`}
+              </DetailRow>
+            )}
+            {stockResult && (
+              <DetailRow label="店舗の確認">
+                {STOCK_RESULTS[stockResult]}
+              </DetailRow>
+            )}
+            <DetailRow label="最終更新">
+              <DateTime iso={inquiry.updated_at} />
+            </DetailRow>
+          </dl>
+        </CardContent>
       </Card>
-      <Card as="dl" className="px-4 py-0">
-        <DetailRow label="お客さま">{inquiry.customer_name}</DetailRow>
-        <DetailRow label="連絡先">
-          <ContactLinks inquiry={inquiry} />
-        </DetailRow>
-        <DetailRow label="注文番号">{inquiry.order_number}</DetailRow>
-        {hasProduct(inquiry.category) && (
-          <DetailRow label="商品">
-            {inquiry.product_id && <ProductSummary inquiry={inquiry} />}
-          </DetailRow>
-        )}
-        <DetailRow label="受付">
-          <DateTime iso={inquiry.received_at} />
-        </DetailRow>
-        <DetailRow label="返答期限">
-          <DueLabel dueAt={inquiry.due_at} urgency={urgencyOf(inquiry, now)} />
-        </DetailRow>
-        {holdReason && (
-          <DetailRow label="保留の理由">
-            {HOLD_REASONS[holdReason]}
-            {holdNote && `（${holdNote}）`}
-          </DetailRow>
-        )}
-        {stockResult && (
-          <DetailRow label="店舗の確認">{STOCK_RESULTS[stockResult]}</DetailRow>
-        )}
-        <DetailRow label="最終更新">
-          <DateTime iso={inquiry.updated_at} />
-        </DetailRow>
-      </Card>
-    </section>
+    </Section>
   );
 }

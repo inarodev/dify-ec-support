@@ -15,7 +15,7 @@ import { SERIES } from "@/components/dashboard/series";
 import { CLOSE_HOUR, OPEN_HOUR } from "@/lib/business-days";
 import type { Dashboard, LabeledSplit } from "@/types/dashboard";
 
-const AXIS_TICK = { fill: "var(--color-muted-foreground)", fontSize: 11 };
+const AXIS_TICK = { fill: "var(--color-muted-foreground)", fontSize: 12 };
 const AXIS_LINE = { stroke: "var(--color-border)" };
 const GRID = { stroke: "var(--color-border)", strokeDasharray: "2 4" };
 const CURSOR = { fill: "var(--color-accent)", opacity: 0.5 };
@@ -145,7 +145,8 @@ export function CategoryChart({ data }: { data: LabeledSplit[] }) {
           tick={{ ...AXIS_TICK, fill: "var(--color-foreground)" }}
           tickLine={false}
           axisLine={false}
-          width={132}
+          width={148}
+          interval={0}
         />
         <Tooltip content={ChartTooltip} cursor={CURSOR} />
         <StackedBars endRadius={ROUND_RIGHT} />

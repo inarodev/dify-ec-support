@@ -1,89 +1,70 @@
+import { ChevronDownIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { CountTable } from "@/components/dashboard/count-table";
 import { Legend } from "@/components/dashboard/legend";
-import { Card } from "@/components/ui/card";
-import { SERIES_LABELS } from "@/lib/dashboard";
+import { Section } from "@/components/layout/section";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { cn } from "@/lib/utils";
 import type { LabeledSplit } from "@/types/dashboard";
 
 type Props = {
+  id: string;
   title: string;
   note?: string;
   labelHeading: string;
   rows: LabeledSplit[];
+  className?: string;
   children: ReactNode;
 };
 
 export function CountPanel({
+  id,
   title,
   note,
   labelHeading,
   rows,
+  className,
   children,
 }: Props) {
-  const headings = [
-    labelHeading,
-    SERIES_LABELS.resolved,
-    SERIES_LABELS.handedOff,
-    "合計",
-  ];
-
   return (
-    <Card as="section" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-bold">{title}</h2>
+    <Section id={id} title={title} className={className}>
+      <Card className="grow">
+        <CardContent className="flex flex-col gap-4">
+          {note && <p className="text-muted-foreground">{note}</p>}
           <Legend />
-        </div>
-        {note && <p className="text-sm text-muted-foreground">{note}</p>}
-      </div>
-      {rows.length === 0 ? (
-        <p className="text-muted-foreground">該当する会話はありません。</p>
-      ) : (
-        <>
-          {children}
-          <details className="text-sm">
-            <summary className="cursor-pointer text-primary">表で見る</summary>
-            {/* キーボードでもスクロールできるように、フォーカスできるようにする */}
-            <div
-              role="region"
-              aria-label={`${title}の表`}
-              tabIndex={0}
-              className="max-h-72 overflow-auto pt-2"
-            >
-              <table className="w-full text-left tabular-nums">
-                <thead className="sticky top-0 bg-card text-muted-foreground">
-                  <tr>
-                    {headings.map((heading) => (
-                      <th
-                        key={heading}
-                        scope="col"
-                        className="py-1 pr-4 font-medium"
-                      >
-                        {heading}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(({ label, resolved, handedOff }) => (
-                    <tr key={label} className="border-t border-border/60">
-                      <th scope="row" className="py-1 pr-4 font-normal">
-                        {label}
-                      </th>
-                      {[resolved, handedOff, resolved + handedOff].map(
-                        (count, index) => (
-                          <td key={headings[index + 1]} className="py-1 pr-4">
-                            {count}
-                          </td>
-                        ),
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
-        </>
-      )}
-    </Card>
+          {rows.length === 0 ? (
+            <p className="text-muted-foreground">該当する会話はありません。</p>
+          ) : (
+            <>
+              {children}
+              <Collapsible className="flex flex-col items-start gap-2">
+                <CollapsibleTrigger
+                  className={cn(buttonVariants({ variant: "link" }), "px-0")}
+                >
+                  表で見る
+                  <ChevronDownIcon
+                    aria-hidden="true"
+                    className="group-data-panel-open/button:rotate-180"
+                  />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="w-full">
+                  <CountTable
+                    title={title}
+                    labelHeading={labelHeading}
+                    rows={rows}
+                  />
+                </CollapsibleContent>
+              </Collapsible>
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </Section>
   );
 }

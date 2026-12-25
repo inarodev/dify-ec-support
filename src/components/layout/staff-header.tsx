@@ -1,39 +1,47 @@
 import Link from "next/link";
 import { logoutAction } from "@/actions/auth";
 import { Container } from "@/components/layout/container";
-import { Logo } from "@/components/layout/logo";
+import { NavLink } from "@/components/layout/nav-link";
 import { SelvedgeLine } from "@/components/layout/selvedge-line";
-import { StaffNavLink } from "@/components/layout/staff-nav-link";
 import { Button } from "@/components/ui/button";
-import { STAFF_NAV } from "@/config/site";
+import { SITE_NAME, STAFF_NAV } from "@/config/site";
 
 export function StaffHeader({ staff }: { staff: string }) {
   return (
     <header>
-      <SelvedgeLine />
       <div className="border-b border-border bg-card">
-        <Container className="flex max-w-288 flex-wrap items-center gap-x-8">
+        <SelvedgeLine className="h-1" />
+        <Container className="flex flex-wrap items-center gap-x-6 gap-y-1 py-2">
           <Link
             href="/admin/inquiries"
-            className="flex items-baseline gap-2 py-3 text-sm"
+            className="flex items-baseline gap-2 py-1 text-lg font-semibold"
           >
-            <Logo />
-            <span className="text-muted-foreground">スタッフ画面</span>
+            {SITE_NAME}
+            {/* スマホでは、店の名前とログアウトが1段に収まるように省く */}
+            <span className="hidden text-sm font-normal text-muted-foreground md:inline">
+              スタッフ画面
+            </span>
           </Link>
-          <nav aria-label="スタッフ画面のメニュー">
-            <ul className="flex gap-6">
+          {/* スマホでは名前の下に置き、入りきらない分は折り返して全部見せる */}
+          <nav
+            aria-label="スタッフ画面のメニュー"
+            className="order-last w-full py-1 md:order-none md:w-auto"
+          >
+            <ul className="flex flex-wrap gap-1">
               {STAFF_NAV.map(({ href, label }) => (
                 <li key={href}>
-                  <StaffNavLink href={href}>{label}</StaffNavLink>
+                  <NavLink href={href}>{label}</NavLink>
                 </li>
               ))}
             </ul>
           </nav>
           <form
             action={logoutAction}
-            className="flex grow items-center justify-end gap-3 py-3 text-sm"
+            className="flex grow items-center justify-end gap-3 text-sm"
           >
-            <span className="text-muted-foreground">{staff}でログイン中</span>
+            <span className="sr-only text-muted-foreground md:not-sr-only">
+              {staff}でログイン中
+            </span>
             <Button type="submit" variant="outline" size="sm">
               ログアウト
             </Button>

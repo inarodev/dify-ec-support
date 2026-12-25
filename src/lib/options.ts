@@ -11,6 +11,13 @@ export function entriesOf<K extends string>(
   return Object.entries(options) as [K, string][];
 }
 
+/** 選択欄やラジオボタンに渡す形にする */
+export function optionsOf<K extends string>(
+  options: Record<K, string>,
+): { value: K; label: string }[] {
+  return entriesOf(options).map(([value, label]) => ({ value, label }));
+}
+
 /** 表示名で来た値を、コードに直す。表示名でなければそのまま返す */
 export function labelToKey(
   options: Record<string, string>,

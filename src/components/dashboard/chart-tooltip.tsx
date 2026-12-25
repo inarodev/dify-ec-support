@@ -18,7 +18,7 @@ export function ChartTooltip({
   const split: Split = payload[0].payload;
 
   return (
-    <div className="flex flex-col gap-1 rounded-md border border-border bg-card px-3 py-2 text-xs text-foreground tabular-nums shadow-sm">
+    <div className="flex flex-col gap-1 rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground tabular-nums">
       <p className="font-medium">
         {labelFormatter ? labelFormatter(label, payload) : label}
       </p>

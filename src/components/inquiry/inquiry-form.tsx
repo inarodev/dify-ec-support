@@ -8,7 +8,7 @@ import { RadioGroupField } from "@/components/ui/radio-group-field";
 import { TextareaField } from "@/components/ui/textarea-field";
 import { useActionForm } from "@/hooks/use-action-form";
 import { CONTACT_RECORDS, STATUSES, STOCK_RESULTS } from "@/lib/inquiry-status";
-import { entriesOf } from "@/lib/options";
+import { optionsOf } from "@/lib/options";
 import type { InquiryRecord } from "@/schemas/inquiry";
 
 type Props = {
@@ -37,7 +37,7 @@ export function InquiryForm({ id, needsStockCheck, record }: Props) {
       <RadioGroupField
         name="status"
         legend="ステータス"
-        options={entriesOf(STATUSES)}
+        options={optionsOf(STATUSES)}
         defaultValue={record.status}
         error={errors?.status}
         onChange={setStatus}
@@ -53,7 +53,7 @@ export function InquiryForm({ id, needsStockCheck, record }: Props) {
       <RadioGroupField
         name="contact_record"
         legend="お客さまへの連絡"
-        options={[["", "まだ"], ...entriesOf(CONTACT_RECORDS)]}
+        options={[{ value: "", label: "まだ" }, ...optionsOf(CONTACT_RECORDS)]}
         defaultValue={record.contact_record ?? ""}
         error={errors?.contact_record}
       />
@@ -61,7 +61,10 @@ export function InquiryForm({ id, needsStockCheck, record }: Props) {
         <RadioGroupField
           name="stock_result"
           legend="店舗の在庫を確認した結果"
-          options={[["", "未確認"], ...entriesOf(STOCK_RESULTS)]}
+          options={[
+            { value: "", label: "未確認" },
+            ...optionsOf(STOCK_RESULTS),
+          ]}
           defaultValue={record.stock_result ?? ""}
           error={errors?.stock_result}
         />
@@ -69,13 +72,12 @@ export function InquiryForm({ id, needsStockCheck, record }: Props) {
       <TextareaField
         label="対応メモ"
         name="staff_memo"
-        rows={4}
         maxLength={1000}
         defaultValue={record.staff_memo ?? ""}
         error={errors?.staff_memo}
       />
-      <div className="flex items-center gap-4">
-        <Button type="submit" disabled={isPending} className="shrink-0">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Button type="submit" disabled={isPending}>
           {isPending ? "保存しています" : "対応の記録を保存"}
         </Button>
         <p role="status" className="text-sm">

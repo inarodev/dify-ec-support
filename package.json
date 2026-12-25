@@ -27,8 +27,11 @@
     "build:dify": "node --import ./src/scripts/module-hooks.ts src/scripts/build-dify-dsl.ts"
   },
   "dependencies": {
+    "@base-ui/react": "^1.10.0",
     "@opennextjs/cloudflare": "^1.21.0",
+    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "lucide-react": "^1.96.0",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

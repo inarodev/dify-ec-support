@@ -18,7 +18,7 @@ export async function login(page: Page) {
   await expect(page.getByText(`${DEMO_USER}でログイン中`)).toBeVisible();
 }
 
-/** ラジオボタンは見えないように隠してあるので、人と同じくラベルを押す */
+/** 人と同じく、ラジオボタンの横の文字を押す */
 export async function chooseStatus(page: Page, label: string) {
   const group = page
     .getByRole("region", { name: "対応の記録" })
